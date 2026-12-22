@@ -1,0 +1,56 @@
+import { ApiError } from '@/api/errors';
+
+/** Bitbucket's own wording for these is just the status name. */
+const BARE = /^(bad request|forbidden|conflict|not found|unprocessable entity)$/i;
+
+export const TWO_STEP_MESSAGE =
+  'Bitbucket needs two-step verification on your account before Pipelines can be turned on. Set it up on bitbucket.org, then try again.';
+export const OUT_OF_MINUTES_MESSAGE =
+  'This workspace has used up its build minutes for the month. Runs start again when the minutes reset, or after a plan upgrade on bitbucket.org. Self-hosted runners still work.';
+export const NOT_ENABLED_MESSAGE = 'Pipelines is not enabled for this repository. Turn it on in pipeline settings.';
+
+export function isOutOfMinutes(text: string | null | undefined): boolean {
+  return !!text && /(build )?minutes?[^.]*(exceed|exhaust|used up|limit|run out)|(exceed|exhaust|out of|run out of)[^.]*minutes/i.test(text);
+}
+
+/** Rewrites an error from a Pipelines call so that it says what to do about it. */
+export function explain(error: unknown): unknown {
+  if (!(error instanceof ApiError)) return error;
+  const say = (message: string) =>
+    new ApiError(error.kind, message, error.status, error.fields, error.requiredScopes, error.retryAfterSeconds, error.code, error.detail);
+
+  if (error.code === 'account-service.user.2fa-required') return say(TWO_STEP_MESSAGE);
+  if (isOutOfMinutes(`${error.message} ${error.detail ?? ''}`)) return say(OUT_OF_MINUTES_MESSAGE);
+  if (/quartz cron/i.test(error.detail ?? '')) return say("Bitbucket didn't accept that schedule. Check the cron expression.");
+  if (BARE.test(error.message)) {
+    // Some details are raw service dumps; only show the ones written for people.
+    if (error.detail && !error.detail.startsWith('Response Summary')) return say(error.detail);
+    if (error.kind === 'forbidden') return say("You don't have permission to do that.");
+  }
+  return error;
+}
+
+/**
+ * Starting a run on a repository where Pipelines was never enabled answers 404
+ * "repository not found", although the repository is right there.
+ */
+export function explainRun(error: unknown): unknown {
+  if (error instanceof ApiError && error.code === 'account-service.repository.not-found') {
+    return new ApiError('not-found', NOT_ENABLED_MESSAGE, error.status);
+  }
+  return explain(error);
+}
+
+/** From 29 January 2027 changing environments needs repository admin rights. */
+export function explainEnvironmentChange(error: unknown): unknown {
+  if (error instanceof ApiError && (error.status === 403 || error.status === 410)) {
+    return new ApiError(
+      error.kind,
+      'Changing environments needs admin access to this repository. You need the repository admin role, and a token with the repository:admin or admin:pipeline scope.',
+      error.status,
+      {},
+      error.requiredScopes,
+    );
+  }
+  return explain(error);
+}

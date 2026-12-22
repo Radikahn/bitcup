@@ -1,0 +1,60 @@
+/** Reads a step log a piece at a time with `Range`, so a long build isn't downloaded over and over. */
+import type { BitbucketClient } from '@/api/client';
+import { ApiError } from '@/api/errors';
+import { appendToLog, emptyLog, type LogState, type StepCommands } from './log-buffer';
+
+export interface LogData extends LogState {
+  /** The next byte to ask for. */
+  offset: number;
+  /** False until Bitbucket has a log for this step. */
+  exists: boolean;
+}
+
+export const noLog: LogData = { ...emptyLog, offset: 0, exists: false };
+
+/** Bytes a string takes as UTF-8, which is what `Range` counts. */
+export function utf8Length(text: string): number {
+  let bytes = 0;
+  for (const char of text) {
+    const code = char.codePointAt(0)!;
+    bytes += code < 0x80 ? 1 : code < 0x800 ? 2 : code < 0x10000 ? 3 : 4;
+  }
+  return bytes;
+}
+
+export async function fetchLog(
+  client: BitbucketClient,
+  url: string,
+  previous: LogData,
+  commands: StepCommands,
+  signal?: AbortSignal,
+): Promise<LogData> {
+  let response;
+  try {
+    response = await client.send('GET', url, undefined, { signal }, {
+      Accept: 'application/octet-stream, text/plain, */*',
+      'Cache-Control': 'no-cache',
+      ...(previous.offset ? { Range: `bytes=${previous.offset}-` } : {}),
+    });
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 404) return previous.exists ? previous : noLog;
+    // Nothing past what we already have.
+    if (error instanceof ApiError && error.status === 416) return previous;
+    throw error;
+  }
+
+  let chunk = await response.text();
+  // A server that ignores Range sends everything again.
+  const base = response.status === 206 ? previous : noLog;
+  const range = /bytes (\d+)-(\d+)/.exec(response.headers.get('Content-Range') ?? '');
+  let offset = range ? Number(range[2]) + 1 : base.offset + utf8Length(chunk);
+
+  // A piece can end partway through a character; leave it to be fetched whole next time.
+  const whole = chunk.replace(/\uFFFD+$/, '');
+  if (response.status === 206 && whole !== chunk) {
+    chunk = whole;
+    offset = base.offset + utf8Length(whole);
+  }
+
+  return { ...appendToLog(base, chunk, commands), offset, exists: true };
+}
