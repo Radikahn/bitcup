@@ -207,3 +207,22 @@ test("editing keeps a teammate's reviewers, and asks before replacing their desc
   expect(saved).toMatchObject({ title: 'Round half to even', description: 'Mine' });
   expect(saved.reviewers?.map((r) => r.uuid)).toEqual([...reviewers.slice(1), added].map((r) => r.uuid));
 });
+
+test('in a large change, a renamed file opens as a rename with its whole conversation', async () => {
+  const { getAll, getText } = BitbucketClient.prototype;
+  const comment = (id: number, raw: string, extra: object) => ({ id, content: { raw }, user: null, created_on: '2026-01-01T00:00:00Z', updated_on: '2026-01-01T00:00:00Z', ...extra });
+  jest.spyOn(BitbucketClient.prototype, 'getAll').mockImplementation(async function (this: BitbucketClient, url, ...rest) {
+    if (/diffstat/.test(url)) return [{ status: 'renamed', lines_added: 7000, lines_removed: 1, old: { path: 'src/old.ts' }, new: { path: 'src/new.ts' } }] as never[];
+    if (/comments$/.test(url)) return [comment(1, 'On the old name', { inline: { path: 'src/old.ts', from: 1, to: null } }), comment(2, 'A reply', { parent: { id: 1 } })] as never[];
+    return getAll.call(this, url, ...rest) as never;
+  });
+  const asked = jest.spyOn(BitbucketClient.prototype, 'getText').mockImplementation(async function (this: BitbucketClient, url, options) {
+    if (!options?.query?.path) return getText.call(this, url, options);
+    return 'diff --git a/src/old.ts b/src/new.ts\nsimilarity index 90%\nrename from src/old.ts\nrename to src/new.ts\n--- a/src/old.ts\n+++ b/src/new.ts\n@@ -1 +1 @@\n-before\n+after\n';
+  });
+  await renderApp(`${web}/5/files`);
+  await fireEvent.press(await screen.findByText('src/new.ts', {}, slow));
+  expect(await screen.findByText('On the old name', {}, slow)).toBeTruthy();
+  expect(screen.getByText('A reply')).toBeTruthy();
+  expect(asked.mock.lastCall![1]!.query!.path).toEqual(['src/new.ts', 'src/old.ts']);
+});

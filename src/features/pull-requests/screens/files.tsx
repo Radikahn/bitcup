@@ -9,7 +9,7 @@ import type { Comment, DiffStat, PullRequest } from '@/api/models';
 import { useClient } from '@/auth/session-provider';
 import { plural } from '@/lib/format';
 import { Button, EmptyState, ErrorState, InlineError, Loading, Row, Separator, sfSymbol, space, Text, TextField, useColors, type IconName } from '@/ui';
-import { DiffView, type DiffAnchor } from '@/ui/rich';
+import { DiffView, toThreads, type DiffAnchor } from '@/ui/rich';
 import { ComposerSheet } from '../components/sheet';
 import { PullRequestThread } from '../components/threads';
 import { refuseIfMoved, useCommentActions } from '../mutations';
@@ -41,9 +41,13 @@ export function PullRequestFiles() {
   const whole = useDiff(ref, pr, { enabled: !stat.isPending && !large });
   const tooSlow = whole.error instanceof ApiError && whole.error.status === 555;
   const oneAtATime = large || (tooSlow && files.length > 0);
-  const single = useDiff(ref, pr, { path: target.path, enabled: oneAtATime && !!target.path });
+  // With only its new name, a renamed file would come back as an entirely new one.
+  const renamed = files.find((f) => f.status === 'renamed' && filePath(f) === target.path)?.old?.path;
+  const names = [target.path, renamed].filter((name) => name !== undefined);
+  const single = useDiff(ref, pr, { paths: names, enabled: oneAtATime && !!target.path });
   const diff = oneAtATime ? single : whole;
   const comments = useComments(ref);
+  const threads = toThreads(comments.data ?? []).filter(([root]) => root.inline && (!oneAtATime || names.includes(root.inline.path)));
   const { add } = useCommentActions(ref);
   const client = useClient();
   const queryClient = useQueryClient();
@@ -84,7 +88,7 @@ export function PullRequestFiles() {
         key={`${target.visit}${target.path ?? ''}`}
         diff={diff.data}
         initialPath={target.path}
-        comments={oneAtATime ? comments.data?.filter((c) => c.inline?.path === target.path) : comments.data?.filter((c) => c.inline)}
+        comments={threads.flat()}
         renderThread={(thread) => <PullRequestThread pullRequest={ref} thread={thread} revision={pr?.source.commit?.hash} />}
         onPressLine={write}
         onRefresh={() => Promise.all([pullRequest.refetch(), stat.refetch(), comments.refetch()])}

@@ -120,10 +120,10 @@ export function useDiffStat(ref: PullRequestRef, pr: PullRequest | undefined) {
     { enabled: !!pr },
   );
 }
-export function useDiff(ref: PullRequestRef, pr: PullRequest | undefined, options: { path?: string; enabled: boolean }) {
+export function useDiff(ref: PullRequestRef, pr: PullRequest | undefined, options: { paths?: string[]; enabled: boolean }) {
   return useApiQuery(
-    [...keys.part(ref, 'diff'), pr && revision(pr), options.path],
-    (client, signal) => client.getText(codeUrl(ref, pr!, 'diff'), { query: { path: options.path }, signal }),
+    [...keys.part(ref, 'diff'), pr && revision(pr), options.paths],
+    (client, signal) => client.getText(codeUrl(ref, pr!, 'diff'), { query: { path: options.paths }, signal }),
     { enabled: !!pr && options.enabled, staleTime: Infinity },
   );
 }
