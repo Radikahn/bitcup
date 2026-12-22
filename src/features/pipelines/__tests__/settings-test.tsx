@@ -86,3 +86,14 @@ test("a host whose name looks like a key type still sends the right key", async 
   await wait(500);
   expect(writes[0].body.public_key).toEqual({ key_type: 'ssh-ed25519', key: 'AAAAC3Nz' });
 });
+
+test('caches that were cleared before a failure leave the list', async () => {
+  await renderApp(`${SETTINGS}/caches`);
+  await wait(500);
+  intercept = (method, url) => (method === 'DELETE' && url.endsWith('name=node') ? Promise.resolve(reply(400, {})) : undefined);
+  await fireEvent.press(button('Clear all caches'));
+  await wait(1000);
+  expect(titles).toEqual(['Clear all caches?', "Couldn't clear the caches"]);
+  expect(screen.queryByText('bun')).toBeNull();
+  expect(screen.getByText('node')).toBeTruthy();
+});

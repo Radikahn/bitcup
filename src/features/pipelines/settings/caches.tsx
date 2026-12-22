@@ -26,9 +26,13 @@ export function CachesScreen() {
   const clear = useChange(
     "Couldn't clear the caches",
     async (client, all: Cache[]) => {
-      for (const name of new Set(all.map((c) => c.name))) await client.delete(url, { query: { name } });
+      for (const name of new Set(all.map((c) => c.name))) {
+        await client.delete(url, { query: { name } });
+        // One by one, so the list is right even if a later one fails.
+        all.filter((c) => c.name === name).forEach((c) => patch.remove(c.uuid));
+      }
     },
-    (_, all) => all.forEach((c) => patch.remove(c.uuid)),
+    () => {},
   );
 
   const total = caches.items.reduce((sum, c) => sum + (c.file_size_bytes ?? 0), 0);
