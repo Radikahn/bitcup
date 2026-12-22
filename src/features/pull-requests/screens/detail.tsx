@@ -334,6 +334,8 @@ function Menu({ pullRequest, pr }: { pullRequest: PullRequestRef; pr: PullReques
   const router = useRouter();
   const { save, decline } = usePullRequestActions(pullRequest);
   const [declining, setDeclining] = useState(false);
+  // Kept here so that swiping the sheet away doesn't lose it.
+  const [reason, setReason] = useState('');
   const url = (pr.links?.html as ApiLink | undefined)?.href;
   const open = pr.state === 'OPEN' && !pr.queued;
   const setDraft = (draft: boolean) => save({ draft }).catch((error: unknown) => showError(draft ? "Couldn't change this to a draft" : "Couldn't mark this as ready", error));
@@ -372,14 +374,19 @@ function Menu({ pullRequest, pr }: { pullRequest: PullRequestRef; pr: PullReques
         </Stack.Toolbar.Menu>
       </Stack.Toolbar>
       <Sheet visible={declining} title="Decline pull request" onClose={() => setDeclining(false)}>
-        <DeclineForm onDecline={decline} onDone={() => setDeclining(false)} />
+        <DeclineForm reason={reason} onChange={setReason} onDecline={decline} onDone={() => setDeclining(false)} />
       </Sheet>
     </>
   );
 }
 
-function DeclineForm({ onDecline, onDone }: { onDecline: (reason: string) => Promise<void>; onDone: () => void }) {
-  const [reason, setReason] = useState('');
+interface DeclineFormProps {
+  reason: string;
+  onChange: (reason: string) => void;
+  onDecline: (reason: string) => Promise<void>;
+  onDone: () => void;
+}
+function DeclineForm({ reason, onChange, onDecline, onDone }: DeclineFormProps) {
   const [busy, setBusy] = useState(false);
   const submit = async () => {
     if (!(await confirm({ title: 'Decline this pull request?', message: "It can't be reopened. The branch is kept, so you can open a new one.", action: 'Decline', destructive: true }))) return;
@@ -394,7 +401,7 @@ function DeclineForm({ onDecline, onDone }: { onDecline: (reason: string) => Pro
   };
   return (
     <View style={styles.form}>
-      <TextField label="Reason (optional)" hint="Everyone on the pull request can see this." value={reason} onChangeText={setReason} multiline autoFocus />
+      <TextField label="Reason (optional)" hint="Everyone on the pull request can see this." value={reason} onChangeText={onChange} multiline autoFocus />
       <Button kind="danger" title="Decline" loading={busy} onPress={() => void submit()} />
     </View>
   );

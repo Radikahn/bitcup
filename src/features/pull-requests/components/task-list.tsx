@@ -5,6 +5,7 @@ import { Button, Icon, InlineError, Loading, Section, space, Text, useColors } f
 import { Markdown } from '@/ui/rich';
 import { useTaskActions } from '../mutations';
 import { useTasks } from '../queries';
+import { draftKeyFor } from '../route';
 import type { PullRequestRef, Task } from '../types';
 import { ComposerSheet } from './sheet';
 
@@ -36,6 +37,7 @@ export function TaskList({ pullRequest }: { pullRequest: PullRequestRef }) {
         initialValue={editing?.content.raw}
         placeholder="What needs doing?"
         submitTitle={editing ? 'Save' : 'Add task'}
+        draftKey={`${draftKeyFor(pullRequest)}-task-${editing?.id ?? 'new'}`}
         onSubmit={(text) => (editing ? actions.edit(editing, text) : actions.add(text))}
         onClose={() => setWriting(null)}
       />

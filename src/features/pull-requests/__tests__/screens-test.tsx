@@ -226,3 +226,13 @@ test('in a large change, a renamed file opens as a rename with its whole convers
   expect(screen.getByText('A reply')).toBeTruthy();
   expect(asked.mock.lastCall![1]!.query!.path).toEqual(['src/new.ts', 'src/old.ts']);
 });
+
+test('a task being written survives closing its sheet', async () => {
+  await renderApp(`${web}/5`);
+  await fireEvent.press(await screen.findByRole('button', { name: 'Add' }, slow));
+  await fireEvent.changeText(await screen.findByLabelText('What needs doing?'), 'Update the docs');
+  await fireEvent.press(screen.getByRole('button', { name: 'Close' }));
+  await waitFor(() => expect(screen.queryByLabelText('What needs doing?')).toBeNull());
+  await fireEvent.press(screen.getByRole('button', { name: 'Add' }));
+  expect(await screen.findByLabelText('What needs doing?')).toHaveProp('value', 'Update the docs');
+});
