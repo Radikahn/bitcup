@@ -1,4 +1,5 @@
 export * from './avatar';
+export * from './build-status';
 export * from './controls';
 export * from './icon';
 export * from './list';

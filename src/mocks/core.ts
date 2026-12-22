@@ -8,7 +8,12 @@ export function registerCore(server: MockServer, db: MockDb) {
   server.on('GET', '/users/{selected_user}', ({ params }) => db.findAccount(params.selected_user));
   server.on('GET', '/user/workspaces', (request) =>
     paginate<WorkspaceAccess>(
-      [...db.workspaces.values()].map((workspace) => ({ type: 'workspace_access', administrator: true, workspace })),
+      // The real endpoint sends a trimmed workspace: no name.
+      [...db.workspaces.values()].map(({ uuid, slug, links }) => ({
+        type: 'workspace_access',
+        administrator: true,
+        workspace: { type: 'workspace_base', uuid, slug, links },
+      })),
       request,
     ),
   );

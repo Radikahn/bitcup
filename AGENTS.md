@@ -31,7 +31,8 @@ The dev client is already built at `/Users/radikahn/projects/personal/bbApp/buil
 (bundle ID `com.radikahn.bitcup`). Don't rebuild it. Open **your assigned simulator** with the
 `device_open` tool, install that app with the `agent-device` command it returns, start Metro on your own
 port, then `agent-device open com.radikahn.bitcup --relaunch --metro-port <port>`. Tap "Try the demo" to
-sign in to sample data. Deep links: `bitcup://repo/northwind/storefront-web`. Close your simulator and stop
+sign in to sample data. Deep links: `bitcup://repo/northwind/storefront-web`.
+`agent-device` thinks tab bar buttons are covered; press them by coordinates. Close your simulator and stop
 Metro when you finish.
 
 ### Live API
@@ -43,11 +44,12 @@ the API, make the sample server match, and record it under "API findings" in you
 
 ## Conventions
 
-- UI comes from `@/ui`; cross-feature navigation from `@/lib/links`; requests from `@/api/hooks` and `useClient()`.
+- UI comes from `@/ui`; the selected workspace from `useCurrentWorkspace()`; cross-feature navigation from `@/lib/links`; requests from `@/api/hooks` and `useClient()`.
 - Every list uses `usePagedQuery` + `PagedList`. Every load has loading, empty and error states with retry.
 - Every destructive or irreversible action goes through `confirm()`; every failed action through `showError()`.
 - Every control has an accessibility label, 44pt touch target, and works with Dynamic Type, dark mode and VoiceOver.
 - Copy is short, plain and in sentence case. Call the product "BitCup"; "Bitbucket" only names Atlassian's service.
+- `Link asChild` drops a Pressable's `style` function; style an inner View instead, or just use `Row`.
 - The React Compiler is on: don't add `useMemo`/`useCallback` by habit.
 - Comments explain why, not what. No dead code, no TODOs without an owner.
 - Tests go beside the code in `__tests__/*-test.ts(x)`. Test behaviour against the sample server, not implementation details.

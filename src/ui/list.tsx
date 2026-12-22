@@ -11,6 +11,7 @@ import { radius, space, useColors } from './theme';
 
 interface RowProps {
   title: ReactNode;
+  /** Empty strings are skipped, so API descriptions can be passed straight in. */
   subtitle?: ReactNode;
   /** Left slot: an icon name or any element such as <Avatar>. */
   leading?: IconName | ReactElement;
@@ -29,40 +30,44 @@ interface RowProps {
 export function Row({ title, subtitle, leading, trailing, children, href, onPress, onLongPress, titleLines = 2, accessibilityLabel }: RowProps) {
   const colors = useColors();
   const pressable = !!(href || onPress);
+  // The visual styles sit on an inner View because Link asChild drops a Pressable's style function.
   const body = (
     <Pressable
       disabled={!pressable && !onLongPress}
       onPress={onPress}
       onLongPress={onLongPress}
       accessibilityRole={href ? 'link' : onPress ? 'button' : undefined}
-      accessibilityLabel={accessibilityLabel}
-      style={({ pressed }) => [styles.row, { backgroundColor: pressed ? colors.surfaceRaised : colors.surface }]}>
-      {typeof leading === 'string' ? <Icon name={leading} /> : leading}
-      <View style={styles.rowText}>
-        {typeof title === 'string' ? (
-          <Text variant="label" numberOfLines={titleLines}>
-            {title}
-          </Text>
-        ) : (
-          title
-        )}
-        {typeof subtitle === 'string' ? (
-          <Text variant="caption" color="textMuted" numberOfLines={2}>
-            {subtitle}
-          </Text>
-        ) : (
-          subtitle
-        )}
-        {children}
-      </View>
-      {typeof trailing === 'string' ? (
-        <Text variant="caption" color="textMuted">
-          {trailing}
-        </Text>
-      ) : (
-        trailing
+      accessibilityLabel={accessibilityLabel}>
+      {({ pressed }) => (
+        <View style={[styles.row, { backgroundColor: pressed ? colors.surfaceRaised : colors.surface }]}>
+          {typeof leading === 'string' ? <Icon name={leading} /> : leading}
+          <View style={styles.rowText}>
+            {typeof title === 'string' ? (
+              <Text variant="label" numberOfLines={titleLines}>
+                {title}
+              </Text>
+            ) : (
+              title
+            )}
+            {typeof subtitle === 'string' && subtitle !== '' ? (
+              <Text variant="caption" color="textMuted" numberOfLines={2}>
+                {subtitle}
+              </Text>
+            ) : (
+              subtitle || null
+            )}
+            {children}
+          </View>
+          {typeof trailing === 'string' ? (
+            <Text variant="caption" color="textMuted">
+              {trailing}
+            </Text>
+          ) : (
+            trailing
+          )}
+          {href ? <Icon name="chevron" size={13} /> : null}
+        </View>
       )}
-      {href ? <Icon name="chevron" size={13} /> : null}
     </Pressable>
   );
   return href ? (

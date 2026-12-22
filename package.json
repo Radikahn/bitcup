@@ -67,6 +67,9 @@
     ],
     "transformIgnorePatterns": [
       "node_modules/(?!(.bun|(jest-)?react-native|@react-native(-community)?|expo(nent)?|@expo(nent)?/.*|@expo-google-fonts/.*|@shopify/.*|standard-navigation|marked|lowlight|highlight.js|devlop))"
+    ],
+    "testMatch": [
+      "**/__tests__/**/*-test.ts?(x)"
     ]
   }
 }
