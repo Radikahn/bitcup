@@ -55,3 +55,25 @@ test('a half-typed commit cannot start the commit chosen before it', async () =>
   await fireEvent.changeText(screen.getByLabelText('Commit hash'), 'abcdef0');
   expect(screen.queryByRole('button', { name: 'Run pipeline' })).toBeNull();
 });
+
+test("a pull request pipeline never runs a fork's pull request from a branch of the same name", async () => {
+  const repository = (full_name: string) => ({ full_name });
+  const pr = (id: number, from: string) => ({
+    id,
+    title: `From ${from}`,
+    source: { branch: { name: 'main' }, commit: { hash: 'aaa' }, repository: repository(from) },
+    destination: { branch: { name: 'release' }, commit: { hash: 'bbb' }, repository: repository('northwind/storefront-web') },
+  });
+  intercept = (method, url) =>
+    method === 'GET' && url.includes('/pullrequests?') && url.includes('source.branch.name')
+      ? Promise.resolve(reply(200, { values: [pr(9, 'stranger/storefront-web'), pr(8, 'northwind/storefront-web')] }))
+      : undefined;
+  await renderApp(`${WEB}/pipelines/run?ref=main`);
+  await wait(1000);
+  await press(/^Pull request pipeline/);
+  await wait(500);
+  expect(screen.getByText('Runs for pull request #8: From northwind/storefront-web')).toBeTruthy();
+  await press('Run pipeline');
+  await wait(500);
+  expect(writes()[0].body.target.pullrequest).toEqual({ id: '8' });
+});

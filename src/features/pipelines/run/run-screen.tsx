@@ -261,7 +261,8 @@ function PipelineForm({
   const isSecured = (v: VariableDefinition) =>
     secured[v.name] ?? (!v.allowed && (looksSecret(v.name) || !!stored.data?.some((s) => s.key === v.name && s.secured)));
   const valueOf = (v: VariableDefinition) => values[`${choice.key}/${v.name}`] ?? v.default ?? v.allowed?.[0] ?? '';
-  const pullRequest = pullRequests.data?.[0];
+  // A fork's branch can have the same name. Its pull request isn't from the branch chosen here.
+  const pullRequest = pullRequests.data?.find((pr) => pr.source.repository && pr.source.repository.full_name === pr.destination.repository?.full_name);
   const blocked = disabled || (choice.type === 'pull-requests' && !pullRequest);
 
   const start = async () => {
