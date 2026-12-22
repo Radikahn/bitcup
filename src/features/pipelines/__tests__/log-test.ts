@@ -141,6 +141,15 @@ describe('a log that has moved to storage', () => {
     expect(fetched).toHaveBeenCalledWith(signed, expect.objectContaining({ credentials: 'omit', headers: { Range: 'bytes=6-' } }));
   });
 
+  test('gives up when storage never answers', async () => {
+    jest.useFakeTimers();
+    jest.spyOn(globalThis, 'fetch').mockReturnValue(new Promise(() => {}));
+    const read = expect(fetchLog(moved(), '/log', noLog, {})).rejects.toMatchObject({ kind: 'network' });
+    await jest.advanceTimersByTimeAsync(61_000);
+    await read;
+    jest.useRealTimers();
+  });
+
   test('has nothing more to give when it was already read to the end', async () => {
     stored(416, '<Error/>');
     const before = { ...appendToLog(emptyLog, 'all of it\n'), offset: 10, exists: true };

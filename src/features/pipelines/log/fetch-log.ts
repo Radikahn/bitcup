@@ -1,6 +1,7 @@
 /** Reads a step log a piece at a time with `Range`, so a long build isn't downloaded over and over. */
 import type { BitbucketClient } from '@/api/client';
-import { ApiError, errorFromResponse, networkError } from '@/api/errors';
+import { ApiError, errorFromResponse } from '@/api/errors';
+import { patiently, type Transport } from '@/api/transport';
 import { appendToLog, emptyLog, type LogState, type StepCommands } from './log-buffer';
 
 export interface LogData extends LogState {
@@ -37,13 +38,7 @@ async function requestLog(client: BitbucketClient, url: string, range: Record<st
   );
   const signed = response.headers.get('Location');
   if (!signed) return response;
-  let stored;
-  try {
-    stored = await fetch(signed, { headers: range, signal, credentials: 'omit' });
-  } catch (error) {
-    if (signal?.aborted) throw error;
-    throw networkError();
-  }
+  const stored = await patiently(fetch as unknown as Transport, signed, { method: 'GET', headers: range, signal, credentials: 'omit' });
   if (stored.status >= 400) throw errorFromResponse(stored.status, '', stored.headers.get('Retry-After'));
   return stored;
 }

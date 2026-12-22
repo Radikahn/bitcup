@@ -125,13 +125,15 @@ export function LogView({ lines, running, name, header }: { lines: LogLine[]; ru
     }
   };
   const share = async () => {
+    const file = new File(Paths.cache, `${name.replace(/[^\w.-]+/g, '-')}.log`);
     try {
-      const file = new File(Paths.cache, `${name.replace(/[^\w.-]+/g, '-')}.log`);
       file.create({ overwrite: true });
       await file.write(logText(lines));
       await Sharing.shareAsync(file.uri, { mimeType: 'text/plain', UTI: 'public.plain-text' });
     } catch (error) {
       showError("Couldn't share the log", error);
+    } finally {
+      if (file.exists) file.delete();
     }
   };
 
