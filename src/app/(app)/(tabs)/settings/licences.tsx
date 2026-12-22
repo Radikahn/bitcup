@@ -1,5 +1,5 @@
 import { FlashList } from '@shopify/flash-list';
-import { View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import licences from '@/features/accounts/licences.json';
 import { MAX_CONTENT_WIDTH, Row, Separator, useColors } from '@/ui';
@@ -13,9 +13,13 @@ export default function Licences() {
       style={{ backgroundColor: colors.background }}
       data={licences.packages}
       keyExtractor={(item) => item.name}
-      ItemSeparatorComponent={Separator}
+      ItemSeparatorComponent={() => (
+        <View style={styles.column}>
+          <Separator />
+        </View>
+      )}
       renderItem={({ item }) => (
-        <View style={{ width: '100%', maxWidth: MAX_CONTENT_WIDTH, alignSelf: 'center' }}>
+        <View style={styles.column}>
           <Row
             title={item.name}
             subtitle={[item.version, item.license].filter(Boolean).join(' · ')}
@@ -26,3 +30,5 @@ export default function Licences() {
     />
   );
 }
+
+const styles = StyleSheet.create({ column: { width: '100%', maxWidth: MAX_CONTENT_WIDTH, alignSelf: 'center' } });

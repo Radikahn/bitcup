@@ -240,7 +240,8 @@ export function DiffView({ diff, header, initialPath, comments, renderThread, on
           ListHeaderComponent={
             <>
               {marker}
-              {header}
+              {/* The code below uses the whole width; what introduces it is read like any screen. */}
+              <View style={styles.column}>{header}</View>
               {files?.length ? (
                 <View style={styles.toolbar}>
                   <View accessible accessibilityLabel={`${plural(files.length, 'file')}, ${totals.added} added, ${totals.removed} removed`} style={styles.totals}>
@@ -333,6 +334,7 @@ const styles = StyleSheet.create({
   note: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.lg, minHeight: 48, paddingVertical: space.sm },
   orphans: { padding: space.lg, paddingTop: space.xl, gap: space.xs },
   thread: { paddingHorizontal: space.sm, paddingVertical: space.sm },
+  column: { width: '100%', maxWidth: MAX_CONTENT_WIDTH, alignSelf: 'center' },
   card: { width: '100%', maxWidth: MAX_CONTENT_WIDTH, borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.md, borderCurve: 'continuous', padding: space.md, gap: space.sm },
   snippet: { borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.sm, overflow: 'hidden' },
 });
