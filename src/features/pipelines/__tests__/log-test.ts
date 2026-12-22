@@ -89,6 +89,25 @@ test('a later piece is appended to an earlier one', async () => {
   expect(rest.offset).toBe(whole.offset);
 });
 
+test('nothing is lost from a log that is not all valid text', async () => {
+  // \xE9 is "é" in Latin-1, and on its own it isn't UTF-8.
+  const whole = Buffer.from('caf\xE9\nsecond line\nthird line\n', 'latin1');
+  let written = 12;
+  const client = clientWith(async (_url, init) => {
+    const from = Number(/bytes=(\d+)-/.exec((init.headers as Record<string, string>).Range ?? '')?.[1] ?? 0);
+    const ranged = 'Range' in (init.headers as object);
+    const range = `bytes ${from}-${written - 1}/${written}`;
+    return {
+      status: ranged ? 206 : 200,
+      headers: { get: (name) => (ranged && name === 'Content-Range' ? range : null) },
+      text: async () => whole.subarray(from, written).toString('utf8'),
+    };
+  });
+  const first = await fetchLog(client, '/log', noLog, {});
+  written = whole.length;
+  expect(logText(logLines(await fetchLog(client, '/log', first, {})))).toBe('caf\uFFFD\nsecond line\nthird line');
+});
+
 test('a step without a log yet is not an error', async () => {
   const { client } = mockClient();
   const base = '/repositories/northwind/storefront-web';
@@ -111,7 +130,7 @@ describe('a log that has moved to storage', () => {
     const fetched = stored(200, 'done\n');
     const log = await fetchLog(moved(), '/log', noLog, {});
     expect(logText(logLines(log))).toBe('done');
-    expect(fetched).toHaveBeenCalledWith(signed, expect.objectContaining({ headers: {} }));
+    expect(fetched).toHaveBeenCalledWith(signed, expect.objectContaining({ headers: { Range: 'bytes=0-' } }));
   });
 
   test('carries on from where the live log stopped', async () => {

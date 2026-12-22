@@ -57,7 +57,8 @@ export async function fetchLog(
 ): Promise<LogData> {
   let response;
   try {
-    response = await requestLog(client, url, previous.offset ? { Range: `bytes=${previous.offset}-` } : {}, signal);
+    // From the first read on, because the answer then says how many bytes it holds.
+    response = await requestLog(client, url, { Range: `bytes=${previous.offset}-` }, signal);
   } catch (error) {
     if (error instanceof ApiError && error.status === 404) return previous.exists ? previous : noLog;
     // Nothing past what we already have.
@@ -71,9 +72,10 @@ export async function fetchLog(
   const range = /bytes (\d+)-(\d+)/.exec(response.headers.get('Content-Range') ?? '');
   let offset = range ? Number(range[2]) + 1 : base.offset + utf8Length(chunk);
 
-  // A piece can end partway through a character; leave it to be fetched whole next time.
+  // A piece can end partway through a character; leave it to be fetched whole next time. Bytes that
+  // were never valid text also come out as \uFFFD, and then the length can't be worked out from the text.
   const whole = chunk.replace(/\uFFFD+$/, '');
-  if (response.status === 206 && whole !== chunk) {
+  if (response.status === 206 && whole !== chunk && !whole.includes('\uFFFD')) {
     chunk = whole;
     offset = base.offset + utf8Length(whole);
   }
