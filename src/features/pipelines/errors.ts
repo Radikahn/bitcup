@@ -24,8 +24,8 @@ export function explain(error: unknown): unknown {
   if (isOutOfMinutes(`${error.message} ${error.detail ?? ''}`)) return say(OUT_OF_MINUTES_MESSAGE);
   if (/quartz cron/i.test(error.detail ?? '')) return say("Bitbucket didn't accept that schedule. Check the cron expression.");
   if (BARE.test(error.message)) {
-    // Some details are raw service dumps; only show the ones written for people.
-    if (error.detail && !error.detail.startsWith('Response Summary')) return say(error.detail);
+    // Some details are raw service dumps; only show the ones written for people, without their ids.
+    if (error.detail && !error.detail.startsWith('Response Summary')) return say(error.detail.replace(/ for \w+ \{[\da-f-]{36}\}/, ''));
     if (error.kind === 'forbidden') return say("You don't have permission to do that.");
   }
   return error;

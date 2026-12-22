@@ -747,7 +747,8 @@ export function registerPipelines(server: MockServer, db: MockDb) {
         });
       }
       if (list(request).some((v) => v !== own && v.key === key)) {
-        return serviceError(409, 'Conflict', 'variable-service.variable.duplicate', 'A variable with the key provided already exists.');
+        const where = request.params.repo_slug ? ` for repository ${db.repo(request.params).data.uuid}` : '';
+        return serviceError(409, 'Conflict', 'variable-service.variable.duplicate', `A variable with the key provided already exists${where}.`);
       }
       return null;
     };

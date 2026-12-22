@@ -25,7 +25,7 @@ test('validation reasons replace "Bad request"', () => {
 });
 
 test('a bare conflict shows its detail, and a service dump stays hidden', () => {
-  expect(message(explain(service(409, 'Conflict', 'A variable with the key provided already exists.', 'variable-service.variable.duplicate')))).toBe(
+  expect(message(explain(service(409, 'Conflict', 'A variable with the key provided already exists for repository {b601fdcb-3fa2-469b-9201-d79b7bdc13ee}.', 'variable-service.variable.duplicate')))).toBe(
     'A variable with the key provided already exists.',
   );
   expect(message(explain(service(404, 'Not found', 'Response Summary: x', 'other')))).toBe('Not found');
