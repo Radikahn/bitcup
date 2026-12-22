@@ -97,3 +97,22 @@ test('caches that were cleared before a failure leave the list', async () => {
   expect(screen.queryByText('bun')).toBeNull();
   expect(screen.getByText('node')).toBeTruthy();
 });
+
+test("turning a runner off keeps labels that were changed since the list loaded", async () => {
+  await renderApp(`${SETTINGS}/runners`);
+  await wait(500);
+  const answer = real(`${API}/pipelines-config/runners`, { method: 'GET', headers: {} });
+  await wait(200);
+  const [runner] = JSON.parse(await (await answer).text()).values;
+  void real(`${API}/pipelines-config/runners/${encodeURIComponent(runner.uuid)}`, {
+    method: 'PUT',
+    headers: {},
+    body: JSON.stringify({ name: 'office-mac', labels: ['self.hosted', 'macos', 'staging-only'] }),
+  });
+  await wait(200);
+  await fireEvent.press(button(/^office-mac-mini/));
+  await fireEvent.press(button('Disable runner'));
+  await wait(1000);
+  expect(writes[0].body).toEqual({ name: 'office-mac', labels: ['self.hosted', 'macos', 'staging-only'], state: { status: 'DISABLED' } });
+  expect(button('office-mac, Disabled, labels self.hosted, macos, staging-only')).toBeTruthy();
+});

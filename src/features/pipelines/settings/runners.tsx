@@ -79,9 +79,14 @@ function RunnerSheet({ scope, runner, onClose }: { scope: RunnerScope; runner: R
   const toggle = useChange(
     "Couldn't change the runner",
     // The API answers with the runner as it was, so the change is applied here from what was sent.
-    (client, status: string) => client.put(url, { name: runner.name, labels: runner.labels, state: { status } }),
-    (_, status) => {
-      patch.replace({ ...runner, state: { ...runner.state, status } });
+    async (client, status: string) => {
+      // The name and labels have to be sent too, so take them as they are now, not as the list had them.
+      const latest = await client.get<Runner>(url);
+      await client.put(url, { name: latest.name, labels: latest.labels, state: { status } });
+      return latest;
+    },
+    (latest, status) => {
+      patch.replace({ ...latest, state: { ...latest.state, status } });
       onClose();
     },
   );
