@@ -30,6 +30,6 @@ export function useCodeMetrics(): CodeMetrics {
     numberSize,
     lineHeight: Math.ceil(fontSize * 1.5),
     advance: fontSize * ADVANCE,
-    gutter: (max) => Math.ceil(String(Math.max(max, 10)).length * numberSize * ADVANCE) + 8,
+    gutter: (max) => Math.ceil(String(Math.max(max, 10)).length * numberSize * ADVANCE) + 12,
   };
 }
