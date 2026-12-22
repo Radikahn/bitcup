@@ -10,7 +10,7 @@ React Native 0.88, Expo Router, TypeScript strict. Read `docs/ARCHITECTURE.md` b
 - **Commits and PRs carry no attribution**: no `Co-Authored-By` trailers, no mention of AI tools. Imperative subject under 70 characters.
 - **Never commit secrets**, or the test account's email, workspace or data. This repository is public.
 - **Expo and React Native APIs have changed.** Don't write them from memory: fetch `https://docs.expo.dev/versions/v58.0.0/sdk/<module>.md` or `https://docs.expo.dev/llms.txt` first.
-- **Bitbucket's API has changed too.** Check `spec/bitbucket.swagger.json`, then real behaviour with `bun scripts/live.ts` (see below). The issue tracker, app passwords, `/repositories` without a workspace, and `/search/code` no longer exist.
+- **Bitbucket's API has changed too.** Look endpoints up with `bun scripts/spec.ts` (don't read the spec file whole), then real behaviour with `bun scripts/live.ts` (see below). The issue tracker, app passwords, `/repositories` without a workspace, and `/search/code` no longer exist.
 - Run `bun run check` (types, lint, tests) before saying anything is done.
 - Stay in the files your feature owns. If you need a change to shared code (`src/api`, `src/ui`, `src/lib`, `src/mocks` core, `src/app/_layout.tsx`), keep it small and additive, and call it out in your final report.
 
@@ -20,6 +20,7 @@ React Native 0.88, Expo Router, TypeScript strict. Read `docs/ARCHITECTURE.md` b
 bun run check                       # typecheck + lint + tests
 bun run test src/features/x         # one area
 bunx expo start --dev-client --port 8082   # Metro; use a free port, others are running
+bun scripts/spec.ts --tag Pipelines  # or a path fragment, or --schema pipeline_step
 bun scripts/live.ts GET '/repositories/{ws}'   # real API, locked to the test workspace
 ./scripts/build-dev-client.sh       # only when native dependencies or app.json change
 ```

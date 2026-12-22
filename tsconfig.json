@@ -14,7 +14,8 @@
       "jest",
       "node"
     ],
-    "noUncheckedIndexedAccess": false
+    "noUncheckedIndexedAccess": false,
+    "resolveJsonModule": true
   },
   "include": [
     "**/*.ts",
