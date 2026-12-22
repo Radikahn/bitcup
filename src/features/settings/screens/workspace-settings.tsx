@@ -30,7 +30,7 @@ export default function WorkspaceSettings() {
             <Section title="Automation">
               <Row title="Webhooks" leading="webhook" href={settingsHref(scope, 'webhooks')} />
               {/* The Pipelines feature owns this screen. */}
-              <Row title="Pipelines settings" leading="pipeline" href={`${links.workspaceSettings(scope.workspace) as string}/pipelines` as Href} />
+              <Row title="Pipeline settings" leading="pipeline" href={`${links.workspaceSettings(scope.workspace) as string}/pipelines` as Href} />
             </Section>
             <Section title="Project settings" footer="Permissions, access keys, branching model and default reviewers.">
               {projects.items.map((project) => (

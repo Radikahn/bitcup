@@ -9,7 +9,7 @@ export default function ProjectSettings() {
   if (scope.kind !== 'project') return null;
   return (
     <>
-      <Stack.Screen options={{ title: `${scope.key} settings` }} />
+      <Stack.Screen options={{ title: 'Project settings' }} />
       <AdminGate scope={scope}>
         <Screen>
           <Section title="Access" footer="Applies to every repository in this project.">

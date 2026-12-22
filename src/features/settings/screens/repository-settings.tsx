@@ -36,7 +36,7 @@ function Menu({ scope }: { scope: Extract<Scope, { kind: 'repo' }> }) {
       </Section>
       <Section title="Automation">
         <Row title="Webhooks" leading="webhook" href={settingsHref(scope, 'webhooks')} />
-        <Row title="Pipelines settings" leading="pipeline" href={links.pipelineSettings(scope)} />
+        <Row title="Pipeline settings" leading="pipeline" href={links.pipelineSettings(scope)} />
       </Section>
       <MergeStrategyInheritance scope={scope} />
     </Screen>

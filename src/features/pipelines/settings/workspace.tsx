@@ -12,7 +12,7 @@ export function WorkspacePipelineSettingsScreen() {
   const workspace = useWorkspaceParam();
   return (
     <Screen>
-      <Stack.Screen options={{ title: 'Pipelines' }} />
+      <Stack.Screen options={{ title: 'Pipeline settings' }} />
       <Section footer={`Shared by every repository in ${workspace}.`}>
         <Row leading="key" title="Workspace variables" href={routes.workspaceVariables(workspace)} />
         <Row leading="pipeline" title="Workspace runners" href={routes.workspaceRunners(workspace)} />
