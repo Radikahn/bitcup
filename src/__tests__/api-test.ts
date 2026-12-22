@@ -43,7 +43,7 @@ test('an anonymous request sends no credentials, and being refused does not end 
   const client = new BitbucketClient({ getAuthorization: async () => 'Basic x', onUnauthorized }, transport);
   await expect(client.get('/hook_events/repository', { anonymous: true })).rejects.toMatchObject({ kind: 'forbidden' });
   expect(onUnauthorized).not.toHaveBeenCalled();
-  expect(transport.mock.calls).toEqual([[expect.any(String), expect.objectContaining({ headers: { Accept: 'application/json' } })]]);
+  expect(transport.mock.calls).toEqual([[expect.any(String), expect.objectContaining({ headers: { Accept: 'application/json', 'Cache-Control': 'no-store' } })]]);
 });
 
 test('the sample server pages, filters and sorts like Bitbucket', async () => {

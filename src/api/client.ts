@@ -8,7 +8,7 @@ export type RequestBody = string | FormData | Uint8Array;
 /** The slice of `fetch` the client needs. `fetch` satisfies it, and so does the demo server. */
 export type Transport = (
   url: string,
-  init: { method: string; headers: Record<string, string>; body?: RequestBody; signal?: AbortSignal; redirect?: 'manual' },
+  init: { method: string; headers: Record<string, string>; body?: RequestBody; signal?: AbortSignal; redirect?: 'manual'; credentials?: 'omit' },
 ) => Promise<TransportResponse>;
 
 export interface TransportResponse {
@@ -119,7 +119,8 @@ export class BitbucketClient {
     const url = buildUrl(p, options?.query);
     let authorization: string | null = null;
     const attempt = async (): Promise<TransportResponse> => {
-      const requestHeaders: Record<string, string> = { Accept: 'application/json', ...headers };
+      // no-store: the system's cache isn't kept per account, so it must never answer.
+      const requestHeaders: Record<string, string> = { Accept: 'application/json', 'Cache-Control': 'no-store', ...headers };
       authorization = options?.anonymous ? null : await this.credentials.getAuthorization();
       if (authorization) requestHeaders.Authorization = authorization;
       let payload: RequestBody | undefined;
@@ -130,7 +131,8 @@ export class BitbucketClient {
         requestHeaders['Content-Type'] ??= 'application/json';
       }
       try {
-        return await this.transport(url, { method, headers: requestHeaders, body: payload, signal: options?.signal, redirect: options?.redirect });
+        // No cookies: the system's jar is shared by every account.
+        return await this.transport(url, { method, headers: requestHeaders, body: payload, signal: options?.signal, redirect: options?.redirect, credentials: 'omit' });
       } catch (error) {
         if (options?.signal?.aborted) throw error;
         throw networkError();
