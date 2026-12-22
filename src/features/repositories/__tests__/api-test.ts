@@ -3,6 +3,7 @@ import type { Branch, Commit, Comment, DiffStat, Repository, TreeEntry } from '@
 import { mockClient } from '@/test-utils';
 import { directoryPath, getBranch, refPath, repoPath, resolveRef, srcPath } from '../api';
 import { commitChange, describeCommitFailure } from '../commit-changes';
+import { repositoryQuery } from '../screens/repository-list';
 import type { Download } from '../types';
 import { multipartFile, storedName } from '../upload';
 
@@ -143,4 +144,11 @@ test('commit comments and approval', async () => {
   await client.post(`${url}/approve`);
   await expect(client.post(`${url}/approve`)).rejects.toMatchObject({ kind: 'conflict' });
   await client.delete(`${url}/approve`);
+});
+
+test('repositories are found by the name in their URL as well as their title', async () => {
+  const { client } = mockClient();
+  await client.post('/repositories/northwind/till-app', { scm: 'git', name: 'Point of sale', is_private: true });
+  const q = repositoryQuery({ search: 'till-app', project: '', language: '' });
+  expect((await client.getAll<Repository>('/repositories/northwind', { query: { q } })).map((r) => r.name)).toEqual(['Point of sale']);
 });

@@ -33,7 +33,7 @@ export interface RepositoryFilters {
 }
 export const repositoryQuery = ({ search, project, language }: RepositoryFilters) =>
   and(
-    !!search && `name ~ ${quote(search)}`,
+    !!search && `(name ~ ${quote(search)} OR slug ~ ${quote(search)})`,
     !!project && `project.key = ${quote(project)}`,
     !!language && `language = ${quote(language)}`,
   );

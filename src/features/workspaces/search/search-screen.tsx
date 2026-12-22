@@ -203,7 +203,7 @@ function Marked({ text, term }: { text: string; term: string }) {
 
 function RepositorySearch({ workspace, term, header, onOpen }: ResultsProps) {
   const result = usePagedQuery<Repository>(['repositories', workspace, 'search'], path`/repositories/${workspace}`, {
-    q: `name ~ ${quote(term)} OR description ~ ${quote(term)}`,
+    q: `name ~ ${quote(term)} OR slug ~ ${quote(term)} OR description ~ ${quote(term)}`,
     sort: '-updated_on',
     pagelen: 30,
   });
