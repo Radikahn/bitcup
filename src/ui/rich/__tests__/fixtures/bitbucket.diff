@@ -1,0 +1,113 @@
+diff --git a/crlf.txt b/crlf.txt
+index e1587ff..ccf0d23 100644
+--- a/crlf.txt
++++ b/crlf.txt
+@@ -1,3 +1,3 @@
+ one
+-two
+-three
++two changed
++three
+diff --git a/dashes.sql b/dashes.sql
+index 4e0aad4..2fa992c 100644
+--- a/dashes.sql
++++ b/dashes.sql
+@@ -1,3 +1 @@
+--- comment
+-++ plus
+ keep
+diff --git a/docs/ren.txt b/docs/renamed file.txt
+similarity index 94%
+rename from docs/ren.txt
+rename to docs/renamed file.txt
+index ac9837c..4520eb4 100644
+--- a/docs/ren.txt
++++ b/docs/renamed file.txt	
+@@ -12,7 +12,7 @@ line 11
+ line 12
+ line 13
+ line 14
+-line 15
++line fifteen
+ line 16
+ line 17
+ line 18
+diff --git a/empty.txt b/empty.txt
+new file mode 100644
+index 0000000..e69de29
+diff --git a/gone.txt b/gone.txt
+deleted file mode 100644
+index d3bc718..0000000
+--- a/gone.txt
++++ /dev/null
+@@ -1,2 +0,0 @@
+-gone
+-bye
+diff --git a/img.png b/img.png
+index d186a24..6d517f2 100644
+Binary files a/img.png and b/img.png differ
+diff --git a/latin1.txt b/latin1.txt
+index d5765b0..aa4cd36 100644
+--- a/latin1.txt
++++ b/latin1.txt
+@@ -1 +1 @@
+-latin � caf�
++latin � cafes�
+diff --git a/new.bin b/new.bin
+new file mode 100644
+index 0000000..d186a24
+Binary files /dev/null and b/new.bin differ
+diff --git a/noeol.txt b/noeol.txt
+index 20cbb4d..59af270 100644
+--- a/noeol.txt
++++ b/noeol.txt
+@@ -1 +1 @@
+-no newline
+\ No newline at end of file
++still no newline
+\ No newline at end of file
+diff --git a/run.sh b/pure/run.sh
+similarity index 100%
+rename from run.sh
+rename to pure/run.sh
+diff --git a/sp ace/fi le.txt b/sp ace/fi le.txt
+index d3bc718..f433550 100644
+--- a/sp ace/fi le.txt	
++++ b/sp ace/fi le.txt	
+@@ -1,2 +1,2 @@
+ gone
+-bye
++bye again
+diff --git a/src/a.ts b/src/a.ts
+index f23b4e5..677ccc3 100644
+--- a/src/a.ts
++++ b/src/a.ts
+@@ -1,5 +1,5 @@
+ export function a() {
+-  return 1;
++  return 10;
+ }
+ 
+ export function b() {
+@@ -13,4 +13,4 @@ export function b() {
+ // g
+ // h
+ // i
+-export const last = 1;
++export const last = 2;
+diff --git "a/tab\tname.txt" "b/tab\tname.txt"
+index d3bc718..f433550 100644
+--- "a/tab\tname.txt"
++++ "b/tab\tname.txt"
+@@ -1,2 +1,2 @@
+ gone
+-bye
++bye again
+diff --git "a/unicode/caf\303\251 %22q%22.txt" "b/unicode/caf\303\251 %22q%22.txt"
+index d3bc718..f433550 100644
+--- "a/unicode/caf\303\251 %22q%22.txt"	
++++ "b/unicode/caf\303\251 %22q%22.txt"	
+@@ -1,2 +1,2 @@
+ gone
+-bye
++bye again
