@@ -6,6 +6,7 @@ import { showError } from '../../controls';
 import { Row, Section } from '../../list';
 import { Screen } from '../../screen';
 import { CodeView, CommentComposer, CommentThread, DiffView, Markdown, setTask } from '..';
+import { parseDiff } from '../diff/parse';
 import { bigCode, bigDiff, longDiff, me, minifiedCode, SAMPLE_COMMENTS, SAMPLE_DIFF, SAMPLE_MARKDOWN, SAMPLE_THREAD } from './samples';
 
 const repo = { workspace: 'northwind', repo: 'storefront-web', ref: 'main' };
@@ -47,9 +48,9 @@ function Sample({ name }: { name: string }) {
         />
       );
     case 'big-diff':
-      return <Timed make={bigDiff} render={(diff) => <DiffView diff={diff} onPressLine={() => {}} />} />;
+      return <Timed make={bigDiff} parse={parseDiff} render={(diff) => <DiffView diff={diff} onPressLine={() => {}} />} />;
     case 'long-diff':
-      return <Timed make={longDiff} render={(diff) => <DiffView diff={diff} onPressLine={() => {}} />} />;
+      return <Timed make={longDiff} parse={parseDiff} render={(diff) => <DiffView diff={diff} onPressLine={() => {}} />} />;
     case 'code':
       return <Timed make={bigCode} render={(code) => <CodeView code={code} path="total.ts" />} />;
     case 'code-line':
@@ -94,31 +95,57 @@ function MarkdownSample() {
   );
 }
 
-/** Logs how long content takes from mounting to the first frame that shows it, and the longest stall of the JS thread. */
-function Timed({ make, render }: { make: () => string; render: (value: string) => React.ReactElement }) {
+/**
+ * Shows in the title how long parsing takes on its own, how long after mounting the component is done
+ * with its work, the longest stall of the JS thread while opening, and the longest in the last three
+ * seconds. Milliseconds.
+ */
+function Timed({ make, parse, render }: { make: () => string; parse?: (value: string) => unknown; render: (value: string) => React.ReactElement }) {
   const [value] = useState(make);
   const [mounted, setMounted] = useState(false);
+  const [report, setReport] = useState('Measuring');
   useEffect(() => {
+    let frame = 0;
     // Lets the push animation finish, so only the component is measured.
     const timer = setTimeout(() => {
+      const before = performance.now();
+      parse?.(value);
       const start = performance.now();
+      const parsed = parse ? `parse ${(start - before).toFixed(0)}, ` : '';
+      let ready = 0;
+      let opening = 0;
       let last = start;
+      let since = start;
       let longest = 0;
       let frames = 0;
-      let first = 0;
       const tick = () => {
         const now = performance.now();
         longest = Math.max(longest, now - last);
+        // A missed frame means it was still busy.
+        if (!opening && now - last > 20) ready = now - start;
         last = now;
         frames++;
-        if (frames === 2) first = now - start;
-        if (now - start < 2_000) requestAnimationFrame(tick);
-        else console.log(`[rendering] ${value.length} chars: first frame ${first.toFixed(0)} ms, longest stall ${longest.toFixed(0)} ms, ${frames} frames in 2 s`);
+        if (now - since > 3_000) {
+          opening ||= longest;
+          setReport(`${parsed}ready ${ready.toFixed(0)}, ${opening.toFixed(0)}/${longest.toFixed(0)}, ${(frames / 3).toFixed(0)} fps`);
+          since = now;
+          longest = 0;
+          frames = 0;
+        }
+        frame = requestAnimationFrame(tick);
       };
       setMounted(true);
-      requestAnimationFrame(tick);
+      frame = requestAnimationFrame(tick);
     }, 1_000);
-    return () => clearTimeout(timer);
-  }, [value]);
-  return mounted ? render(value) : null;
+    return () => {
+      clearTimeout(timer);
+      cancelAnimationFrame(frame);
+    };
+  }, [value, parse]);
+  return (
+    <>
+      <Stack.Screen options={{ title: report }} />
+      {mounted ? render(value) : null}
+    </>
+  );
 }
