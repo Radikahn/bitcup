@@ -1,5 +1,4 @@
 import { DarkTheme, DefaultTheme, SplashScreen, Stack, ThemeProvider } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { useColorScheme } from 'react-native';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
@@ -26,13 +25,13 @@ export default function RootLayout() {
           <RootStack />
         </SessionProvider>
       </KeyboardProvider>
-      <StatusBar style="auto" />
     </ThemeProvider>
   );
 }
 
 function RootStack() {
   const { ready, activeId } = useSessionState();
+  const dark = useColorScheme() === 'dark';
   useEffect(() => {
     if (ready) SplashScreen.hide();
   }, [ready]);
@@ -40,7 +39,9 @@ function RootStack() {
   // Both sides are guarded: a screen only redirects when its own guard fails, so signing in or
   // out moves the user without any navigation calls.
   return (
-    <Stack screenOptions={{ headerShown: false, animation: 'fade' }}>
+    // The clock has to follow the app's own appearance setting. Left alone, native screens use the
+    // phone's, which hides it when the two differ.
+    <Stack screenOptions={{ headerShown: false, animation: 'fade', statusBarStyle: dark ? 'light' : 'dark' }}>
       <Stack.Protected guard={activeId !== null} redirectTo="sign-in">
         <Stack.Screen name="(app)" />
       </Stack.Protected>
