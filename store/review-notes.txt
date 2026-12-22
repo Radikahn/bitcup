@@ -20,4 +20,4 @@ USER CONTENT
 Comments and snippets come from the person's own Bitbucket workspace, whose members and administrators are managed and moderated on bitbucket.org. BitCup has no public feed and no way to discover strangers.
 
 PRIVACY
-The app talks to Atlassian's servers. Signing in through the browser also uses a small token exchange service that holds our OAuth client secret and stores nothing.
+The app talks to Atlassian's servers. Images in READMEs and comments load from whatever https address their author used. Signing in through the browser also uses a small token exchange service that holds our OAuth client secret and stores nothing.

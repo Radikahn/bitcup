@@ -11,6 +11,8 @@ Apple's definition ([App privacy details](https://developer.apple.com/app-store/
 - Sign-in details and content go between the device and Atlassian, the service the person chose to use. The
   developer cannot access them.
 - The OAuth token service handles a code or refresh token only for the length of the request.
+- Images in READMEs and comments load from whatever https address their author used. The developer doesn't choose
+  those hosts and receives nothing from them.
 - No analytics, crash reporting, advertising or third-party data SDKs.
 
 **This answer is true only while all of these hold.** Check them before each release:
