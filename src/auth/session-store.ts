@@ -25,6 +25,8 @@ class SessionStore {
   private state: SessionState = { ready: false, sessions: [], activeId: null, expiredIds: [] };
   private listeners = new Set<() => void>();
   private queue: Promise<unknown> = Promise.resolve();
+  /** Accounts the keychain wouldn't hand over at launch. Dropping them from the index would strand their tokens. */
+  private unread: string[] = [];
 
   getState = () => this.state;
   subscribe = (listener: () => void) => {
@@ -44,7 +46,9 @@ class SessionStore {
           await SecureStore.deleteItemAsync(INDEX_KEY, OPTIONS);
           Storage.setItemSync(INSTALLED_KEY, '1');
         } else {
-          sessions = (await Promise.all((index?.ids ?? []).map(readSession))).filter((s) => s !== null);
+          this.unread = [];
+          const read = await Promise.all((index?.ids ?? []).map((id) => readSession(id).catch(() => void this.unread.push(id))));
+          sessions = read.filter((s) => !!s);
           activeId = sessions.some((s) => s.id === index?.activeId) ? index!.activeId : (sessions[0]?.id ?? null);
         }
       } catch {
@@ -60,7 +64,7 @@ class SessionStore {
       await writeSession(session);
       const exists = this.state.sessions.some((s) => s.id === session.id);
       const sessions = exists ? this.state.sessions.map((s) => (s.id === session.id ? session : s)) : [...this.state.sessions, session];
-      await writeIndex({ ids: sessions.map((s) => s.id), activeId: session.id });
+      await this.writeIndex(sessions, session.id);
       Storage.setItemSync(INSTALLED_KEY, '1');
       this.set({ ready: true, sessions, activeId: session.id, expiredIds: this.state.expiredIds.filter((id) => id !== session.id) });
     });
@@ -96,7 +100,7 @@ class SessionStore {
   switchTo(id: string): Promise<void> {
     return this.exclusive(async () => {
       if (!this.state.sessions.some((s) => s.id === id)) return;
-      await writeIndex({ ids: this.state.sessions.map((s) => s.id), activeId: id });
+      await this.writeIndex(this.state.sessions, id);
       this.set({ ...this.state, activeId: id });
     });
   }
@@ -106,11 +110,16 @@ class SessionStore {
       await SecureStore.deleteItemAsync(sessionKey(id), OPTIONS);
       const sessions = this.state.sessions.filter((s) => s.id !== id);
       const activeId = this.state.activeId === id ? (sessions[0]?.id ?? null) : this.state.activeId;
-      await writeIndex({ ids: sessions.map((s) => s.id), activeId });
+      await this.writeIndex(sessions, activeId);
       this.set({ ready: true, sessions, activeId, expiredIds: this.state.expiredIds.filter((e) => e !== id) });
     });
   }
 
+  private writeIndex(sessions: Session[], activeId: string | null) {
+    const ids = sessions.map((s) => s.id);
+    const index: Index = { ids: [...ids, ...this.unread.filter((id) => !ids.includes(id))], activeId };
+    return SecureStore.setItemAsync(INDEX_KEY, JSON.stringify(index), OPTIONS);
+  }
   private holds(session: OAuthSession) {
     return this.state.sessions.some((s) => s.id === session.id && s.kind === 'oauth' && s.refreshToken === session.refreshToken);
   }
@@ -127,13 +136,14 @@ class SessionStore {
 }
 
 const writeSession = (session: Session) => SecureStore.setItemAsync(sessionKey(session.id), JSON.stringify(session), OPTIONS);
-const writeIndex = (index: Index) => SecureStore.setItemAsync(INDEX_KEY, JSON.stringify(index), OPTIONS);
 
-/** One damaged item shouldn't sign every account out. */
+/** One damaged item shouldn't sign every account out. It can't be used again, so it is removed. */
 async function readSession(id: string): Promise<Session | null> {
+  const item = await SecureStore.getItemAsync(sessionKey(id), OPTIONS);
   try {
-    return JSON.parse((await SecureStore.getItemAsync(sessionKey(id), OPTIONS)) ?? 'null') as Session | null;
+    return JSON.parse(item ?? 'null') as Session | null;
   } catch {
+    await SecureStore.deleteItemAsync(sessionKey(id), OPTIONS);
     return null;
   }
 }

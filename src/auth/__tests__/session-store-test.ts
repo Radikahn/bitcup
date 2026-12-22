@@ -48,6 +48,25 @@ test("a damaged keychain item doesn't take the other accounts with it", async ()
   expect(ids()).toEqual(['one']);
 });
 
+test('an account that could not be read is not forgotten, so its token can still be removed', async () => {
+  const items = ['one', 'two', 'three'];
+  for (const id of items) await sessionStore.signIn(account(id));
+  await SecureStore.setItemAsync('bitcup.session.two', '{broken');
+  const read = SecureStore.getItemAsync;
+  const locked = jest.spyOn(SecureStore, 'getItemAsync').mockImplementation(async (key, options) => {
+    if (key === 'bitcup.session.three') throw new Error('locked');
+    return read(key, options);
+  });
+  await sessionStore.load();
+  locked.mockRestore();
+  expect(ids()).toEqual(['one']);
+  expect(await SecureStore.getItemAsync('bitcup.session.two')).toBeNull();
+
+  await sessionStore.switchTo('one');
+  await sessionStore.load();
+  expect(ids()).toEqual(['one', 'three']);
+});
+
 test('reinstalling the app starts signed out, though iOS keeps the keychain', async () => {
   await sessionStore.signIn(account('one'));
   Storage.removeItemSync('installed');
