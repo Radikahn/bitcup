@@ -142,6 +142,8 @@ export function PagedList<T>({ result, renderItem, empty, ListFooterComponent: F
     <FlashList
       contentInsetAdjustmentBehavior="automatic"
       style={{ backgroundColor: colors.background }}
+      // On by default, it hides the header under the navigation bar when a row is added at the top.
+      maintainVisibleContentPosition={{ disabled: true }}
       {...props}
       data={result.items}
       ListHeaderComponent={isValidElement(header) ? <View style={styles.column}>{header}</View> : header}
