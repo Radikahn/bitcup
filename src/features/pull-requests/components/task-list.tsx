@@ -53,7 +53,7 @@ function TaskRow({ task, onToggle, onEdit, onDelete }: { task: Task; onToggle: (
       <Pressable accessibilityRole="checkbox" accessibilityLabel={task.content.raw} accessibilityState={{ checked: done }} onPress={onToggle} style={styles.check}>
         {done ? <Icon name="approved" color="success" size={24} /> : <View style={[styles.circle, { borderColor: colors.textMuted }]} />}
       </Pressable>
-      <View style={[styles.text, done && styles.done]}>
+      <View style={styles.text}>
         <Markdown content={task.content} />
         <Text variant="caption" color="textMuted">
           {done && task.resolved_by ? `Done by ${task.resolved_by.display_name}` : `Added by ${task.creator?.display_name ?? 'Former user'}`}
@@ -78,6 +78,5 @@ const styles = StyleSheet.create({
   check: { width: 52, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   circle: { width: 22, height: 22, borderRadius: 11, borderWidth: 1.5 },
   text: { flex: 1, paddingVertical: space.sm, gap: 2 },
-  done: { opacity: 0.6 },
   button: { width: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
 });
