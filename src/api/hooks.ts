@@ -22,6 +22,16 @@ export function useApiQuery<T>(
   return useQuery<T, ApiError>({ ...options, queryKey: key, queryFn: ({ signal }) => fetcher(client, signal) });
 }
 
+/**
+ * For forms whose save replaces the whole object. Waits for the server's copy instead of starting from
+ * a cached one, which would undo whatever someone else changed since.
+ */
+export function useFreshQuery<T>(...args: Parameters<typeof useApiQuery<T>>) {
+  const [key, fetcher, options] = args;
+  const query = useApiQuery<T>(key, fetcher, { ...options, refetchOnMount: 'always' });
+  return { data: query.isFetchedAfterMount ? query.data : undefined, error: query.error, isPending: query.isPending, refetch: query.refetch };
+}
+
 /** Infinite list over any paginated endpoint. Pass the result straight to <PagedList>. */
 export function usePagedQuery<T>(
   key: QueryKey,

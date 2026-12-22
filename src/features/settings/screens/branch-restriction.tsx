@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { path } from '@/api/client';
-import { useApiQuery } from '@/api/hooks';
+import { useFreshQuery } from '@/api/hooks';
 import { useSession } from '@/auth/session-provider';
 import { Button, ChipPicker, confirm, QueryScreen, Row, Screen, Section, space, SwitchField, Text, TextField } from '@/ui';
 import { useAction } from '../api';
@@ -15,7 +15,7 @@ export default function BranchRestriction() {
   const scope = useScope();
   const { id } = useLocalSearchParams<{ id: string }>();
   const isNew = id === 'new';
-  const query = useApiQuery(
+  const query = useFreshQuery(
     ['branch-restrictions', ...scopeKey(scope), id],
     (client, signal) => client.get<Restriction>(`${apiPath(scope)}/branch-restrictions${path`/${id}`}`, { signal }),
     { enabled: !isNew },
@@ -28,7 +28,7 @@ export default function BranchRestriction() {
           <Form scope={scope} />
         </Screen>
       ) : (
-        <QueryScreen query={query}>{(rule) => <Form scope={scope} rule={rule} />}</QueryScreen>
+        <QueryScreen query={query}>{(rule) => <Form key={JSON.stringify(rule)} scope={scope} rule={rule} />}</QueryScreen>
       )}
     </>
   );
@@ -53,8 +53,9 @@ function Form({ scope, rule }: { scope: Scope; rule?: Restriction }) {
     "Couldn't save the restriction",
     (client, body: object) => (rule ? client.put(`${url}/${rule.id}`, body) : client.post(url, body)),
     keys,
+    () => router.back(),
   );
-  const remove = useAction("Couldn't delete the restriction", (client) => client.delete(`${url}/${rule!.id}`), keys);
+  const remove = useAction("Couldn't delete the restriction", (client) => client.delete(`${url}/${rule!.id}`), keys, () => router.back());
 
   if (!kind) {
     return (
@@ -85,16 +86,13 @@ function Form({ scope, rule }: { scope: Scope; rule?: Restriction }) {
       destructive: locksMeOut,
     });
     if (!ok) return;
-    save.mutate(
-      {
-        kind,
-        branch_match_kind: match,
-        ...(match === 'glob' ? { pattern: pattern.trim() } : { branch_type: branchType }),
-        ...(info.input === 'count' ? { value: Number(count) } : {}),
-        ...(info.input === 'people' ? { users: users.map((uuid) => ({ uuid })), groups: groups.map(({ slug }) => ({ slug })) } : {}),
-      },
-      { onSuccess: () => router.back() },
-    );
+    save.mutate({
+      kind,
+      branch_match_kind: match,
+      ...(match === 'glob' ? { pattern: pattern.trim() } : { branch_type: branchType }),
+      ...(info.input === 'count' ? { value: Number(count) } : {}),
+      ...(info.input === 'people' ? { users: users.map((uuid) => ({ uuid })), groups: groups.map(({ slug }) => ({ slug })) } : {}),
+    });
   };
   const destroy = async () => {
     const ok = await confirm({
@@ -103,7 +101,7 @@ function Form({ scope, rule }: { scope: Scope; rule?: Restriction }) {
       action: 'Delete restriction',
       destructive: true,
     });
-    if (ok) remove.mutate(undefined, { onSuccess: () => router.back() });
+    if (ok) remove.mutate();
   };
 
   return (

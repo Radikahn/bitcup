@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { path } from '@/api/client';
-import { useApiQuery } from '@/api/hooks';
+import { useApiQuery, useFreshQuery } from '@/api/hooks';
 import { Button, confirm, InlineError, Loading, QueryScreen, Screen, Section, space, SwitchField, TextField } from '@/ui';
 import { useAction } from '../api';
 import { Note } from '../components';
@@ -15,7 +15,7 @@ export default function WebhookScreen() {
   const scope = useScope();
   const { uid } = useLocalSearchParams<{ uid: string }>();
   const isNew = uid === 'new';
-  const query = useApiQuery(
+  const query = useFreshQuery(
     ['webhooks', ...scopeKey(scope), uid],
     (client, signal) => client.get<Webhook>(`${apiPath(scope)}/hooks${path`/${uid}`}`, { signal }),
     { enabled: !isNew },
@@ -28,7 +28,7 @@ export default function WebhookScreen() {
           <Form scope={scope} />
         </Screen>
       ) : (
-        <QueryScreen query={query}>{(hook) => <Form scope={scope} hook={hook} />}</QueryScreen>
+        <QueryScreen query={query}>{(hook) => <Form key={JSON.stringify(hook)} scope={scope} hook={hook} />}</QueryScreen>
       )}
     </>
   );
@@ -40,8 +40,8 @@ function Form({ scope, hook }: { scope: Scope; hook?: Webhook }) {
   const url = `${apiPath(scope)}/hooks`;
   const own = hook ? `${url}${path`/${hook.uuid}`}` : url;
   const keys = [['webhooks', ...scopeKey(scope)]];
-  const save = useAction("Couldn't save the webhook", (client, body: object) => (hook ? client.put(own, body) : client.post(url, body)), keys);
-  const remove = useAction("Couldn't delete the webhook", (client) => client.delete(own), keys);
+  const save = useAction("Couldn't save the webhook", (client, body: object) => (hook ? client.put(own, body) : client.post(url, body)), keys, () => router.back());
+  const remove = useAction("Couldn't delete the webhook", (client) => client.delete(own), keys, () => router.back());
 
   const valid = isWebUrl(draft.url) && draft.events.length > 0;
   const insecure = isWebUrl(draft.url) && !isHttps(draft.url);
@@ -65,7 +65,7 @@ function Form({ scope, hook }: { scope: Scope; hook?: Webhook }) {
       });
       if (!ok) return;
     }
-    save.mutate(webhookPayload(draft), { onSuccess: () => router.back() });
+    save.mutate(webhookPayload(draft));
   };
   const destroy = async () => {
     const ok = await confirm({
@@ -74,7 +74,7 @@ function Form({ scope, hook }: { scope: Scope; hook?: Webhook }) {
       action: 'Delete webhook',
       destructive: true,
     });
-    if (ok) remove.mutate(undefined, { onSuccess: () => router.back() });
+    if (ok) remove.mutate();
   };
 
   return (

@@ -3,7 +3,7 @@ import { useState } from 'react';
 
 import { path } from '@/api/client';
 import { ApiError } from '@/api/errors';
-import { useApiQuery } from '@/api/hooks';
+import { useFreshQuery } from '@/api/hooks';
 import type { Account } from '@/api/models';
 import { useSession } from '@/auth/session-provider';
 import { Button, ChipPicker, confirm, QueryScreen, Row, Section, Text } from '@/ui';
@@ -20,7 +20,7 @@ export default function PermissionAccess() {
   // From the route, which a link can set, and part of the request path below.
   const type = params.type === 'groups' ? 'groups' : 'users';
   const url = `${apiPath(scope)}/permissions-config/${type}${path`/${id}`}`;
-  const query = useApiQuery(['permissions', ...scopeKey(scope), type, id], async (client, signal): Promise<PermissionEntry> => {
+  const query = useFreshQuery(['permissions', ...scopeKey(scope), type, id], async (client, signal): Promise<PermissionEntry> => {
     try {
       return await client.get<PermissionEntry>(url, { signal });
     } catch (error) {
@@ -33,7 +33,7 @@ export default function PermissionAccess() {
   return (
     <>
       <Stack.Screen options={{ title: 'Access' }} />
-      <QueryScreen query={query}>{(entry) => <Form scope={scope} url={url} entry={entry} />}</QueryScreen>
+      <QueryScreen query={query}>{(entry) => <Form key={JSON.stringify(entry)} scope={scope} url={url} entry={entry} />}</QueryScreen>
     </>
   );
 }
@@ -47,8 +47,8 @@ function Form({ scope, url, entry }: { scope: Scope; url: string; entry: Permiss
   const levels = (Object.keys(LEVELS) as (keyof typeof LEVELS)[]).filter((l) => l !== 'create-repo' || scope.kind === 'project');
 
   const keys = [['permissions', ...scopeKey(scope)], ['settings-access', ...scopeKey(scope)]];
-  const save = useAction("Couldn't change access", (client, permission: Permission) => client.put(url, { permission }), keys);
-  const remove = useAction("Couldn't remove access", (client) => client.delete(url), keys);
+  const save = useAction("Couldn't change access", (client, permission: Permission) => client.put(url, { permission }), keys, () => router.back());
+  const remove = useAction("Couldn't remove access", (client) => client.delete(url), keys, () => router.back());
 
   const groupWarning = entry.group ? ' Anyone who relies on this group, possibly you, is affected.' : '';
   const submit = async () => {
@@ -59,7 +59,7 @@ function Form({ scope, url, entry }: { scope: Scope; url: string; entry: Permiss
       action: current === 'none' ? 'Give access' : 'Change access',
       destructive: lowering,
     });
-    if (ok) save.mutate(level, { onSuccess: () => router.back() });
+    if (ok) save.mutate(level);
   };
   const removeAccess = async () => {
     const ok = await confirm({
@@ -68,7 +68,7 @@ function Form({ scope, url, entry }: { scope: Scope; url: string; entry: Permiss
       action: 'Remove access',
       destructive: true,
     });
-    if (ok) remove.mutate(undefined, { onSuccess: () => router.back() });
+    if (ok) remove.mutate();
   };
 
   return (

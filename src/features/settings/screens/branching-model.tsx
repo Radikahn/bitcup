@@ -2,7 +2,7 @@ import { Stack } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { useApiQuery } from '@/api/hooks';
+import { useFreshQuery } from '@/api/hooks';
 import { Button, confirm, QueryScreen, Section, space, SwitchField, TextField } from '@/ui';
 import { useAction } from '../api';
 import { branchingPayload, branchingProblems, KINDS, type BranchingSettings, type BranchSetting } from '../branching';
@@ -14,7 +14,7 @@ import type { OverrideSettings } from '../types';
 export default function BranchingModel() {
   const scope = useScope();
   const url = `${apiPath(scope)}/branching-model/settings`;
-  const query = useApiQuery(['branching-model', ...scopeKey(scope)], async (client, signal) => {
+  const query = useFreshQuery(['branching-model', ...scopeKey(scope)], async (client, signal) => {
     const [settings, override] = await Promise.all([
       client.get<BranchingSettings>(url, { signal }),
       scope.kind === 'repo' ? client.get<OverrideSettings>(`${apiPath(scope)}/override-settings`, { signal }) : null,

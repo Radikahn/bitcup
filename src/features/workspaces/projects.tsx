@@ -5,6 +5,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { path } from '@/api/client';
 import { ApiError } from '@/api/errors';
+import { useFreshQuery } from '@/api/hooks';
 import type { Project } from '@/api/models';
 import { useClient } from '@/auth/session-provider';
 import { links } from '@/lib/links';
@@ -148,11 +149,11 @@ export function NewProject() {
 
 export function EditProject() {
   const { workspace, key } = useLocalSearchParams<{ workspace: string; key: string }>();
-  const project = useProject(workspace, key);
+  const project = useFreshQuery(['project', workspace, key], (client, signal) => client.get<Project>(projectPath(workspace, key), { signal }));
   return (
     <>
       <Stack.Screen options={{ title: 'Edit project' }} />
-      <QueryScreen query={project}>{(data) => <ProjectForm workspace={workspace} project={data} />}</QueryScreen>
+      <QueryScreen query={project}>{(data) => <ProjectForm key={JSON.stringify(data)} workspace={workspace} project={data} />}</QueryScreen>
     </>
   );
 }
