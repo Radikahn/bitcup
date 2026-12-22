@@ -1,0 +1,100 @@
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
+import { Alert } from 'react-native';
+
+import { BitbucketClient } from '@/api/client';
+import { ApiError } from '@/api/errors';
+import { renderApp } from '@/test-utils';
+
+const web = '/repo/northwind/storefront-web/pull-requests';
+const slow = { timeout: 5000 };
+
+/** Presses a button in the native alert. */
+function answer(alert: jest.SpyInstance, label: string) {
+  const buttons = alert.mock.lastCall![2] as { text: string; onPress?: () => void }[];
+  return act(async () => buttons.find((b) => b.text === label)!.onPress?.());
+}
+
+let alert: jest.SpyInstance;
+beforeEach(() => (alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {})));
+afterEach(() => jest.restoreAllMocks());
+
+test('the tab shows what needs review, and says what it covers', async () => {
+  await renderApp('/pull-requests');
+  expect(await screen.findByText('Apply discounts when totalling the cart', {}, slow)).toBeTruthy();
+  expect(screen.getByText('Covers all 3 repositories in this workspace.')).toBeTruthy();
+  expect(await screen.findByText('Failed', {}, slow)).toBeTruthy();
+  await fireEvent.press(screen.getByText('Created by me'));
+  expect(await screen.findByText('Round half to even when converting currencies', {}, slow)).toBeTruthy();
+});
+
+test('approving shows at once and rolls back when Bitbucket refuses', async () => {
+  await renderApp(`${web}/5`);
+  let refuse!: (error: unknown) => void;
+  const post = jest.spyOn(BitbucketClient.prototype, 'post').mockImplementation(() => new Promise((_, reject) => (refuse = reject)));
+  await fireEvent.press(await screen.findByRole('button', { name: 'Approve' }, slow));
+  expect(await screen.findByRole('button', { name: 'Approved' })).toBeTruthy();
+  await act(async () => refuse(new ApiError('forbidden', 'No access', 403)));
+  expect(await screen.findByRole('button', { name: 'Approve' })).toBeTruthy();
+  expect(alert).toHaveBeenCalledWith("Couldn't approve", 'No access');
+
+  post.mockRestore();
+  await fireEvent.press(screen.getByRole('button', { name: 'Approve' }));
+  expect(await screen.findByRole('button', { name: 'Approved' })).toBeTruthy();
+});
+
+test('a blocked merge explains why instead of offering the button', async () => {
+  await renderApp(`${web}/5/merge`);
+  expect(await screen.findByText('Fix before merging', {}, slow)).toBeTruthy();
+  expect(screen.getByText('1 build failed')).toBeTruthy();
+  expect(screen.getByText('1 task left to do')).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'Merge' })).toBeNull();
+});
+
+test('an approved pull request merges after confirmation', async () => {
+  await renderApp(`${web}/6`);
+  await fireEvent.press(await screen.findByRole('button', { name: 'Merge' }, slow));
+  const send = jest.spyOn(BitbucketClient.prototype, 'send');
+  const row = await screen.findByLabelText(/^Squash\./, {}, slow);
+  await fireEvent.press(row);
+  await fireEvent.press(screen.getByRole('button', { name: 'Merge' }));
+  expect(alert.mock.lastCall![0]).toBe('Merge into main?');
+  expect(alert.mock.lastCall![1]).toContain('fix/currency-rounding will be deleted.');
+  await answer(alert, 'Merge');
+  // The untouched message isn't sent, so Bitbucket can add the approvers.
+  await waitFor(() => expect(send).toHaveBeenCalledWith('POST', expect.stringMatching(/merge$/), { type: 'pullrequest_merge_parameters', merge_strategy: 'squash', close_source_branch: true }), slow);
+  expect(await screen.findByText('Merged', {}, slow)).toBeTruthy();
+  expect(screen).toHavePathname(`${web}/6`);
+});
+
+test('creating fills in the commit, default reviewers without the author, and opens the result', async () => {
+  await renderApp(`${web}/new?source=chore%2Ffaster-builds`);
+  expect(await screen.findByDisplayValue('Minify with Oxc', {}, slow)).toBeTruthy();
+  expect(screen.getByDisplayValue('Cuts the production build from 21s to 9s.')).toBeTruthy();
+  expect(await screen.findByText('Priya Natarajan', {}, slow)).toBeTruthy();
+  expect(screen.queryByText('Sam Rivera')).toBeNull();
+  const create = screen.getByRole('button', { name: 'Create pull request' });
+  await waitFor(() => expect(create).toBeEnabled(), slow);
+  await fireEvent.press(create);
+  await waitFor(() => expect(screen).toHavePathname(`${web}/9`), slow);
+});
+
+test('creating again between the same branches points to the open pull request', async () => {
+  await renderApp(`${web}/new?source=feature%2Fcart-discounts`);
+  expect(await screen.findByText('Already open', {}, slow)).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Create pull request' })).toBeDisabled();
+});
+
+test('tasks can be completed from the pull request', async () => {
+  await renderApp(`${web}/5`);
+  const task = await screen.findByRole('checkbox', { name: 'Add a test for two percentage discounts' }, slow);
+  await fireEvent.press(task);
+  expect(await screen.findByRole('checkbox', { name: 'Add a test for two percentage discounts', checked: true })).toBeTruthy();
+});
+
+test('conflicts name the file and how to fix it', async () => {
+  await renderApp(`${web}/8/conflicts`);
+  const file = await screen.findByText('README.md', {}, slow);
+  expect(within(screen.root!).getByText('Both branches changed the same lines.')).toBeTruthy();
+  expect(file).toBeTruthy();
+  expect(screen.getByText(/git switch 'docs\/contributing'/)).toBeTruthy();
+});

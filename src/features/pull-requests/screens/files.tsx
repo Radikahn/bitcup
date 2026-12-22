@@ -1,0 +1,151 @@
+import { FlashList } from '@shopify/flash-list';
+import { Stack, useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
+import { StyleSheet, View } from 'react-native';
+
+import { ApiError } from '@/api/errors';
+import type { Comment, DiffStat } from '@/api/models';
+import { plural } from '@/lib/format';
+import { Button, EmptyState, ErrorState, InlineError, Loading, Row, Separator, sfSymbol, space, Text, TextField, useColors, type IconName } from '@/ui';
+import { DiffView, type DiffAnchor } from '@/ui/rich';
+import { ComposerSheet } from '../components/sheet';
+import { PullRequestThread } from '../components/threads';
+import { useCommentActions } from '../mutations';
+import { useComments, useDiff, useDiffStat, usePullRequest } from '../queries';
+import { usePullRequestRoute } from '../route';
+
+/** Past this, the whole diff is slow to fetch and draw, so files open one at a time. */
+const MAX_LINES = 6000;
+const MAX_FILES = 200;
+
+export const filePath = (f: DiffStat) => f.new?.path ?? f.old?.path ?? '';
+
+export function PullRequestFiles() {
+  const ref = usePullRequestRoute();
+  const { path: linked } = useLocalSearchParams<{ path?: string }>();
+  const [target, setTarget] = useState<{ path?: string; visit: number }>({ path: linked, visit: 0 });
+  const [listing, setListing] = useState(false);
+  const [writing, setWriting] = useState<DiffAnchor | null>(null);
+
+  const pullRequest = usePullRequest(ref);
+  const pr = pullRequest.data;
+  const stat = useDiffStat(ref, pr);
+  const files = stat.data ?? [];
+  const lines = files.reduce((sum, f) => sum + f.lines_added + f.lines_removed, 0);
+  const large = files.length > MAX_FILES || lines > MAX_LINES;
+  // Wait for the file list: it decides whether to load everything or one file. If it fails, try everything.
+  const whole = useDiff(ref, pr, { enabled: !stat.isPending && !large });
+  const tooSlow = whole.error instanceof ApiError && whole.error.status === 555;
+  const oneAtATime = large || (tooSlow && files.length > 0);
+  const single = useDiff(ref, pr, { path: target.path, enabled: oneAtATime && !!target.path });
+  const diff = oneAtATime ? single : whole;
+  const comments = useComments(ref);
+  const { add } = useCommentActions(ref);
+
+  const open = (path: string) => {
+    setTarget(({ visit }) => ({ path, visit: visit + 1 }));
+    setListing(false);
+  };
+  const showList = listing || (oneAtATime && !target.path);
+  const error = pullRequest.error ?? diff.error;
+
+  let body;
+  if (showList && files.length) body = <FileList files={files} comments={comments.data ?? []} note={oneAtATime ? 'This is a large change, so files open one at a time.' : undefined} onSelect={open} />;
+  else if (error && !diff.data) body = <ErrorState error={error} onRetry={() => void (pullRequest.error ? pullRequest.refetch() : diff.refetch())} />;
+  else if (diff.data === undefined) body = <Loading />;
+  else if (!diff.data.trim()) body = <EmptyState title="No changes to show" message="The branches have the same content, or only binary files or permissions changed." icon="file" />;
+  else {
+    body = (
+      <DiffView
+        key={`${target.visit}${target.path ?? ''}`}
+        diff={diff.data}
+        initialPath={target.path}
+        comments={oneAtATime ? comments.data?.filter((c) => c.inline?.path === target.path) : comments.data?.filter((c) => c.inline)}
+        renderThread={(thread) => <PullRequestThread pullRequest={ref} thread={thread} revision={pr?.source.commit?.hash} />}
+        onPressLine={setWriting}
+        onRefresh={() => Promise.all([pullRequest.refetch(), stat.refetch(), comments.refetch()])}
+        header={
+          <View style={styles.header}>
+            {stat.data ? (
+              <Text variant="caption" color="textMuted">
+                {oneAtATime ? target.path : `${plural(files.length, 'file')} changed`}. Tap a line to comment on it.
+              </Text>
+            ) : null}
+            {comments.isError ? <InlineError error={comments.error} onRetry={() => void comments.refetch()} /> : null}
+            {target.path ? <Button kind="plain" icon="comment" title="Comment on this file" onPress={() => setWriting({ path: target.path! })} /> : null}
+          </View>
+        }
+      />
+    );
+  }
+  const line = writing?.to ?? writing?.from;
+  return (
+    <>
+      <Stack.Screen options={{ title: 'Files' }} />
+      {files.length ? (
+        <Stack.Toolbar placement="right">
+          <Stack.Toolbar.Button
+            icon={showList ? sfSymbol('code') : 'list.bullet'}
+            accessibilityLabel={showList ? 'Show changes' : 'Jump to a file'}
+            disabled={showList && oneAtATime && !target.path}
+            onPress={() => setListing(!listing)}
+          />
+        </Stack.Toolbar>
+      ) : null}
+      {body}
+      <ComposerSheet
+        visible={!!writing}
+        title={line ? `Comment on line ${line}` : 'Comment on file'}
+        context={writing?.path}
+        onSubmit={(markdown) => add(markdown, { inline: writing! })}
+        onClose={() => setWriting(null)}
+      />
+    </>
+  );
+}
+
+const CHANGE: Record<string, { icon: IconName; label: string }> = {
+  added: { icon: 'add', label: 'Added' },
+  removed: { icon: 'delete', label: 'Deleted' },
+  renamed: { icon: 'edit', label: 'Renamed' },
+  modified: { icon: 'file', label: 'Changed' },
+};
+export function FileList({ files, comments = [], note, onSelect }: { files: DiffStat[]; comments?: Comment[]; note?: string; onSelect?: (path: string) => void }) {
+  const colors = useColors();
+  const [text, setText] = useState('');
+  const words = text.trim().toLowerCase();
+  const shown = words ? files.filter((f) => filePath(f).toLowerCase().includes(words)) : files;
+  return (
+    <FlashList
+      data={shown}
+      style={{ backgroundColor: colors.background }}
+      contentInsetAdjustmentBehavior="automatic"
+      keyboardShouldPersistTaps="handled"
+      keyExtractor={filePath}
+      ItemSeparatorComponent={Separator}
+      ListEmptyComponent={<EmptyState title="No files found" icon="file" />}
+      ListHeaderComponent={
+        <View style={styles.header}>
+          {note ? <Text color="textMuted">{note}</Text> : null}
+          {files.length > 8 ? <TextField label="Find a file" value={text} onChangeText={setText} autoCapitalize="none" autoCorrect={false} /> : null}
+        </View>
+      }
+      renderItem={({ item }) => {
+        const path = filePath(item);
+        const { icon, label } = CHANGE[item.status] ?? { icon: 'error', label: item.status.replace(/_/g, ' ') };
+        const count = comments.filter((c) => c.inline?.path === path && !c.deleted).length;
+        const moved = item.status === 'renamed' ? ` from ${item.old?.path}` : '';
+        return (
+          <Row
+            leading={icon}
+            title={path}
+            titleLines={3}
+            subtitle={`${label}${moved}, +${item.lines_added} −${item.lines_removed}${count ? `, ${plural(count, 'comment')}` : ''}`}
+            onPress={onSelect && (() => onSelect(path))}
+          />
+        );
+      }}
+    />
+  );
+}
+const styles = StyleSheet.create({ header: { gap: space.sm, paddingHorizontal: space.lg, paddingVertical: space.md, alignItems: 'stretch' } });

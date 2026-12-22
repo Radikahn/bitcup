@@ -11,6 +11,10 @@ export default function AppLayout() {
   return (
     <Stack screenOptions={{ headerBackButtonDisplayMode: 'minimal' }}>
       <Stack.Screen name="(tabs)" options={{ headerShown: false, title: 'Home' }} />
+      {/* Presentation has to be known before a screen opens, so sheets are listed here. */}
+      <Stack.Screen name="repo/[workspace]/[repo]/pull-requests/new" options={{ presentation: 'modal' }} />
+      <Stack.Screen name="repo/[workspace]/[repo]/pull-requests/[id]/edit" options={{ presentation: 'modal' }} />
+      <Stack.Screen name="repo/[workspace]/[repo]/pull-requests/[id]/merge" options={{ presentation: 'modal' }} />
     </Stack>
   );
 }
