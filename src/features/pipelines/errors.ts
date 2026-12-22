@@ -41,6 +41,12 @@ export function explainRun(error: unknown): unknown {
   return explain(error);
 }
 
+/** The request may have arrived even though the answer didn't, so "try again" could start a second run. */
+export const mayHaveStarted = (error: unknown) =>
+  error instanceof ApiError && (error.kind === 'network' || error.kind === 'server') && !isOutOfMinutes(`${error.message} ${error.detail ?? ''}`);
+export const MAY_HAVE_STARTED_MESSAGE =
+  "Bitbucket didn't answer, so the pipeline may have started anyway. Look for it in the list of runs before you try again.";
+
 /** From 29 January 2027 changing environments needs repository admin rights. */
 export function explainEnvironmentChange(error: unknown): unknown {
   if (error instanceof ApiError && (error.status === 403 || error.status === 410)) {

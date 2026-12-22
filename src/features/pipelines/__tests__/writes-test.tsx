@@ -77,3 +77,12 @@ test("a pull request pipeline never runs a fork's pull request from a branch of 
   await wait(500);
   expect(writes()[0].body.target.pullrequest).toEqual({ id: '8' });
 });
+
+test('a run whose answer never arrived is not reported as not started', async () => {
+  await renderApp(`${WEB}/pipelines/run?ref=main`);
+  await wait(1000);
+  intercept = (method) => (method === 'POST' ? Promise.reject(new TypeError('Network request failed')) : undefined);
+  await press('Run pipeline');
+  await wait(500);
+  expect(alerts.at(-1)).toEqual({ title: "Couldn't confirm the run", message: expect.stringMatching(/may have started.*list of runs/) });
+});

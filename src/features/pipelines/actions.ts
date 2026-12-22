@@ -7,7 +7,7 @@ import { useClient } from '@/auth/session-provider';
 import type { RepoRef } from '@/lib/links';
 import { hapticSuccess, showError } from '@/ui';
 import { RECENT, repoKey, repoPath } from './api';
-import { explain, explainRun } from './errors';
+import { explain, explainRun, MAY_HAVE_STARTED_MESSAGE, mayHaveStarted } from './errors';
 import type { Pipeline, Step, Target } from './types';
 
 /** A settings write: haptic when it works, an explained alert when it doesn't. */
@@ -49,7 +49,11 @@ export function useRunPipeline(repo: RepoRef) {
       void queryClient.invalidateQueries({ queryKey: [RECENT, repo.workspace] });
       hapticSuccess();
     },
-    onError: (error) => showError("Couldn't start the pipeline", explainRun(error)),
+    onError: (error) => {
+      if (!mayHaveStarted(error)) return showError("Couldn't start the pipeline", explainRun(error));
+      void queryClient.invalidateQueries({ queryKey: repoKey('pipelines', repo) });
+      showError("Couldn't confirm the run", new Error(MAY_HAVE_STARTED_MESSAGE));
+    },
   });
 }
 
