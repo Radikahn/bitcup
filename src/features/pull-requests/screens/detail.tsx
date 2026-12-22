@@ -365,7 +365,7 @@ function Menu({ pullRequest, pr }: { pullRequest: PullRequestRef; pr: PullReques
           ) : null}
           {url ? (
             <Stack.Toolbar.MenuAction icon={sfSymbol('external')} onPress={() => void WebBrowser.openBrowserAsync(url)}>
-              Open in Bitbucket
+              Open in browser
             </Stack.Toolbar.MenuAction>
           ) : null}
           <Stack.Toolbar.MenuAction icon={sfSymbol('copy')} onPress={() => void Clipboard.setStringAsync(pr.source.branch.name)}>
