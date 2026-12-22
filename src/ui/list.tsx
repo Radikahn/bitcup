@@ -165,14 +165,14 @@ export function PagedList<T>({ result, renderItem, empty, ListFooterComponent: F
         result.isPending ? <Loading /> : result.isError ? <ErrorState error={result.error} onRetry={() => void result.refetch()} /> : <EmptyState {...empty} />
       }
       ListFooterComponent={
-        <>
+        <View style={styles.column}>
           {result.isFetchingNextPage ? (
             <Loading />
           ) : result.isError && result.items.length ? (
             <InlineError error={result.error} onRetry={() => void (result.isFetchNextPageError ? result.fetchNextPage() : result.refetch())} />
           ) : null}
           {!Footer || isValidElement(Footer) ? Footer : <Footer />}
-        </>
+        </View>
       }
     />
   );
