@@ -37,8 +37,8 @@ function useStepLog(repo: RepoRef, pipeline: string, step: Step | undefined, run
   const { refetch } = log;
   const refresh = () => refetch({ cancelRefetch: false });
   usePolling(running && log.error?.kind !== 'rate-limited', refresh, 3000);
-  // The last lines arrive as the step finishes, after polling has stopped.
-  const fetchRest = useEffectEvent(() => void (step && refresh()));
+  // The last lines arrive as the step finishes, after polling has stopped. A request already on its way may have missed them.
+  const fetchRest = useEffectEvent(() => void (step && refetch({ cancelRefetch: true })));
   useEffect(() => {
     if (!running) fetchRest();
   }, [running, stepUuid]);
