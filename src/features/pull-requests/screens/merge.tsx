@@ -10,8 +10,8 @@ import { plural } from '@/lib/format';
 import { Button, confirm, ErrorState, hapticSuccess, Icon, InlineError, Loading, Row, Screen, Section, sfSymbol, showError, space, SwitchField, Text, TextField, type ColorToken, type IconName } from '@/ui';
 import { explainCheck, type ExplainedCheck } from '../checks';
 import { allowedStrategies, defaultMergeMessage, findQueue, mergePullRequest, STRATEGIES, writesMessage } from '../merge';
-import { afterChange } from '../mutations';
-import { useMergeChecks, usePullRequest } from '../queries';
+import { afterChange, refuseIfMoved } from '../mutations';
+import { keys, useMergeChecks, usePullRequest } from '../queries';
 import { screenHref, usePullRequestRoute } from '../route';
 import type { PullRequestRef } from '../types';
 
@@ -44,6 +44,8 @@ function MergeForm({ pullRequest, pr }: { pullRequest: PullRequestRef; pr: PullR
   const [message, setMessage] = useState<string | null>(null);
   const [closeSourceBranch, setCloseSourceBranch] = useState(pr.close_source_branch ?? false);
   const [progress, setProgress] = useState<'idle' | 'merging' | 'waiting'>('idle');
+  // `pr` can refresh underneath the form without anyone noticing.
+  const [seen, setSeen] = useState(pr);
   const waiting = useRef<AbortController | null>(null);
   // Leaving stops the polling, not the merge.
   useEffect(() => () => waiting.current?.abort(), []);
@@ -73,6 +75,7 @@ function MergeForm({ pullRequest, pr }: { pullRequest: PullRequestRef; pr: PullR
     waiting.current = controller;
     setProgress('merging');
     try {
+      await refuseIfMoved(client, queryClient, pullRequest, seen);
       const outcome = await mergePullRequest(
         client,
         pullRequest,
@@ -92,6 +95,7 @@ function MergeForm({ pullRequest, pr }: { pullRequest: PullRequestRef; pr: PullR
       void afterChange(queryClient, pullRequest, { stillWaiting: true });
       if (controller.signal.aborted) return;
       setProgress('idle');
+      setSeen(queryClient.getQueryData<PullRequest>(keys.detail(pullRequest)) ?? seen);
       showError(queued ? "Couldn't add to the queue" : "Couldn't merge", error);
     }
   };

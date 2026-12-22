@@ -1,11 +1,12 @@
 import { useMutation, useQueryClient, type QueryClient } from '@tanstack/react-query';
 
+import type { BitbucketClient } from '@/api/client';
 import type { Comment, Participant, PullRequest } from '@/api/models';
 import { useClient, useSession } from '@/auth/session-provider';
 import { confirm, hapticSuccess, showError } from '@/ui';
 import type { DiffAnchor } from '@/ui/rich';
 import { updatePullRequest, type PullRequestDraft } from './draft';
-import { keys, leaveQueue, pullRequestPath, refreshLists } from './queries';
+import { fetchPullRequest, keys, leaveQueue, pullRequestPath, refreshLists } from './queries';
 import type { ReviewQueue } from './to-review';
 import type { PullRequestRef, ReviewVerdict, Task } from './types';
 
@@ -16,6 +17,25 @@ export function afterChange(queryClient: QueryClient, ref: PullRequestRef, optio
     queryClient.setQueryData<ReviewQueue>(keys.toReview(ref.workspace), (data) => data && { ...data, pullRequests: data.pullRequests.filter((pr) => !isThis(pr)) });
   }
   return Promise.all([queryClient.invalidateQueries({ queryKey: keys.detail(ref) }), refreshLists(queryClient, ref.workspace)]);
+}
+
+/**
+ * Bitbucket approves, merges and comments on whatever is newest, and can't be told which version was
+ * read. So look first, and stop if the branch moved. The new version is then on screen, and trying
+ * again accepts it.
+ */
+export async function refuseIfMoved(client: BitbucketClient, queryClient: QueryClient, ref: PullRequestRef, seen: PullRequest | undefined) {
+  if (!seen) return;
+  const latest = await fetchPullRequest(client, ref);
+  const pushed = latest.source.commit?.hash !== seen.source.commit?.hash;
+  if (!pushed && latest.destination.branch.name === seen.destination.branch.name) return;
+  queryClient.setQueryData(keys.detail(ref), latest);
+  void afterChange(queryClient, ref, { stillWaiting: true });
+  throw new Error(
+    pushed
+      ? `${latest.source.branch.name} has new commits since you opened this. Look at the changes, then try again.`
+      : `This now merges into ${latest.destination.branch.name}. Check that's right, then try again.`,
+  );
 }
 
 function withVerdict(pr: PullRequest, user: Participant['user'], state: Participant['state']): PullRequest {
@@ -35,6 +55,7 @@ export function useSetVerdict(ref: PullRequestRef) {
   return useMutation({
     mutationFn: async ({ from, to }: { from: ReviewVerdict | null; to: ReviewVerdict | null }) => {
       const endpoint = (verdict: ReviewVerdict) => `${pullRequestPath(ref)}/${verdict === 'approved' ? 'approve' : 'request-changes'}`;
+      if (to === 'approved') await refuseIfMoved(client, queryClient, ref, queryClient.getQueryData<PullRequest>(key));
       if (to) await client.post(endpoint(to));
       else if (from) await client.delete(endpoint(from));
     },
@@ -45,7 +66,9 @@ export function useSetVerdict(ref: PullRequestRef) {
       return { previous };
     },
     onError: (error, { to }, context) => {
-      if (context?.previous) queryClient.setQueryData(key, context.previous);
+      // Not over a newer version that has arrived since.
+      const isSame = context?.previous?.source.commit?.hash === queryClient.getQueryData<PullRequest>(key)?.source.commit?.hash;
+      if (context?.previous && isSame) queryClient.setQueryData(key, context.previous);
       showError(to === 'approved' ? "Couldn't approve" : to ? "Couldn't request changes" : "Couldn't withdraw your review", error);
     },
     onSuccess: (_, { to }) => {

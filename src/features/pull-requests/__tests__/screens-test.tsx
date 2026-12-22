@@ -4,6 +4,9 @@ import { Alert } from 'react-native';
 
 import { BitbucketClient } from '@/api/client';
 import { ApiError } from '@/api/errors';
+import type { PullRequest } from '@/api/models';
+import { commitChange } from '@/features/repositories/commit-changes';
+import { demoTransport } from '@/mocks/demo';
 import { renderApp } from '@/test-utils';
 
 const web = '/repo/northwind/storefront-web/pull-requests';
@@ -14,6 +17,18 @@ function answer(alert: jest.SpyInstance, label: string) {
   const buttons = alert.mock.lastCall![2] as { text: string; onPress?: () => void }[];
   return act(async () => buttons.find((b) => b.text === label)!.onPress?.());
 }
+
+/** Someone else, working on the same pull request at the same time. */
+const teammate = new BitbucketClient({ getAuthorization: async () => null, onUnauthorized: async () => false }, demoTransport);
+const storefront = { workspace: 'northwind', repo: 'storefront-web' };
+/** The sample server answers on a timer, and renderApp stops the clock. */
+async function served<T>(request: Promise<T>): Promise<T> {
+  await act(() => jest.advanceTimersByTimeAsync(500));
+  return request;
+}
+const pushTo = (branch: string, files: Record<string, string>) => served(commitChange(teammate, storefront, { message: 'Sneak something in', branch, files }));
+const fetchIt = (id: number) => served(teammate.get<PullRequest>(`/repositories/northwind/storefront-web/pullrequests/${id}`));
+const approvedByMe = async (id: number) => (await fetchIt(id)).participants?.some((p) => p.approved && p.user?.display_name === 'Sam Rivera') ?? false;
 
 let alert: jest.SpyInstance;
 beforeEach(() => (alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {})));
@@ -36,6 +51,7 @@ test('approving shows at once and rolls back when Bitbucket refuses', async () =
   const post = jest.spyOn(BitbucketClient.prototype, 'post').mockImplementation(() => new Promise((_, reject) => (refuse = reject)));
   await fireEvent.press(await screen.findByRole('button', { name: 'Approve' }, slow));
   expect(await screen.findByRole('button', { name: 'Approved' })).toBeTruthy();
+  await waitFor(() => expect(post).toHaveBeenCalled(), slow);
   await act(async () => refuse(new ApiError('forbidden', 'No access', 403)));
   expect(await screen.findByRole('button', { name: 'Approve' })).toBeTruthy();
   expect(alert).toHaveBeenCalledWith("Couldn't approve", 'No access');
@@ -131,4 +147,29 @@ test('a comment on a line survives closing its sheet, and appears under the line
   await fireEvent.press(screen.getByRole('button', { name: 'Comment' }));
   expect(await screen.findByText('Could this be a constant?', {}, slow)).toBeTruthy();
   expect(screen.queryByLabelText('Write a comment')).toBeNull();
+});
+
+test('a version nobody has read is not approved', async () => {
+  await renderApp(`${web}/5`);
+  await screen.findByRole('button', { name: 'Approve' }, slow);
+  await pushTo('feature/cart-discounts', { 'src/backdoor.ts': 'export {};\n' });
+  await fireEvent.press(screen.getByRole('button', { name: 'Approve' }));
+  await waitFor(() => expect(alert).toHaveBeenLastCalledWith("Couldn't approve", expect.stringContaining('has new commits')), slow);
+  expect(await screen.findByRole('button', { name: 'Approve' })).toBeTruthy();
+  expect(await approvedByMe(5)).toBe(false);
+  // Having been told, the reader can approve the new version.
+  await fireEvent.press(screen.getByRole('button', { name: 'Approve' }));
+  await screen.findByRole('button', { name: 'Approved' }, slow);
+  await act(() => jest.advanceTimersByTimeAsync(1000));
+  expect(await approvedByMe(5)).toBe(true);
+});
+
+test('a version nobody has read is not merged', async () => {
+  await renderApp(`${web}/6/merge`);
+  const merge = await screen.findByRole('button', { name: 'Merge' }, slow);
+  await pushTo('fix/currency-rounding', { 'src/backdoor.ts': 'export {};\n' });
+  await fireEvent.press(merge);
+  await answer(alert, 'Merge');
+  await waitFor(() => expect(alert).toHaveBeenLastCalledWith("Couldn't merge", expect.stringContaining('has new commits')), slow);
+  expect((await fetchIt(6)).state).toBe('OPEN');
 });
