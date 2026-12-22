@@ -95,6 +95,8 @@ export class MockServer {
         } catch {
           // Plain text body: hand it over as is.
         }
+      } else if (init.body instanceof Uint8Array) {
+        body = init.body;
       } else if (init.body) {
         body = formFields(init.body);
       }

@@ -3,10 +3,12 @@ import { errorFromResponse, networkError } from './errors';
 export const API_ORIGIN = 'https://api.bitbucket.org';
 const API_BASE = `${API_ORIGIN}/2.0`;
 
+export type RequestBody = string | FormData | Uint8Array;
+
 /** The slice of `fetch` the client needs. `fetch` satisfies it, and so does the demo server. */
 export type Transport = (
   url: string,
-  init: { method: string; headers: Record<string, string>; body?: string | FormData; signal?: AbortSignal },
+  init: { method: string; headers: Record<string, string>; body?: RequestBody; signal?: AbortSignal; redirect?: 'manual' },
 ) => Promise<TransportResponse>;
 
 export interface TransportResponse {
@@ -21,6 +23,8 @@ export interface RequestOptions {
   signal?: AbortSignal;
   /** Send no credentials, for public endpoints that reject API tokens (/hook_events). */
   anonymous?: boolean;
+  /** Get a redirect back instead of following it, e.g. to fetch a signed download without our credentials. */
+  redirect?: 'manual';
 }
 
 export interface Page<T> {
@@ -116,15 +120,15 @@ export class BitbucketClient {
       const requestHeaders: Record<string, string> = { Accept: 'application/json', ...headers };
       const authorization = options?.anonymous ? null : await this.credentials.getAuthorization();
       if (authorization) requestHeaders.Authorization = authorization;
-      let payload: string | FormData | undefined;
-      if (body instanceof FormData) {
-        payload = body; // fetch sets the multipart boundary
+      let payload: RequestBody | undefined;
+      if (body instanceof FormData || body instanceof Uint8Array) {
+        payload = body; // fetch sets the multipart boundary; raw bytes bring their own Content-Type
       } else if (body !== undefined) {
         payload = typeof body === 'string' ? body : JSON.stringify(body);
         requestHeaders['Content-Type'] ??= 'application/json';
       }
       try {
-        return await this.transport(url, { method, headers: requestHeaders, body: payload, signal: options?.signal });
+        return await this.transport(url, { method, headers: requestHeaders, body: payload, signal: options?.signal, redirect: options?.redirect });
       } catch (error) {
         if (options?.signal?.aborted) throw error;
         throw networkError();

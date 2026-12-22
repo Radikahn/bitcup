@@ -32,6 +32,7 @@ const icons = {
   history: { ios: 'clock.arrow.circlepath', android: 'history' },
   home: { ios: 'house', android: 'home' },
   key: { ios: 'key', android: 'key' },
+  link: { ios: 'link', android: 'link' },
   lock: { ios: 'lock', android: 'lock' },
   merge: { ios: 'arrow.triangle.merge', android: 'merge' },
   more: { ios: 'ellipsis', android: 'more_horiz' },
@@ -52,6 +53,7 @@ const icons = {
   stop: { ios: 'stop.fill', android: 'stop' },
   tag: { ios: 'tag', android: 'sell' },
   task: { ios: 'checklist', android: 'checklist' },
+  upload: { ios: 'arrow.up.circle', android: 'upload' },
   webhook: { ios: 'antenna.radiowaves.left.and.right', android: 'webhook' },
   workspace: { ios: 'building.2', android: 'domain' },
 } satisfies Record<string, Extract<SymbolViewProps['name'], object>>;
