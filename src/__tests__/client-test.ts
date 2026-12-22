@@ -1,5 +1,6 @@
 import { API_ORIGIN, encodeFilePath, path, type Transport, type TransportResponse } from '@/api/client';
-import { clientWith } from '@/test-utils';
+import { ApiError } from '@/api/errors';
+import { clientWith, mockClient } from '@/test-utils';
 
 const respond = (body = '', status = 200): TransportResponse => ({ status, headers: { get: () => null }, text: async () => body });
 
@@ -38,4 +39,9 @@ test('paging stops when the server points back at a page already read', async ()
   const transport = jest.fn(async (url: string) => respond(JSON.stringify(pages[url.replace(API_ORIGIN, '')])));
   expect(await clientWith(transport).getAll('/x', undefined, 5)).toEqual([1]);
   expect(transport).toHaveBeenCalledTimes(2);
+});
+
+test('demo mode never hands a real address to a native loader', async () => {
+  const { client } = mockClient();
+  await expect(client.mediaSource('/repositories/northwind/storefront-web/src/main/logo.png')).rejects.toBeInstanceOf(ApiError);
 });

@@ -157,10 +157,11 @@ export class BitbucketClient {
     return response;
   }
 
-  /** For native loaders that do their own networking (expo-image, file downloads). */
+  /** For native loaders that do their own networking (expo-image, file downloads). They can't reach the demo's files. */
   async mediaSource(p: string): Promise<{ uri: string; headers: Record<string, string> }> {
     const authorization = await this.credentials.getAuthorization();
-    return { uri: buildUrl(p), headers: authorization ? { Authorization: authorization } : {} };
+    if (!authorization) throw notFound();
+    return { uri: buildUrl(p), headers: { Authorization: authorization } };
   }
 
   private async json<T>(method: string, p: string, body?: unknown, options?: RequestOptions): Promise<T> {
