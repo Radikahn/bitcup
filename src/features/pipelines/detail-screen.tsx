@@ -137,8 +137,10 @@ function Actions({ repo, pipeline }: { repo: RepoRef; pipeline: Pipeline }) {
 
   const onRunAgain = async () => {
     const { target } = pipeline;
+    const forPullRequest = target.type === 'pipeline_pullrequest_target';
     // Secured values never come back from the API, so a run with variables has to be filled in again.
-    if (pipeline.has_variables) {
+    // The form can't do that for a pull request, which runs without them instead.
+    if (pipeline.has_variables && !forPullRequest) {
       router.push(
         routes.run(repo, {
           ref: target.ref_name,
@@ -151,7 +153,7 @@ function Actions({ repo, pipeline }: { repo: RepoRef; pipeline: Pipeline }) {
     }
     const commit = target.commit ? ` at ${shortHash(target.commit.hash)}` : '';
     const definition = definitionLabel(target);
-    const what = `Starts a new pipeline for ${refLabel(target)}${commit}.${definition ? ` ${definition}.` : ''}`;
+    const what = `Starts a new pipeline for ${refLabel(target)}${commit}.${definition ? ` ${definition}.` : ''}${pipeline.has_variables ? " The variables it was given aren't used again." : ''}`;
     const ok = await confirm({ title: 'Run again?', message: what, action: 'Run again' });
     if (ok) run.mutate({ target: sameTarget(pipeline) }, { onSuccess: (next) => router.push(links.pipeline(repo, next.uuid)) });
   };

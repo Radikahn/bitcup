@@ -87,6 +87,26 @@ test('a run whose answer never arrived is not reported as not started', async ()
   expect(alerts.at(-1)).toEqual({ title: "Couldn't confirm the run", message: expect.stringMatching(/may have started.*list of runs/) });
 });
 
+test("a pull request's run with variables runs on the pull request again, and says they're left out", async () => {
+  const target = {
+    type: 'pipeline_pullrequest_target',
+    source: 'feature/cart-discounts',
+    destination: 'main',
+    commit: { type: 'commit', hash: 'a'.repeat(40) },
+    destination_commit: { hash: 'b'.repeat(40) },
+    pullrequest: { id: 5 },
+    selector: { type: 'pull-requests', pattern: '**' },
+  };
+  const run = { type: 'pipeline', uuid: '{run}', build_number: 90, target, has_variables: true, created_on: '2026-01-01T00:00:00Z', state: { name: 'COMPLETED', result: { name: 'FAILED' } } };
+  intercept = (method, url) => (method === 'GET' && url.endsWith('/pipelines/90') ? Promise.resolve(reply(200, run)) : undefined);
+  await renderApp(`${WEB}/pipelines/90`);
+  await wait(500);
+  await press('Run again');
+  await wait(100);
+  expect(alerts.at(-1)!.message).toContain("variables it was given aren't used again");
+  expect(writes()[0].body.target).toMatchObject({ type: 'pipeline_pullrequest_target', pullrequest: { id: 5 } });
+});
+
 test('running a custom pipeline again says which one', async () => {
   await renderApp(`${WEB}/pipelines`);
   await wait(500);
