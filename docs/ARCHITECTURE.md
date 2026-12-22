@@ -33,6 +33,17 @@ Each account has its own `QueryClient`, so keys never include the account.
 its commit hash first (`/refs/branches/{name}`, which does accept an encoded name) or use the documented
 `include=` parameter. In app URLs, refs and paths travel as query params.
 
+## Look
+
+Every screen is one flat colour, and everything on it is glass. The user picks one accent; the whole palette follows from it.
+
+- `palette.ts` builds the colours from the accent in OKLCH: fixed lightness, a little of the accent's hue. `readableOn()` moves a colour that would be hard to read. `palette-test.ts` checks the contrast of accents from all over the wheel, so change numbers there, not in screens.
+- `accent.ts` keeps the choice on the device, for every account. Status and diff colours never follow it: red always means failed. Neither do the icon, splash and logo.
+- `accent` is for text and icons, `accentFill` with `onAccent` for filled controls. In light mode a yellow accent differs a lot between the two.
+- `<Glass>` is the material, already inside `Section`, `Button`, `TextField`, `ChipPicker`, `Tiles`, `ActionBar` and `Sheet`'s close button. Never give it or a parent an `opacity`: iOS stops drawing it. Where there is no Liquid Glass it is a flat `pane`.
+- Long lists use the flat `pane` too (`PagedList` does it, `ListPane` elsewhere). Rows are recycled, and glass for each is slow to scroll.
+- Code, diffs and logs sit on solid `surface`.
+
 ## The sample server
 
 `src/mocks` is a small Bitbucket running inside the app. Demo mode uses it (App Review and curious users have

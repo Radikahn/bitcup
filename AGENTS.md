@@ -45,6 +45,7 @@ the API, make the sample server match, and record it under "API findings" in you
 
 ## Conventions
 
+- Colours come from `useColors()`, never raw hex: the user picks the accent. Read "Look" in the architecture notes before styling anything.
 - UI comes from `@/ui`; the selected workspace from `useCurrentWorkspace()`; cross-feature navigation from `@/lib/links`; requests from `@/api/hooks` and `useClient()`.
 - Every list uses `usePagedQuery` + `PagedList`. Every load has loading, empty and error states with retry.
 - Every destructive or irreversible action goes through `confirm()`; every failed action through `showError()`.
