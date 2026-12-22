@@ -29,45 +29,51 @@ interface RowProps {
 /** The standard tappable list row. Give it `href` for navigation or `onPress` for actions. */
 export function Row({ title, subtitle, leading, trailing, children, href, onPress, onLongPress, titleLines = 2, accessibilityLabel }: RowProps) {
   const colors = useColors();
-  const pressable = !!(href || onPress);
+  const interactive = !!(href || onPress || onLongPress);
   // The visual styles sit on an inner View because Link asChild drops a Pressable's style function.
+  const content = (pressed: boolean) => (
+    <View style={[styles.row, { backgroundColor: pressed ? colors.surfaceRaised : colors.surface }]}>
+      {typeof leading === 'string' ? <Icon name={leading} /> : leading}
+      {/* A plain row reads its text as one element and leaves any buttons beside it reachable. */}
+      <View
+        style={styles.rowText}
+        accessible={interactive ? undefined : true}
+        accessibilityLabel={interactive ? undefined : accessibilityLabel}>
+        {typeof title === 'string' ? (
+          <Text variant="label" numberOfLines={titleLines}>
+            {title}
+          </Text>
+        ) : (
+          title
+        )}
+        {typeof subtitle === 'string' && subtitle !== '' ? (
+          <Text variant="caption" color="textMuted" numberOfLines={2}>
+            {subtitle}
+          </Text>
+        ) : (
+          subtitle || null
+        )}
+        {children}
+      </View>
+      {typeof trailing === 'string' ? (
+        <Text variant="caption" color="textMuted">
+          {trailing}
+        </Text>
+      ) : (
+        trailing
+      )}
+      {href ? <Icon name="chevron" size={13} /> : null}
+    </View>
+  );
+  // No disabled Pressable here: VoiceOver would call plain information "dimmed".
+  if (!interactive) return content(false);
   const body = (
     <Pressable
-      disabled={!pressable && !onLongPress}
       onPress={onPress}
       onLongPress={onLongPress}
       accessibilityRole={href ? 'link' : onPress ? 'button' : undefined}
       accessibilityLabel={accessibilityLabel}>
-      {({ pressed }) => (
-        <View style={[styles.row, { backgroundColor: pressed ? colors.surfaceRaised : colors.surface }]}>
-          {typeof leading === 'string' ? <Icon name={leading} /> : leading}
-          <View style={styles.rowText}>
-            {typeof title === 'string' ? (
-              <Text variant="label" numberOfLines={titleLines}>
-                {title}
-              </Text>
-            ) : (
-              title
-            )}
-            {typeof subtitle === 'string' && subtitle !== '' ? (
-              <Text variant="caption" color="textMuted" numberOfLines={2}>
-                {subtitle}
-              </Text>
-            ) : (
-              subtitle || null
-            )}
-            {children}
-          </View>
-          {typeof trailing === 'string' ? (
-            <Text variant="caption" color="textMuted">
-              {trailing}
-            </Text>
-          ) : (
-            trailing
-          )}
-          {href ? <Icon name="chevron" size={13} /> : null}
-        </View>
-      )}
+      {({ pressed }) => content(pressed)}
     </Pressable>
   );
   return href ? (
