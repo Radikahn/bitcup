@@ -5,9 +5,11 @@ import { useColorScheme } from 'react-native';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
 
 import { SessionProvider, useSessionState } from '@/auth/session-provider';
+import { applyStoredAppearance } from '@/features/accounts/appearance';
 import { palettes } from '@/ui';
 
 void SplashScreen.preventAutoHideAsync();
+applyStoredAppearance();
 
 export default function RootLayout() {
   const dark = useColorScheme() === 'dark';
@@ -44,6 +46,7 @@ function RootStack() {
       </Stack.Protected>
       <Stack.Protected guard={activeId === null} redirectTo="(app)">
         <Stack.Screen name="sign-in" />
+        <Stack.Screen name="sign-in-token" />
       </Stack.Protected>
     </Stack>
   );
