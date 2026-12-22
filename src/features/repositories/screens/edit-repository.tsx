@@ -11,7 +11,7 @@ import { Button, confirm, ErrorState, hapticSuccess, Loading, Screen, showError,
 import { repoKey, repoPath } from '../api';
 import { RefPicker } from '../components/ref-picker';
 import { SelectField } from '../components/select-field';
-import { slugify } from '../files';
+import { NAME_NEEDS_LATIN, slugify } from '../files';
 import { useProjects, useRepoRoute, useRepository } from '../hooks';
 
 const FORK_POLICIES = [
@@ -38,6 +38,11 @@ export function EditRepositoryScreen() {
     </>
   );
 }
+
+/** Bitbucket mistakes the repository for a clash with itself in both of these cases. */
+const SAME_URL = 'Bitbucket only accepts a new name that also changes the URL. Choose another name, or keep the current one.';
+const UNEDITABLE_NAME =
+  "Bitbucket can't update a repository while its name has accented letters, other scripts or emoji. Choose a name without them to save your changes.";
 
 function Form({ id, repo }: { id: RepoRef; repo: Repository }) {
   const client = useClient();
@@ -110,8 +115,9 @@ function Form({ id, repo }: { id: RepoRef; repo: Repository }) {
         router.back();
       }
     } catch (error) {
-      if (error instanceof ApiError) setFieldErrors(error.fields);
-      showError("Couldn't save", error);
+      const refused = error instanceof ApiError && slug === id.repo && /already has a repository with this name/.test(error.message);
+      if (error instanceof ApiError && !refused) setFieldErrors(error.fields);
+      showError("Couldn't save", refused ? new Error(name.trim() === initial.name ? UNEDITABLE_NAME : SAME_URL) : error);
     } finally {
       setBusy(null);
     }
@@ -144,8 +150,8 @@ function Form({ id, repo }: { id: RepoRef; repo: Repository }) {
         value={name}
         onChangeText={setName}
         autoCorrect={false}
-        hint={moves ? `The URL will change to ${id.workspace}/${slug}` : undefined}
-        error={fieldErrors.name?.[0]}
+        hint={moves && slug ? `The URL will change to ${id.workspace}/${slug}` : undefined}
+        error={fieldErrors.name?.[0] ?? (moves && name.trim() && !slug ? NAME_NEEDS_LATIN : undefined)}
       />
       <TextField label="Description" value={description} onChangeText={setDescription} multiline />
       <TextField label="Language" value={language} onChangeText={(v) => setLanguage(v.toLowerCase())} autoCapitalize="none" autoCorrect={false} />
@@ -176,7 +182,7 @@ function Form({ id, repo }: { id: RepoRef; repo: Repository }) {
       {isPrivate || mustBePrivate ? (
         <SelectField label="Forking" value={forkPolicy} options={FORK_POLICIES} onChange={setForkPolicy} />
       ) : null}
-      <Button title="Save changes" onPress={() => void save()} loading={busy === 'save'} disabled={!slug || !!busy} />
+      <Button title="Save changes" onPress={() => void save()} loading={busy === 'save'} disabled={(moves && !slug) || !!busy} />
 
       <View style={styles.danger}>
         <Text variant="heading" accessibilityRole="header">

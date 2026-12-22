@@ -320,6 +320,25 @@ test('a repository is created with a project and a README', async () => {
   expect(await screen.findByText('Add README')).toBeTruthy();
 });
 
+test('a new repository needs a name with a Latin letter or number', async () => {
+  await renderApp('/repo/new?workspace=northwind');
+  await type('Name', 'テスト');
+  expect(await screen.findByText(/at least one letter from a to z/)).toBeTruthy();
+});
+
+test('says why Bitbucket refuses to update some names', async () => {
+  await renderApp('/');
+  await served(demo.post('/repositories/northwind/cafe', { scm: 'git', name: 'Cafe テスト', is_private: true }));
+  await act(() => router.push('/repo/northwind/cafe/edit'));
+  await type('Description', 'Edited');
+  await press('Save changes');
+  await waitFor(() => expect(alert).toHaveBeenLastCalledWith("Couldn't save", expect.stringMatching(/accented letters, other scripts or emoji/)));
+  await act(() => router.push('/repo/northwind/payments-api/edit'));
+  await type('Name', 'Payments API!');
+  await press('Save changes');
+  await waitFor(() => expect(alert).toHaveBeenLastCalledWith("Couldn't save", expect.stringMatching(/also changes the URL/)));
+});
+
 test('publishing a private repository asks first, and cancelling keeps it private', async () => {
   await renderApp('/');
   await served(demo.put('/workspaces/northwind/projects/PLAT', { name: 'Platform', key: 'PLAT', is_private: false }));

@@ -12,7 +12,7 @@ import { useCurrentWorkspace } from '@/workspace/current-workspace';
 import { repoKey, repoPath } from '../api';
 import { SelectField } from '../components/select-field';
 import { Sheet } from '../components/sheet';
-import { slugify } from '../files';
+import { NAME_NEEDS_LATIN, slugify } from '../files';
 import { useInvalidateRepository, useProjects, useRepoRoute, useRepository } from '../hooks';
 
 export function ForksScreen() {
@@ -109,7 +109,7 @@ function ForkForm({ id, source, onDone }: { id: RepoRef; source: Repository; onD
         autoCapitalize="none"
         autoCorrect={false}
         hint={`${workspace}/${slug}`}
-        error={clashes ? 'A fork in the same workspace needs a different name' : undefined}
+        error={clashes ? 'A fork in the same workspace needs a different name' : name.trim() && !slug ? NAME_NEEDS_LATIN : undefined}
       />
       {projects.data?.length ? (
         <SelectField

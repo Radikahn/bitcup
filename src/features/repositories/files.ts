@@ -66,6 +66,8 @@ export const slugify = (name: string) =>
     .toLowerCase()
     .replace(/[^a-z0-9._-]+/g, '-')
     .replace(/^-+|-+$/g, '');
+/** Without any, Bitbucket would make the URL a row of dashes. */
+export const NAME_NEEDS_LATIN = 'Use at least one letter from a to z, or a number. The URL is made from them.';
 
 const shellWord = (value: string) => (/^[\w./-]+$/.test(value) ? value : `'${value.replace(/'/g, `'\\''`)}'`);
 export const checkoutCommand = (kind: 'branch' | 'tag', name: string) =>

@@ -11,7 +11,7 @@ import { Button, EmptyState, hapticSuccess, Loading, Screen, showError, SwitchFi
 import { useCurrentWorkspace } from '@/workspace/current-workspace';
 import { commitChange } from '../commit-changes';
 import { SelectField } from '../components/select-field';
-import { slugify } from '../files';
+import { NAME_NEEDS_LATIN, slugify } from '../files';
 import { useProjects } from '../hooks';
 
 export function NewRepositoryScreen() {
@@ -95,7 +95,7 @@ export function NewRepositoryScreen() {
               autoCorrect={false}
               autoFocus
               hint={slug ? `${workspace}/${slug}` : undefined}
-              error={fieldErrors.name?.[0]}
+              error={fieldErrors.name?.[0] ?? (name.trim() && !slug ? NAME_NEEDS_LATIN : undefined)}
             />
             <TextField label="Description (optional)" value={description} onChangeText={setDescription} multiline />
             {projects.data?.length ? (

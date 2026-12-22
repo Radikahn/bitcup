@@ -78,12 +78,11 @@ export function registerRepositories(server: MockServer, db: MockDb) {
 
   /** Renaming changes the slug, and with it every URL and every map keyed by it. */
   const rename = (repo: MockRepo, name: string) => {
-    const [workspace, oldSlug] = repo.data.full_name.split('/');
+    const [workspace] = repo.data.full_name.split('/');
     const slug = slugify(name);
-    repo.data.name = name;
-    if (slug === oldSlug) return;
     checkSlug(slug);
-    rejectDuplicate(workspace, slug);
+    rejectDuplicate(workspace, slug); // Also when the name changes but the slug doesn't.
+    repo.data.name = name;
     const from = repo.data.full_name;
     const to = `${workspace}/${slug}`;
     db.repos.delete(from);
@@ -109,7 +108,9 @@ export function registerRepositories(server: MockServer, db: MockDb) {
     const fork_policy = body?.fork_policy ?? repo.data.fork_policy;
     if (!is_private && fork_policy !== 'allow_forks') throw fail(400, 'Public repositories must allow forks.');
     if (body?.mainbranch?.name && !repo.git.branches.has(body.mainbranch.name)) throw fail(400, 'Branch not found');
-    if (body?.name) rename(repo, body.name);
+    // Bitbucket takes a name that isn't plain ASCII for a new one, even when it isn't sent.
+    const name = body?.name ?? repo.data.name;
+    if (name !== repo.data.name || /[^\x20-\x7e]/.test(name)) rename(repo, name);
     Object.assign(repo.data, {
       project,
       is_private,
