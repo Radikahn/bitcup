@@ -4,7 +4,7 @@ import { mockClient } from '@/test-utils';
 import { directoryPath, getBranch, refPath, repoPath, resolveRef, srcPath } from '../api';
 import { commitChange, describeCommitFailure } from '../commit-changes';
 import type { Download } from '../types';
-import { multipartFile } from '../upload';
+import { multipartFile, storedName } from '../upload';
 
 const web = { workspace: 'northwind', repo: 'storefront-web' };
 const head = async (client: ReturnType<typeof mockClient>['client'], name = 'main') => (await getBranch(client, web, name))!.target.hash;
@@ -122,6 +122,15 @@ test('downloads keep their bytes and are named the way Bitbucket names them', as
   expect(await client.getText(`${base}/${encodeURIComponent(list[0].name)}`)).toBe('héllo\n');
   await client.delete(`${base}/${encodeURIComponent(list[0].name)}`);
   expect((await client.getAll<Download>(base)).map((d) => d.name)).not.toContain(list[0].name);
+});
+
+test('predicts the names Bitbucket gives uploads', () => {
+  // Pairs observed on the real service.
+  expect(storedName('  lead  two.txt')).toBe('lead__two.txt');
+  expect(storedName('b&c (1)+x~y.txt')).toBe('bc_1xy.txt');
+  expect(storedName('Ünï-ß ø.txt'.normalize('NFC'))).toBe('Ünï-ß_ø.txt'.normalize('NFC'));
+  expect(storedName('my résumé 日本 #1.bin'.normalize('NFD'))).toBe('my_resume_日本_1.bin');
+  expect(storedName('emoji🎉z.txt')).toBe('emojiz.txt');
 });
 
 test('commit comments and approval', async () => {

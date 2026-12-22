@@ -1,7 +1,11 @@
-/** The name Bitbucket keeps for an uploaded download: spaces become underscores, # and % are dropped. */
-export const storedName = (filename: string) => sentName(filename).replace(/\s+/g, '_').replace(/[#%]/g, '');
+/** The name Bitbucket gives an uploaded download. Send names composed (NFC), or their accents are dropped. */
+export const storedName = (filename: string) =>
+  sentName(filename)
+    .trim()
+    .replace(/\s/g, '_')
+    .replace(/[^\p{L}\p{N}_.-]/gu, '');
 
-const sentName = (filename: string) => filename.replace(/["\r\n]/g, '_');
+const sentName = (filename: string) => filename.replace(/["\r\n]/g, '');
 
 /**
  * A one-file multipart body. Built by hand because Expo's FormData percent-encodes file names,

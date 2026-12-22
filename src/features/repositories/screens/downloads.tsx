@@ -44,11 +44,12 @@ export function DownloadsScreen() {
       const file = new File(asset.uri);
       try {
         if (file.size > MAX_UPLOAD_BYTES) throw new Error(`Files over ${fileSize(MAX_UPLOAD_BYTES)} can't be uploaded from BitCup.`);
+        const filename = asset.name.normalize('NFC');
         // Bitbucket silently replaces a file of the same name. The list on screen can be old, and
         // holds only the first pages.
-        const stored = storedName(asset.name);
+        const stored = storedName(filename);
         const existing = await client.getAll<Pick<Download, 'name'>>(base, { query: { pagelen: 100, fields: 'values.name,next' } }, Infinity);
-        if (existing.some((d) => d.name === asset.name || d.name === stored)) {
+        if (existing.some((d) => d.name === stored)) {
           const ok = await confirm({
             title: `Replace ${stored}?`,
             message: 'A download with this name already exists.',
@@ -57,7 +58,7 @@ export function DownloadsScreen() {
           });
           if (!ok) return;
         }
-        const { body, contentType } = multipartFile('files', asset.name, await file.bytes());
+        const { body, contentType } = multipartFile('files', filename, await file.bytes());
         await client.send('POST', base, body, undefined, { 'Content-Type': contentType });
         hapticSuccess();
         await invalidate();

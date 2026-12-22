@@ -672,8 +672,8 @@ function parseUpload(body: Uint8Array): { name: string; size: number; content: s
   const end = find(`\r\n${boundary}`, start);
   const filename = /filename="([^"]*)"/.exec(utf8(body.slice(0, start)))?.[1];
   if (!filename || end < 0) throw fail(400, 'Bad Request.');
-  // Bitbucket tidies names: spaces become underscores, and # and % are dropped.
-  return { name: filename.replace(/\s+/g, '_').replace(/[#%]/g, ''), size: end - start, content: utf8(body.slice(start, end)) };
+  // Bitbucket tidies names: spaces become underscores, and only letters, digits, _, . and - are kept.
+  return { name: filename.trim().replace(/\s/g, '_').replace(/[^\p{L}\p{N}_.-]/gu, ''), size: end - start, content: utf8(body.slice(start, end)) };
 }
 
 const LOGO_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
