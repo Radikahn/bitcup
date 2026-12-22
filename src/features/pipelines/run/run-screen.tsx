@@ -113,6 +113,9 @@ export function RunPipelineScreen() {
   const found = useDefinitions(repo, lookup, picked === linked && !!params.ref && !params.refType, pinned);
   const kind = found.data?.kind ?? ref?.kind ?? 'branch';
 
+  // Tapping "Run" doesn't take focus from the field, so a hash can be on screen that isn't the one looked up.
+  const typing = kind === 'commit' && typed.trim() !== (ref?.kind === 'commit' ? ref.name : '');
+
   const choose = (next: Ref) => {
     setPicked(next);
     setUsePinned(false);
@@ -131,7 +134,7 @@ export function RunPipelineScreen() {
           label="Kind of ref"
           value={kind}
           onChange={(next) => {
-            if (next === 'commit') choose({ kind: next, name: typed });
+            if (next === 'commit') choose({ kind: next, name: typed.trim() });
             else if (next === 'branch' && main) choose({ kind: next, name: main });
             else setPicking(true);
           }}
@@ -171,7 +174,7 @@ export function RunPipelineScreen() {
       </View>
 
       {repository.error && !ref ? <ErrorState error={repository.error} onRetry={() => void repository.refetch()} /> : null}
-      {!lookup ? null : found.error ? (
+      {!lookup || typing ? null : found.error ? (
         <InlineError error={explain(found.error)} onRetry={() => void found.refetch()} />
       ) : !found.data ? (
         <Loading />
