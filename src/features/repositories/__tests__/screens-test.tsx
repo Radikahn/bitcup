@@ -96,6 +96,15 @@ test.each([
   expect(screen.queryByRole('button', { name: 'Edit file' })).toBeNull();
 });
 
+test('a file offers one way to copy it, in source and as a rendered page', async () => {
+  await renderApp(`${REPO}/file?path=README.md`);
+  expect(await screen.findByRole('button', { name: 'Copy contents' })).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'Copy file' })).toBeNull();
+  await fireEvent.press(screen.getByRole('radio', { name: 'Raw' }));
+  expect(await screen.findByRole('button', { name: 'Copy file' })).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'Copy contents' })).toBeNull();
+});
+
 test('editing a file on a new branch commits it and shows the commit', async () => {
   await renderApp(`${REPO}/file?path=README.md`);
   await press('Edit file');

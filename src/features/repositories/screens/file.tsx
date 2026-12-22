@@ -109,7 +109,10 @@ function File({ id, gitRef, file, line }: { id: RepoRef; gitRef: ResolvedRef; fi
     });
   const openInBrowser = () => void WebBrowser.openBrowserAsync(permalink).catch((e) => showError("Couldn't open the browser", e));
   const actions: { icon: IconName; label: string; onPress: () => void }[] = [
-    ...(code ? [{ icon: 'copy' as const, label: 'Copy contents', onPress: () => void copy('Contents copied', text!) }] : []),
+    // The code view has its own copy button, so only a rendered page needs one here.
+    ...(code && kind === 'markdown' && mode === 'rendered'
+      ? [{ icon: 'copy' as const, label: 'Copy contents', onPress: () => void copy('Contents copied', text!) }]
+      : []),
     ...(kind === 'submodule' ? [] : [{ icon: 'share' as const, label: 'Share file', onPress: () => void share() }]),
     { icon: 'link', label: 'Copy permalink', onPress: () => void copy('Permalink copied', permalink) },
     {
