@@ -258,3 +258,11 @@ test('lists count a new comment, and drop what stops waiting for review', async 
   await act(async () => router.back());
   await waitFor(() => expect(screen.queryByText(title)).toBeNull(), slow);
 });
+
+test('mentions in a description show names', async () => {
+  await renderApp('/');
+  const { reviewers } = await fetchIt(6);
+  await served(teammate.put('/repositories/northwind/storefront-web/pullrequests/6', { description: `Please look, @${reviewers![0].uuid.replace(/^\{?/, '{{').replace(/\}?$/, '}}')}` }));
+  await act(async () => router.push(`${web}/6`));
+  expect(await screen.findByText(`@${reviewers![0].display_name}`, {}, slow)).toBeTruthy();
+});

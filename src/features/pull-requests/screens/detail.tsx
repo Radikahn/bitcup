@@ -67,7 +67,12 @@ function Body({ pullRequest: ref, pr }: { pullRequest: PullRequestRef; pr: PullR
       {pr.description ? (
         <Section title="Description">
           <View style={styles.padded}>
-            <Markdown content={pr.description} repo={{ workspace: ref.workspace, repo: ref.repo, ref: pr.source.commit?.hash }} />
+            <Markdown
+              // Only the rendered copy names people who are mentioned but not involved.
+              content={pr.rendered?.description ?? pr.description}
+              people={[pr.author, ...(pr.reviewers ?? []), ...(pr.participants ?? []).map((p) => p.user)]}
+              repo={{ workspace: ref.workspace, repo: ref.repo, ref: pr.source.commit?.hash }}
+            />
           </View>
         </Section>
       ) : null}
