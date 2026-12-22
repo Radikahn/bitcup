@@ -1,6 +1,6 @@
 import { router, Stack } from 'expo-router';
 import { useState, type ReactNode } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { useApiQuery, usePagedQuery } from '@/api/hooks';
 import type { Commit, DiffStat } from '@/api/models';
@@ -26,9 +26,11 @@ export function CompareScreen() {
   const toHash = head ? to.data?.hash : undefined;
   const error = from.error ?? (head ? to.error : null);
 
+  // Side by side, a branch name gets two letters per line at the accessibility text sizes.
+  const stacked = useWindowDimensions().fontScale > 1.5;
   const pickers = (
-    <View style={styles.pickers}>
-      <View style={styles.picker}>
+    <View style={stacked ? styles.stack : styles.pickers}>
+      <View style={[styles.picker, !stacked && styles.side]}>
         <Text variant="caption" color="textMuted">
           Base
         </Text>
@@ -39,7 +41,7 @@ export function CompareScreen() {
         label="Swap base and compare"
         onPress={() => router.setParams({ from: head ?? base ?? '', to: head ? (base ?? '') : '' })}
       />
-      <View style={styles.picker}>
+      <View style={[styles.picker, !stacked && styles.side]}>
         <Text variant="caption" color="textMuted">
           Compare
         </Text>
@@ -154,5 +156,7 @@ function Comparison({ id, from, to, baseBranch, headBranch, pickers }: Compariso
 const styles = StyleSheet.create({
   header: { padding: space.lg, gap: space.lg },
   pickers: { flexDirection: 'row', alignItems: 'flex-end', gap: space.sm },
-  picker: { flex: 1, gap: space.xs },
+  stack: { gap: space.sm, alignItems: 'flex-start' },
+  picker: { gap: space.xs },
+  side: { flex: 1 },
 });
