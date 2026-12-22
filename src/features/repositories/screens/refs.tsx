@@ -206,7 +206,7 @@ function Divergence({ id, head, base }: { id: RepoRef; head: string; base: strin
       const [ahead, behind] = await Promise.all([count(head, base), count(base, head)]);
       return { ahead, behind };
     },
-    { staleTime: Infinity },
+    { staleTime: 'static' },
   );
   if (!counts.data) return null;
   return (

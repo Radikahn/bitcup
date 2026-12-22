@@ -7,6 +7,7 @@ import { BitbucketClient } from '@/api/client';
 import type { Repository } from '@/api/models';
 import { links } from '@/lib/links';
 import { demoTransport } from '@/mocks/demo';
+import { MockServer } from '@/mocks/server';
 import { renderApp } from '@/test-utils';
 import { commitChange } from '../commit-changes';
 import { multipartFile } from '../upload';
@@ -210,6 +211,22 @@ test('the main branch cannot be deleted; others ask first', async () => {
   await press('Delete');
   await answer('Delete branch fix/currency-rounding?', 'Delete');
   await waitFor(() => expect(screen.queryByText('fix/currency-rounding')).toBeNull());
+});
+
+test('changing a branch does not count every other branch again', async () => {
+  const handle = jest.spyOn(MockServer.prototype, 'handle');
+  const counted = () => handle.mock.calls.filter(([, url]) => url.includes('exclude=')).length;
+  await renderApp(`${REPO}/branches`);
+  await screen.findAllByText(/ ahead, .* behind/);
+  await act(() => jest.advanceTimersByTimeAsync(1000));
+  const before = counted();
+  await press('fix/currency-rounding, show actions');
+  await press('Delete');
+  await answer('Delete branch fix/currency-rounding?', 'Delete');
+  await waitFor(() => expect(screen.queryByText('fix/currency-rounding')).toBeNull());
+  await act(() => jest.advanceTimersByTimeAsync(1000));
+  expect(counted()).toBe(before);
+  handle.mockRestore();
 });
 
 test('a tag can be created from a commit', async () => {
