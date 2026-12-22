@@ -5,8 +5,10 @@ import { Alert } from 'react-native';
 
 import { BitbucketClient } from '@/api/client';
 import type { Repository } from '@/api/models';
+import { links } from '@/lib/links';
 import { demoTransport } from '@/mocks/demo';
 import { renderApp } from '@/test-utils';
+import { commitChange } from '../commit-changes';
 import { multipartFile } from '../upload';
 
 // Each step waits on the sample server's simulated latency.
@@ -115,6 +117,16 @@ test('unsaved edits are protected, and a branch that moved is explained', async 
   await press('Commit changes');
   await waitFor(() => expect(screen.queryByLabelText('Contents')).toBeNull());
   expect(await served(demo.getText('/repositories/northwind/storefront-web/src'))).toContain('other.txt');
+});
+
+test('names that look like escapes open the right file', async () => {
+  await renderApp(REPO);
+  const files = { 'docs/50%25 off.md': '# The right one\n', 'docs/50% off.md': '# The wrong one\n' };
+  await served(commitChange(demo, { workspace: 'northwind', repo: 'storefront-web' }, { message: 'Odd names', branch: 'main', files }));
+  await act(() => router.push(links.file({ workspace: 'northwind', repo: 'storefront-web' }, 'docs/50%25 off.md')));
+  expect(await screen.findByText('The right one')).toBeTruthy();
+  await press('Edit file');
+  expect((await screen.findByLabelText('Contents')).props.value).toBe('# The right one\n');
 });
 
 test('the main branch cannot be deleted; others ask first', async () => {

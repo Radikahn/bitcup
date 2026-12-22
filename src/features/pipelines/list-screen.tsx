@@ -1,8 +1,9 @@
-import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { router, Stack } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { links } from '@/lib/links';
+import { useQueryParams } from '@/lib/query-params';
 import { Button, ButtonRow, ChipPicker, PagedList, sfSymbol, space, Text } from '@/ui';
 import { isActive, usePipelines, usePipelinesSetup, useRepoRef } from './api';
 import { PipelineRow } from './pipeline-row';
@@ -21,7 +22,7 @@ const STATUSES = [
 
 export function PipelineListScreen() {
   const repo = useRepoRef();
-  const { branch: initialBranch } = useLocalSearchParams<{ branch?: string }>();
+  const { branch: initialBranch } = useQueryParams<'branch'>();
   const [status, setStatus] = useState('');
   const [branch, setBranch] = useState(initialBranch);
   const [picking, setPicking] = useState(false);

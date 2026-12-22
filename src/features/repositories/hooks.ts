@@ -7,14 +7,14 @@ import { useApiQuery } from '@/api/hooks';
 import type { Project, Repository } from '@/api/models';
 import { path } from '@/api/client';
 import type { RepoRef } from '@/lib/links';
+import { useQueryParams } from '@/lib/query-params';
 import { hapticSuccess, showError } from '@/ui';
 import { repoKey, repoPath, resolveRef } from './api';
 
 /** The repository named by the current route, plus the route's query params. */
 export function useRepoRoute<P extends string = never>() {
-  const params = useLocalSearchParams<Record<'workspace' | 'repo' | P, string>>() as Record<'workspace' | 'repo', string> &
-    Partial<Record<P, string>>;
-  return { id: { workspace: params.workspace, repo: params.repo } satisfies RepoRef, params };
+  const { workspace, repo } = useLocalSearchParams<{ workspace: string; repo: string }>();
+  return { id: { workspace, repo } satisfies RepoRef, params: useQueryParams<P>() };
 }
 
 export const useRepository = (r: RepoRef) =>

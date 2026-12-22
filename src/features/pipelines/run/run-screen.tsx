@@ -1,4 +1,4 @@
-import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { router, Stack } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
@@ -10,6 +10,7 @@ import { quote } from '@/api/query-string';
 import { useRepository } from '@/features/repositories/hooks';
 import { shortHash } from '@/lib/format';
 import { links, type RepoRef } from '@/lib/links';
+import { useQueryParams } from '@/lib/query-params';
 import {
   Button,
   ChipPicker,
@@ -92,7 +93,7 @@ function useDefinitions(repo: RepoRef, ref: Ref | null, guess: boolean, pinned?:
 
 export function RunPipelineScreen() {
   const repo = useRepoRef();
-  const params = useLocalSearchParams<{ ref?: string; refType?: string; commit?: string; definition?: string }>();
+  const params = useQueryParams<'ref' | 'refType' | 'commit' | 'definition'>();
   const setup = usePipelinesSetup(repo);
   const repository = useRepository(repo);
 

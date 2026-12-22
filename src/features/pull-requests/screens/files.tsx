@@ -1,6 +1,6 @@
 import { FlashList } from '@shopify/flash-list';
 import { useQueryClient } from '@tanstack/react-query';
-import { Stack, useLocalSearchParams } from 'expo-router';
+import { Stack } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
@@ -8,6 +8,7 @@ import { ApiError } from '@/api/errors';
 import type { Comment, DiffStat, PullRequest } from '@/api/models';
 import { useClient } from '@/auth/session-provider';
 import { plural } from '@/lib/format';
+import { useQueryParams } from '@/lib/query-params';
 import { Button, EmptyState, ErrorState, InlineError, Loading, Row, Separator, sfSymbol, space, Text, TextField, useColors, type IconName } from '@/ui';
 import { DiffView, toThreads, type DiffAnchor } from '@/ui/rich';
 import { ComposerSheet } from '../components/sheet';
@@ -24,7 +25,7 @@ export const filePath = (f: DiffStat) => f.new?.path ?? f.old?.path ?? '';
 
 export function PullRequestFiles() {
   const ref = usePullRequestRoute();
-  const { path: linked } = useLocalSearchParams<{ path?: string }>();
+  const { path: linked } = useQueryParams<'path'>();
   const [target, setTarget] = useState<{ path?: string; visit: number }>({ path: linked, visit: 0 });
   const [listing, setListing] = useState(false);
   const [writing, setWriting] = useState<DiffAnchor | null>(null);

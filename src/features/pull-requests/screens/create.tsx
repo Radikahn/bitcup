@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
+import { Stack, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
@@ -9,6 +9,7 @@ import { useClient, useSession } from '@/auth/session-provider';
 import { useRepository } from '@/features/repositories/hooks';
 import { plural } from '@/lib/format';
 import { links } from '@/lib/links';
+import { useQueryParams } from '@/lib/query-params';
 import { Button, ErrorState, hapticSuccess, InlineError, Loading, Row, Screen, Section, sfSymbol, showError, space, SwitchField, Text, TextField } from '@/ui';
 import { DiffView } from '@/ui/rich';
 import { BranchField, ReviewersField } from '../components/editor-fields';
@@ -21,7 +22,7 @@ import { useUnsavedChanges } from '../unsaved';
 export function CreatePullRequest() {
   const repo = useRepoRoute();
   const router = useRouter();
-  const { source } = useLocalSearchParams<{ source?: string }>();
+  const { source } = useQueryParams<'source'>();
   const repository = useRepository(repo);
   return (
     <>
