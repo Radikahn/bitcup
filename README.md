@@ -1,0 +1,22 @@
+# BitCup
+
+A mobile client for Bitbucket Cloud: review and merge pull requests, browse code, and watch pipelines from
+your phone.
+
+BitCup is an independent project. It is not made, endorsed or supported by Atlassian. Bitbucket is a trademark
+of Atlassian.
+
+## Development
+
+Needs [bun](https://bun.sh), Xcode 27 and CocoaPods.
+
+```sh
+bun install
+./scripts/build-dev-client.sh   # once, and after native dependency changes
+bun start
+```
+
+Install `build/dev-client/BitCup.app` on a simulator, open it, and choose **Try the demo**. No Bitbucket account
+is needed.
+
+`bun run check` runs type checking, linting and tests. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).

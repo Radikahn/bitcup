@@ -1,0 +1,155 @@
+import { FlashList, type FlashListProps } from '@shopify/flash-list';
+import { Link, type Href } from 'expo-router';
+import type { ReactElement, ReactNode } from 'react';
+import { Pressable, RefreshControl, StyleSheet, View } from 'react-native';
+
+import type { PagedResult } from '@/api/hooks';
+import { Icon, type IconName } from './icon';
+import { EmptyState, ErrorState, InlineError, Loading } from './states';
+import { Text } from './text';
+import { radius, space, useColors } from './theme';
+
+interface RowProps {
+  title: ReactNode;
+  subtitle?: ReactNode;
+  /** Left slot: an icon name or any element such as <Avatar>. */
+  leading?: IconName | ReactElement;
+  /** Right slot, before the chevron: a <Pill>, count or date. */
+  trailing?: ReactNode;
+  /** Extra line(s) under the subtitle. */
+  children?: ReactNode;
+  href?: Href;
+  onPress?: () => void;
+  onLongPress?: () => void;
+  /** Lines before the title truncates. */
+  titleLines?: number;
+  accessibilityLabel?: string;
+}
+/** The standard tappable list row. Give it `href` for navigation or `onPress` for actions. */
+export function Row({ title, subtitle, leading, trailing, children, href, onPress, onLongPress, titleLines = 2, accessibilityLabel }: RowProps) {
+  const colors = useColors();
+  const pressable = !!(href || onPress);
+  const body = (
+    <Pressable
+      disabled={!pressable && !onLongPress}
+      onPress={onPress}
+      onLongPress={onLongPress}
+      accessibilityRole={href ? 'link' : onPress ? 'button' : undefined}
+      accessibilityLabel={accessibilityLabel}
+      style={({ pressed }) => [styles.row, { backgroundColor: pressed ? colors.surfaceRaised : colors.surface }]}>
+      {typeof leading === 'string' ? <Icon name={leading} /> : leading}
+      <View style={styles.rowText}>
+        {typeof title === 'string' ? (
+          <Text variant="label" numberOfLines={titleLines}>
+            {title}
+          </Text>
+        ) : (
+          title
+        )}
+        {typeof subtitle === 'string' ? (
+          <Text variant="caption" color="textMuted" numberOfLines={2}>
+            {subtitle}
+          </Text>
+        ) : (
+          subtitle
+        )}
+        {children}
+      </View>
+      {typeof trailing === 'string' ? (
+        <Text variant="caption" color="textMuted">
+          {trailing}
+        </Text>
+      ) : (
+        trailing
+      )}
+      {href ? <Icon name="chevron" size={13} /> : null}
+    </Pressable>
+  );
+  return href ? (
+    <Link href={href} asChild>
+      {body}
+    </Link>
+  ) : (
+    body
+  );
+}
+
+/** Rounded group of rows with separators and an optional heading, for detail and settings screens. */
+export function Section({ title, footer, action, children }: { title?: string; footer?: string; action?: ReactNode; children: ReactNode }) {
+  const colors = useColors();
+  const items = (Array.isArray(children) ? children.flat() : [children]).filter((c) => c !== null && c !== undefined && c !== false);
+  return (
+    <View style={styles.section}>
+      {title || action ? (
+        <View style={styles.sectionHeader}>
+          <Text variant="heading" accessibilityRole="header" style={styles.flex}>
+            {title}
+          </Text>
+          {action}
+        </View>
+      ) : null}
+      <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+        {items.map((child, i) => (
+          <View key={i} style={i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border }}>
+            {child}
+          </View>
+        ))}
+      </View>
+      {footer ? (
+        <Text variant="caption" color="textMuted" style={styles.footer}>
+          {footer}
+        </Text>
+      ) : null}
+    </View>
+  );
+}
+
+interface PagedListProps<T> extends Omit<FlashListProps<T>, 'data' | 'renderItem'> {
+  result: PagedResult<T>;
+  renderItem: (item: T) => ReactElement;
+  keyExtractor: (item: T) => string;
+  empty: { title: string; message?: string; icon?: IconName };
+}
+/** Full-screen list over usePagedQuery: loading, empty, error, pull to refresh and paging included. */
+export function PagedList<T>({ result, renderItem, empty, ...props }: PagedListProps<T>) {
+  const colors = useColors();
+  return (
+    <FlashList
+      contentInsetAdjustmentBehavior="automatic"
+      style={{ backgroundColor: colors.background }}
+      {...props}
+      data={result.items}
+      renderItem={({ item }) => renderItem(item)}
+      ItemSeparatorComponent={Separator}
+      onEndReached={() => {
+        if (result.hasNextPage && !result.isFetchingNextPage && !result.isFetchNextPageError) void result.fetchNextPage();
+      }}
+      refreshControl={<RefreshControl refreshing={result.isRefetching && !result.isFetchingNextPage} onRefresh={() => void result.refetch()} />}
+      ListEmptyComponent={
+        result.isPending ? <Loading /> : result.isError ? <ErrorState error={result.error} onRetry={() => void result.refetch()} /> : <EmptyState {...empty} />
+      }
+      ListFooterComponent={
+        result.isFetchingNextPage ? (
+          <Loading />
+        ) : result.isError && result.items.length ? (
+          <InlineError error={result.error} onRetry={() => void (result.isFetchNextPageError ? result.fetchNextPage() : result.refetch())} />
+        ) : null
+      }
+    />
+  );
+}
+
+export function Separator() {
+  const colors = useColors();
+  return <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: colors.border }} />;
+}
+
+const styles = StyleSheet.create({
+  flex: { flex: 1 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.lg, paddingVertical: space.md, minHeight: 52 },
+  rowText: { flex: 1, gap: 2 },
+  section: { gap: space.sm },
+  sectionHeader: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: space.xs, minHeight: 28 },
+  card: { borderRadius: radius.lg, borderCurve: 'continuous', borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden' },
+  footer: { paddingHorizontal: space.xs },
+});

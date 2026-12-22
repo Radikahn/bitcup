@@ -1,0 +1,150 @@
+import { errorFromResponse, networkError } from './errors';
+
+export const API_ORIGIN = 'https://api.bitbucket.org';
+const API_BASE = `${API_ORIGIN}/2.0`;
+
+/** The slice of `fetch` the client needs. `fetch` satisfies it, and so does the demo server. */
+export type Transport = (
+  url: string,
+  init: { method: string; headers: Record<string, string>; body?: string | FormData; signal?: AbortSignal },
+) => Promise<TransportResponse>;
+
+export interface TransportResponse {
+  status: number;
+  headers: { get(name: string): string | null };
+  text(): Promise<string>;
+}
+
+export type QueryValue = string | number | boolean | undefined | null | (string | number)[];
+export interface RequestOptions {
+  query?: Record<string, QueryValue>;
+  signal?: AbortSignal;
+}
+
+export interface Page<T> {
+  values: T[];
+  next?: string;
+  size?: number;
+  page?: number;
+  pagelen?: number;
+}
+
+export interface Credentials {
+  /** Full Authorization header value, or null in demo mode. */
+  getAuthorization(): Promise<string | null>;
+  /**
+   * Called once after a 401. Return true if the credentials were renewed and the
+   * request should be replayed; false if the session is over.
+   */
+  onUnauthorized(): Promise<boolean>;
+}
+
+/**
+ * Builds an API path with every interpolated value encoded.
+ *   path`/repositories/${workspace}/${repo}/commit/${hash}`
+ */
+export function path(strings: TemplateStringsArray, ...values: (string | number)[]): string {
+  return strings.reduce((out, s, i) => out + s + (i < values.length ? encodeURIComponent(String(values[i])) : ''), '');
+}
+
+/** Encodes a repository file path, keeping its slashes. */
+export function encodeFilePath(filePath: string): string {
+  return filePath.split('/').map(encodeURIComponent).join('/');
+}
+
+export function buildUrl(pathOrUrl: string, query?: RequestOptions['query']): string {
+  let url: string;
+  if (pathOrUrl.startsWith('https://') || pathOrUrl.startsWith('http://')) {
+    // `next` links are absolute. Never send credentials to another host.
+    if (!pathOrUrl.startsWith(`${API_ORIGIN}/`)) throw new Error(`Refusing to call ${pathOrUrl}`);
+    url = pathOrUrl;
+  } else {
+    url = API_BASE + pathOrUrl;
+  }
+  const parts: string[] = [];
+  for (const [key, value] of Object.entries(query ?? {})) {
+    if (value === undefined || value === null || value === '') continue;
+    // Repeated params are how Bitbucket takes lists, e.g. ?state=OPEN&state=MERGED
+    for (const v of Array.isArray(value) ? value : [value]) parts.push(`${encodeURIComponent(key)}=${encodeURIComponent(String(v))}`);
+  }
+  return parts.length ? `${url}${url.includes('?') ? '&' : '?'}${parts.join('&')}` : url;
+}
+
+export class BitbucketClient {
+  constructor(
+    private readonly credentials: Credentials,
+    private readonly transport: Transport = fetch as unknown as Transport,
+  ) {}
+
+  get<T>(p: string, options?: RequestOptions): Promise<T> {
+    return this.json<T>('GET', p, undefined, options);
+  }
+  /** Raw text, for diffs, file contents and logs. */
+  async getText(p: string, options?: RequestOptions): Promise<string> {
+    return (await this.send('GET', p, undefined, options)).text();
+  }
+  post<T = void>(p: string, body?: unknown, options?: RequestOptions): Promise<T> {
+    return this.json<T>('POST', p, body, options);
+  }
+  put<T = void>(p: string, body?: unknown, options?: RequestOptions): Promise<T> {
+    return this.json<T>('PUT', p, body, options);
+  }
+  delete<T = void>(p: string, options?: RequestOptions): Promise<T> {
+    return this.json<T>('DELETE', p, undefined, options);
+  }
+
+  /** Follows `next` until done or `limit` is reached. Prefer usePagedQuery for anything unbounded. */
+  async getAll<T>(p: string, options?: RequestOptions, limit = 500): Promise<T[]> {
+    const out: T[] = [];
+    let next: string | undefined = p;
+    let query = options?.query;
+    while (next && out.length < limit) {
+      const page: Page<T> = await this.get<Page<T>>(next, { ...options, query });
+      out.push(...page.values);
+      next = page.next;
+      query = undefined; // `next` already carries the query
+    }
+    return out;
+  }
+
+  /** Use when the raw response matters (status 202, Location header, ETag). */
+  async send(method: string, p: string, body?: unknown, options?: RequestOptions, headers: Record<string, string> = {}): Promise<TransportResponse> {
+    const url = buildUrl(p, options?.query);
+    const attempt = async (): Promise<TransportResponse> => {
+      const requestHeaders: Record<string, string> = { Accept: 'application/json', ...headers };
+      const authorization = await this.credentials.getAuthorization();
+      if (authorization) requestHeaders.Authorization = authorization;
+      let payload: string | FormData | undefined;
+      if (body instanceof FormData) {
+        payload = body; // fetch sets the multipart boundary
+      } else if (body !== undefined) {
+        payload = typeof body === 'string' ? body : JSON.stringify(body);
+        requestHeaders['Content-Type'] ??= 'application/json';
+      }
+      try {
+        return await this.transport(url, { method, headers: requestHeaders, body: payload, signal: options?.signal });
+      } catch (error) {
+        if (options?.signal?.aborted) throw error;
+        throw networkError();
+      }
+    };
+
+    let response = await attempt();
+    if (response.status === 401 && (await this.credentials.onUnauthorized())) response = await attempt();
+    if (response.status >= 400) {
+      throw errorFromResponse(response.status, await response.text(), response.headers.get('Retry-After'));
+    }
+    return response;
+  }
+
+  /** For native loaders that do their own networking (expo-image, file downloads). */
+  async mediaSource(p: string): Promise<{ uri: string; headers: Record<string, string> }> {
+    const authorization = await this.credentials.getAuthorization();
+    return { uri: buildUrl(p), headers: authorization ? { Authorization: authorization } : {} };
+  }
+
+  private async json<T>(method: string, p: string, body?: unknown, options?: RequestOptions): Promise<T> {
+    const text = await (await this.send(method, p, body, options)).text();
+    return (text ? JSON.parse(text) : undefined) as T;
+  }
+}

@@ -1,0 +1,45 @@
+import {
+  useInfiniteQuery,
+  useQuery,
+  type QueryKey,
+  type UseQueryOptions,
+} from '@tanstack/react-query';
+
+import { useClient } from '@/auth/session-provider';
+import type { ApiError } from './errors';
+import type { BitbucketClient, Page, RequestOptions } from './client';
+
+/**
+ * `useQuery` with the signed-in client and a typed error. Query keys only need to
+ * identify the resource: each session has its own cache, so accounts never mix.
+ */
+export function useApiQuery<T>(
+  key: QueryKey,
+  fetcher: (client: BitbucketClient, signal: AbortSignal) => Promise<T>,
+  options: Omit<UseQueryOptions<T, ApiError>, 'queryKey' | 'queryFn'> = {},
+) {
+  const client = useClient();
+  return useQuery<T, ApiError>({ ...options, queryKey: key, queryFn: ({ signal }) => fetcher(client, signal) });
+}
+
+/** Infinite list over any paginated endpoint. Pass the result straight to <PagedList>. */
+export function usePagedQuery<T>(
+  key: QueryKey,
+  path: string,
+  query?: RequestOptions['query'],
+  options: { enabled?: boolean; refetchInterval?: number | false } = {},
+) {
+  const client = useClient();
+  const result = useInfiniteQuery<Page<T>, ApiError, Page<T>[], QueryKey, string | null>({
+    ...options,
+    queryKey: query ? [...key, query] : key,
+    initialPageParam: null,
+    queryFn: ({ pageParam, signal }) =>
+      pageParam ? client.get<Page<T>>(pageParam, { signal }) : client.get<Page<T>>(path, { query, signal }),
+    getNextPageParam: (last) => last.next ?? null,
+    select: (data) => data.pages,
+  });
+  const items = result.data?.flatMap((page) => page.values) ?? [];
+  return { ...result, items, total: result.data?.[0]?.size };
+}
+export type PagedResult<T> = ReturnType<typeof usePagedQuery<T>>;
