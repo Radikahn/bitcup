@@ -1,12 +1,7 @@
 import { path } from '@/api/client';
 import { useApiQuery, usePagedQuery, type PagedResult } from '@/api/hooks';
-import type { Account, Project, Repository, Workspace } from '@/api/models';
+import type { Project, Repository, Workspace } from '@/api/models';
 import { quote } from '@/api/query-string';
-
-export interface Membership {
-  user: Account;
-  workspace?: Workspace;
-}
 
 /** `/user/workspaces` sends no display name, so anything that shows one asks here. */
 export function useWorkspaceDetails(workspace: string | undefined) {
@@ -36,10 +31,6 @@ export function useProjectRepositories(workspace: string, key: string) {
     sort: '-updated_on',
     pagelen: 30,
   });
-}
-
-export function useMembers(workspace: string) {
-  return usePagedQuery<Membership>(['members', workspace], path`/workspaces/${workspace}/members`, { pagelen: 100 });
 }
 
 /** For lists filtered here as every page arrives: until the last one is in, "nothing found" isn't known. */

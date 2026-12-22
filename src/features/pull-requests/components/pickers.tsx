@@ -1,12 +1,9 @@
-import { FlashList } from '@shopify/flash-list';
 import { useDeferredValue, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { useMembers } from '@/api/members';
 import type { Account } from '@/api/models';
-import { timeAgo } from '@/lib/format';
-import { useDebounced } from '@/lib/use-debounced';
-import { Avatar, EmptyState, ErrorState, Icon, Loading, PagedList, Row, Separator, space, TextField } from '@/ui';
-import { useBranchSearch, useMembers, type RepoCoords } from '../queries';
+import { Avatar, Icon, PagedList, Row, space, TextField } from '@/ui';
 import { Sheet } from './sheet';
 
 function SearchField({ label, value, onChange }: { label: string; value: string; onChange: (text: string) => void }) {
@@ -18,52 +15,6 @@ function SearchField({ label, value, onChange }: { label: string; value: string;
 }
 
 const selectedMark = <Icon name="check" color="accent" size={18} />;
-
-interface BranchPickerProps {
-  repo: RepoCoords;
-  visible: boolean;
-  title: string;
-  selected: string | null;
-  onSelect: (branch: string) => void;
-  onClose: () => void;
-}
-/** Searches on the server, since a repository can have thousands of branches. */
-export function BranchPicker(props: BranchPickerProps) {
-  return (
-    <Sheet visible={props.visible} title={props.title} onClose={props.onClose}>
-      <BranchList {...props} />
-    </Sheet>
-  );
-}
-function BranchList({ repo, selected, onSelect, onClose }: BranchPickerProps) {
-  const [text, setText] = useState('');
-  const branches = useBranchSearch(repo, useDebounced(text));
-  return (
-    <>
-      <SearchField label="Find a branch" value={text} onChange={setText} />
-      <View style={styles.flex}>
-        <PagedList
-          result={branches}
-          keyExtractor={(b) => b.name}
-          keyboardShouldPersistTaps="handled"
-          empty={{ title: 'No branches found', icon: 'branch' }}
-          renderItem={(b) => (
-            <Row
-              title={b.name}
-              subtitle={`Updated ${timeAgo(b.target.date)}`}
-              leading="branch"
-              trailing={b.name === selected ? selectedMark : undefined}
-              onPress={() => {
-                onSelect(b.name);
-                onClose();
-              }}
-            />
-          )}
-        />
-      </View>
-    </>
-  );
-}
 
 interface PeoplePickerProps {
   workspace: string;
@@ -84,25 +35,22 @@ export function PeoplePicker(props: PeoplePickerProps) {
 }
 function PeopleList({ workspace, selected, exclude, onToggle }: PeoplePickerProps) {
   const [text, setText] = useState('');
-  const members = useMembers(workspace);
+  const members = useMembers(workspace, { all: true });
   const words = useDeferredValue(text).trim().toLowerCase();
-  const people = members.data?.filter(
-    (m) => m.uuid !== exclude && (!words || m.display_name.toLowerCase().includes(words) || m.nickname?.toLowerCase().includes(words)),
-  );
+  const people = members.items
+    .filter(({ user: u }) => u.uuid !== exclude && (!words || u.display_name.toLowerCase().includes(words) || u.nickname?.toLowerCase().includes(words)))
+    .sort((a, b) => a.user.display_name.localeCompare(b.user.display_name));
   return (
     <>
       <SearchField label="Find a person" value={text} onChange={setText} />
       <View style={styles.flex}>
-        <FlashList
-          data={people ?? []}
+        <PagedList
+          result={{ ...members, items: people }}
           extraData={selected}
-          keyExtractor={(m) => m.uuid}
+          keyExtractor={(m) => m.user.uuid}
           keyboardShouldPersistTaps="handled"
-          ItemSeparatorComponent={Separator}
-          ListEmptyComponent={
-            members.isError ? <ErrorState error={members.error} onRetry={() => void members.refetch()} /> : people ? <EmptyState title="Nobody found" icon="people" /> : <Loading />
-          }
-          renderItem={({ item }) => {
+          empty={{ title: 'Nobody found', icon: 'people' }}
+          renderItem={({ user: item }) => {
             const isSelected = selected.some((s) => s.uuid === item.uuid);
             return (
               <Row

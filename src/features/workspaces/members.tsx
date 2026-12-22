@@ -3,11 +3,11 @@ import { StyleSheet, View } from 'react-native';
 
 import { path } from '@/api/client';
 import { useApiQuery, usePagedQuery } from '@/api/hooks';
+import { useMembers } from '@/api/members';
 import type { Account, PullRequest } from '@/api/models';
 import { PullRequestRow } from '@/features/pull-requests';
 import { links } from '@/lib/links';
 import { Avatar, PagedList, Row, space, Text } from '@/ui';
-import { useMembers } from './api';
 
 export function MemberList() {
   const { workspace } = useLocalSearchParams<{ workspace: string }>();

@@ -3,10 +3,9 @@ import type { QueryClient } from '@tanstack/react-query';
 import { path, type BitbucketClient, type Page } from '@/api/client';
 import { ApiError } from '@/api/errors';
 import { useApiQuery, usePagedQuery } from '@/api/hooks';
-import type { Account, Branch, Comment, Commit, CommitStatus, DiffStat, PullRequest, PullRequestState } from '@/api/models';
+import type { Account, Comment, Commit, CommitStatus, DiffStat, PullRequest, PullRequestState } from '@/api/models';
 import { and, quote } from '@/api/query-string';
 import { useSession } from '@/auth/session-provider';
-import { repoKey } from '@/features/repositories/api';
 import { fetchPullRequestsToReview } from './to-review';
 import type { ActivityEntry, FileConflict, MergeCheck, PullRequestRef, QueueEntry, Task } from './types';
 
@@ -157,31 +156,6 @@ export function useQueueEntry(ref: PullRequestRef, queueUuid: string | undefined
   );
 }
 export const leaveQueue = (client: BitbucketClient, ref: PullRequestRef, queueUuid: string) => client.delete(queuePath(ref, queueUuid));
-
-/** Members can't be searched by name on the server, so they are loaded once and filtered here. */
-export function useMembers(workspace: string, enabled = true) {
-  return useApiQuery(
-    ['workspace-members', workspace, 'accounts'],
-    async (client, signal) => {
-      const members = await client.getAll<{ user: Account }>(
-        path`/workspaces/${workspace}/members`,
-        { query: { pagelen: 100, fields: 'next,values.user' }, signal },
-        3000,
-      );
-      return members.map((m) => m.user).sort((a, b) => a.display_name.localeCompare(b.display_name));
-    },
-    { enabled, staleTime: 10 * 60_000 },
-  );
-}
-
-export function useBranchSearch(repo: RepoCoords, text: string, enabled = true) {
-  return usePagedQuery<Branch>(
-    [...repoKey(repo), 'branch-picker'],
-    `${repoPath(repo)}/refs/branches`,
-    { q: text.trim() ? `name ~ ${quote(text.trim())}` : undefined, sort: '-target.date', pagelen: 50 },
-    { enabled },
-  );
-}
 
 /** What merging `source` into `destination` would bring in. Names with slashes only work as query params here. */
 export function useBranchCommits(repo: RepoCoords, source: string | null, destination: string | null) {

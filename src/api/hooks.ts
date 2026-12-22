@@ -40,7 +40,7 @@ export function usePagedQuery<T>(
   key: QueryKey,
   path: string,
   query?: RequestOptions['query'],
-  options: { enabled?: boolean; refetchInterval?: number | false } = {},
+  options: { enabled?: boolean; refetchInterval?: number | false; staleTime?: number } = {},
 ) {
   const client = useClient();
   const result = useInfiniteQuery<Page<T>, ApiError, Page<T>[], QueryKey, string | null>({

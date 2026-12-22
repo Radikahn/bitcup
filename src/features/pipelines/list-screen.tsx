@@ -2,13 +2,13 @@ import { router, Stack } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { RefSheet } from '@/features/repositories/components/ref-picker';
 import { links } from '@/lib/links';
 import { useQueryParams } from '@/lib/query-params';
 import { Button, ButtonRow, ChipPicker, PagedList, sfSymbol, space, Text } from '@/ui';
 import { isActive, usePipelines, usePipelinesSetup, useRepoRef } from './api';
 import { PipelineRow } from './pipeline-row';
 import { listInterval, usePolling } from './polling';
-import { RefPicker } from './ref-picker';
 import { SetupNotice } from './setup-notice';
 
 const STATUSES = [
@@ -90,17 +90,16 @@ export function PipelineListScreen() {
           </View>
         }
       />
-      {picking ? (
-        <RefPicker
-          repo={repo}
-          anyLabel="All branches"
-          onClose={() => setPicking(false)}
-          onPick={(ref) => {
-            setBranch(ref?.name);
-            setPicking(false);
-          }}
-        />
-      ) : null}
+      <RefSheet
+        repo={repo}
+        visible={picking}
+        title="Choose a branch"
+        value={branch}
+        offer="branches"
+        anyLabel="All branches"
+        onPick={(ref) => setBranch(ref?.name)}
+        onClose={() => setPicking(false)}
+      />
     </>
   );
 }

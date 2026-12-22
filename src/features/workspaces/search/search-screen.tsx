@@ -1,10 +1,11 @@
 import { Stack } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import type { SearchBarCommands } from 'react-native-screens';
 
 import { path } from '@/api/client';
 import { usePagedQuery } from '@/api/hooks';
+import { useMembers } from '@/api/members';
 import { repoCoords, type Project, type Repository } from '@/api/models';
 import { quote } from '@/api/query-string';
 import { plural } from '@/lib/format';
@@ -12,7 +13,7 @@ import { links } from '@/lib/links';
 import { useDebounced } from '@/lib/use-debounced';
 import { Avatar, Button, ChipPicker, confirm, EmptyState, ErrorState, Loading, PagedList, Row, Screen, Section, space, Text, TextField, useColors } from '@/ui';
 import { useCurrentWorkspace, WorkspaceMenu } from '@/workspace/current-workspace';
-import { stillLooking, useMembers } from '../api';
+import { stillLooking } from '../api';
 import { CodeResult } from './code-results';
 import { NO_FILTERS, useCodeSearch, type CodeSearchFilters } from './code-search';
 import { findAll, Highlighted } from './highlight';
@@ -253,13 +254,9 @@ function ProjectSearch({ workspace, term, header, onOpen }: ResultsProps) {
 
 /** Bitbucket can't filter members by name, so this filters the pages as they load. */
 function MemberSearch({ workspace, term, header, onOpen }: ResultsProps) {
-  const members = useMembers(workspace);
+  const members = useMembers(workspace, { all: true });
   const needle = term.toLowerCase();
   const items = members.items.filter((m) => `${m.user.display_name} ${m.user.nickname ?? ''}`.toLowerCase().includes(needle));
-  const { hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage } = members;
-  useEffect(() => {
-    if (hasNextPage && !isFetchingNextPage && !isFetchNextPageError) void fetchNextPage();
-  }, [hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage]);
   return (
     <PagedList
       result={stillLooking(members, items)}

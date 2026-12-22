@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
 
-import { path } from '@/api/client';
-import { usePagedQuery, type PagedResult } from '@/api/hooks';
+import type { PagedResult } from '@/api/hooks';
+import { useMembers } from '@/api/members';
 import type { Account } from '@/api/models';
 import { Avatar, Button, IconButton, InlineError, Loading, PagedList, Row, space, Text, TextField, useColors, type IconName } from '@/ui';
 import { isRoleDenied, NeedsAdmin } from './gate';
@@ -56,10 +56,6 @@ export function Note({ children, tone = 'textMuted' }: { children: React.ReactNo
       {children}
     </Text>
   );
-}
-
-export function useMembers(workspace: string) {
-  return usePagedQuery<{ user: Account }>(['workspace-members', workspace], path`/workspaces/${workspace}/members`, { pagelen: 50 });
 }
 
 /** Full-screen list of workspace members, for choosing one. */

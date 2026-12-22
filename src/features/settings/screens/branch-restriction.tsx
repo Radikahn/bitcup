@@ -4,10 +4,11 @@ import { View } from 'react-native';
 
 import { path } from '@/api/client';
 import { useFreshQuery } from '@/api/hooks';
+import { useMembers } from '@/api/members';
 import { useSession } from '@/auth/session-provider';
 import { Button, ChipPicker, confirm, QueryScreen, Row, Screen, Section, space, SwitchField, Text, TextField } from '@/ui';
 import { useAction } from '../api';
-import { More, Note, useMembers } from '../components';
+import { More, Note } from '../components';
 import { BRANCH_TYPES, branchLabel, restrictionKind, RESTRICTION_KINDS, type Restriction } from '../restrictions';
 import { apiPath, scopeKey, scopeName, useScope, type Scope } from '../scope';
 

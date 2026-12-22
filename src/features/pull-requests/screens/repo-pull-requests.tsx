@@ -3,10 +3,11 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { useSession } from '@/auth/session-provider';
+import { RefSheet } from '@/features/repositories/components/ref-picker';
 import { links } from '@/lib/links';
 import { useDebounced } from '@/lib/use-debounced';
 import { Button, ChipPicker, PagedList, sfSymbol, space } from '@/ui';
-import { BranchPicker, PeoplePicker } from '../components/pickers';
+import { PeoplePicker } from '../components/pickers';
 import { PullRequestRow } from '../components/pull-request-row';
 import { useRepoPullRequests, type RepoFilters } from '../queries';
 import { useRepoRoute } from '../route';
@@ -91,7 +92,7 @@ export function RepoPullRequests() {
         }}
         onClose={() => setPicking(null)}
       />
-      <BranchPicker repo={repo} visible={picking === 'destination'} title="Target branch" selected={destination} onSelect={(name) => change({ destination: name })} onClose={() => setPicking(null)} />
+      <RefSheet repo={repo} visible={picking === 'destination'} title="Target branch" value={destination} offer="branches" onPick={(ref) => ref && change({ destination: ref.name })} onClose={() => setPicking(null)} />
     </>
   );
 }

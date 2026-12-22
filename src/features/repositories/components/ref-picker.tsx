@@ -4,14 +4,22 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { usePagedQuery } from '@/api/hooks';
 import type { Branch, Tag } from '@/api/models';
 import { and, quote } from '@/api/query-string';
-import { shortHash } from '@/lib/format';
+import { shortHash, timeAgo } from '@/lib/format';
 import type { RepoRef } from '@/lib/links';
 import { useDebounced } from '@/lib/use-debounced';
-import { ChipPicker, Icon, PagedList, radius, Row, space, Text, TextField, useColors } from '@/ui';
+import { Button, ChipPicker, Icon, PagedList, radius, Row, space, Text, TextField, useColors } from '@/ui';
 import { repoKey, repoPath } from '../api';
 import { Sheet } from './sheet';
 
-interface Props {
+export interface PickedRef {
+  type: 'branch' | 'tag' | 'commit';
+  name: string;
+  /** The commit it was on when picked. */
+  hash: string;
+}
+type Offer = 'branches' | 'branches and tags' | 'anything';
+
+interface ButtonProps {
   repo: RepoRef;
   /** The chosen branch, tag or hash, as shown on the button. */
   value: string | undefined;
@@ -22,7 +30,7 @@ interface Props {
 }
 
 /** A button showing the current ref that opens a searchable list of branches and tags. */
-export function RefPicker({ repo, value, onSelect, label = 'Branch or tag', branchesOnly }: Props) {
+export function RefPicker({ repo, value, onSelect, label = 'Branch or tag', branchesOnly }: ButtonProps) {
   const colors = useColors();
   const [open, setOpen] = useState(false);
   const shown = value && /^[0-9a-f]{40}$/i.test(value) ? shortHash(value) : (value ?? 'Choose');
@@ -40,22 +48,48 @@ export function RefPicker({ repo, value, onSelect, label = 'Branch or tag', bran
         </Text>
         <Icon name="chevron" size={12} />
       </Pressable>
-      <Sheet visible={open} title={label} onClose={() => setOpen(false)}>
-        <RefList
-          repo={repo}
-          value={value}
-          branchesOnly={branchesOnly}
-          onSelect={(ref) => {
-            setOpen(false);
-            onSelect(ref);
-          }}
-        />
-      </Sheet>
+      <RefSheet
+        repo={repo}
+        visible={open}
+        title={label}
+        value={value}
+        offer={branchesOnly ? 'branches' : 'anything'}
+        onPick={(ref) => ref && onSelect(ref.name)}
+        onClose={() => setOpen(false)}
+      />
     </>
   );
 }
 
-function RefList({ repo, value, onSelect, branchesOnly }: Pick<Props, 'repo' | 'value' | 'onSelect' | 'branchesOnly'>) {
+interface SheetProps {
+  repo: RepoRef;
+  visible: boolean;
+  title: string;
+  value?: string | null;
+  /** "Anything" includes a pasted commit hash. */
+  offer: Offer;
+  /** Offers a first row that picks nothing, for clearing a filter. */
+  anyLabel?: string;
+  onPick: (ref: PickedRef | null) => void;
+  onClose: () => void;
+}
+/** The list on its own, for screens with their own button. Every branch and tag choice in the app uses it. */
+export function RefSheet({ visible, title, onPick, onClose, ...list }: SheetProps) {
+  return (
+    <Sheet visible={visible} title={title} onClose={onClose}>
+      <RefList
+        {...list}
+        onPick={(ref) => {
+          onClose();
+          onPick(ref);
+        }}
+      />
+    </Sheet>
+  );
+}
+
+/** Searches on the server, since a repository can have thousands of branches. */
+function RefList({ repo, value, offer, anyLabel, onPick }: Pick<SheetProps, 'repo' | 'value' | 'offer' | 'anyLabel' | 'onPick'>) {
   const [search, setSearch] = useState('');
   const [kind, setKind] = useState<'branches' | 'tags'>('branches');
   const term = useDebounced(search.trim());
@@ -64,7 +98,7 @@ function RefList({ repo, value, onSelect, branchesOnly }: Pick<Props, 'repo' | '
     sort: '-target.date',
     pagelen: 50,
   });
-  const hash = !branchesOnly && /^[0-9a-f]{7,40}$/i.test(search.trim()) ? search.trim() : null;
+  const hash = offer === 'anything' && /^[0-9a-f]{7,40}$/i.test(search.trim()) ? search.trim() : null;
   return (
     <PagedList
       result={refs}
@@ -74,13 +108,13 @@ function RefList({ repo, value, onSelect, branchesOnly }: Pick<Props, 'repo' | '
       ListHeaderComponent={
         <View style={styles.header}>
           <TextField
-            label={branchesOnly ? 'Search branches' : 'Search, or paste a commit hash'}
+            label={offer === 'anything' ? 'Search, or paste a commit hash' : `Search ${offer}`}
             value={search}
             onChangeText={setSearch}
             autoCapitalize="none"
             autoCorrect={false}
           />
-          {branchesOnly ? null : (
+          {offer === 'branches' ? null : (
             <ChipPicker
               label="Ref type"
               value={kind}
@@ -91,16 +125,18 @@ function RefList({ repo, value, onSelect, branchesOnly }: Pick<Props, 'repo' | '
               ]}
             />
           )}
-          {hash ? <Row title={`Use commit ${shortHash(hash)}`} leading="commit" onPress={() => onSelect(hash)} /> : null}
+          {hash ? <Row title={`Use commit ${shortHash(hash)}`} leading="commit" onPress={() => onPick({ type: 'commit', name: hash, hash })} /> : null}
+          {anyLabel ? <Button kind="secondary" title={anyLabel} onPress={() => onPick(null)} /> : null}
         </View>
       }
       renderItem={(r) => (
         <Row
           title={r.name}
-          leading={r.type === 'tag' ? 'tag' : 'branch'}
+          subtitle={r.target.date ? `Updated ${timeAgo(r.target.date)}` : undefined}
+          leading={kind === 'tags' ? 'tag' : 'branch'}
           trailing={r.name === value ? <Icon name="check" color="accent" /> : undefined}
           accessibilityLabel={r.name === value ? `${r.name}, selected` : r.name}
-          onPress={() => onSelect(r.name)}
+          onPress={() => onPick({ type: kind === 'tags' ? 'tag' : 'branch', name: r.name, hash: r.target.hash })}
         />
       )}
     />

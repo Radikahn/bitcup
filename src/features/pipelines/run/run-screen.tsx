@@ -7,6 +7,7 @@ import { ApiError } from '@/api/errors';
 import { useApiQuery } from '@/api/hooks';
 import type { Branch, Commit, PullRequest } from '@/api/models';
 import { quote } from '@/api/query-string';
+import { RefSheet } from '@/features/repositories/components/ref-picker';
 import { useRepository } from '@/features/repositories/hooks';
 import { shortHash } from '@/lib/format';
 import { links, type RepoRef } from '@/lib/links';
@@ -30,7 +31,6 @@ import {
 import { useRunPipeline } from '../actions';
 import { repoKey, repoPath, usePipelinesSetup, useRepoRef } from '../api';
 import { explain } from '../errors';
-import { RefPicker } from '../ref-picker';
 import { SetupNotice } from '../setup-notice';
 import type { Variable } from '../types';
 import { choicesFor, parseDefinitions, type Choice, type Definition, type RefKind, type VariableDefinition } from './definitions';
@@ -195,17 +195,15 @@ export function RunPipelineScreen() {
         />
       )}
 
-      {picking ? (
-        <RefPicker
-          repo={repo}
-          tags
-          onClose={() => setPicking(false)}
-          onPick={(next) => {
-            if (next) choose({ kind: next.type, name: next.name });
-            setPicking(false);
-          }}
-        />
-      ) : null}
+      <RefSheet
+        repo={repo}
+        visible={picking}
+        title="Choose a branch or tag"
+        value={picked?.name}
+        offer="branches and tags"
+        onPick={(next) => next && choose({ kind: next.type, name: next.name })}
+        onClose={() => setPicking(false)}
+      />
     </Screen>
   );
 }

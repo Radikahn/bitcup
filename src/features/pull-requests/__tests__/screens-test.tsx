@@ -266,3 +266,14 @@ test('mentions in a description show names', async () => {
   await act(async () => router.push(`${web}/6`));
   expect(await screen.findByText(`@${reviewers![0].display_name}`, {}, slow)).toBeTruthy();
 });
+
+test('reviewers can be found on any page of members', async () => {
+  const { get } = BitbucketClient.prototype;
+  jest.spyOn(BitbucketClient.prototype, 'get').mockImplementation(function (this: BitbucketClient, url, options) {
+    return get.call(this, url, options?.query?.pagelen && /members$/.test(url) ? { ...options, query: { pagelen: 1 } } : options) as never;
+  });
+  await renderApp(`${web}/new?source=chore%2Ffaster-builds`);
+  await fireEvent.press(await screen.findByRole('button', { name: 'Choose reviewers' }, slow));
+  await fireEvent.changeText(await screen.findByLabelText('Find a person'), 'jonas');
+  expect(await screen.findByRole('button', { name: 'Jonas Lindqvist' }, slow)).toBeTruthy();
+});

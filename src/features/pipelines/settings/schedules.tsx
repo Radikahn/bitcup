@@ -5,6 +5,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { path } from '@/api/client';
 import { useApiQuery, usePagedQuery } from '@/api/hooks';
+import { RefSheet } from '@/features/repositories/components/ref-picker';
 import { useRepository } from '@/features/repositories/hooks';
 import { fullDate } from '@/lib/format';
 import { links, type RepoRef } from '@/lib/links';
@@ -28,7 +29,6 @@ import {
 } from '@/ui';
 import { useChange } from '../actions';
 import { repoKey, repoPath, usePatchList, useRepoRef } from '../api';
-import { RefPicker } from '../ref-picker';
 import { routes } from '../routes';
 import { parseDefinitions } from '../run/definitions';
 import type { Pipeline, Schedule } from '../types';
@@ -306,17 +306,18 @@ function NewSchedule({ repo }: { repo: RepoRef }) {
         </Text>
       </View>
       <Button title="Create schedule" disabled={!valid} loading={create.isPending} onPress={() => create.mutate(undefined)} />
-      {picking ? (
-        <RefPicker
-          repo={repo}
-          onClose={() => setPicking(false)}
-          onPick={(ref) => {
-            if (ref) setPicked(ref);
-            setPipeline(DEFAULT);
-            setPicking(false);
-          }}
-        />
-      ) : null}
+      <RefSheet
+        repo={repo}
+        visible={picking}
+        title="Choose a branch"
+        value={branch}
+        offer="branches"
+        onPick={(ref) => {
+          if (ref) setPicked(ref);
+          setPipeline(DEFAULT);
+        }}
+        onClose={() => setPicking(false)}
+      />
     </Screen>
   );
 }
