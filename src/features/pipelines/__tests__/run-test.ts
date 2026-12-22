@@ -61,6 +61,11 @@ test('each ref offers only what can run on it', () => {
   expect(titles(definitions, 'commit', 'abc1234')).toEqual(['Default pipeline', 'deploy']);
 });
 
+test('the catch-all pattern is described in words', () => {
+  const [pr] = choicesFor(parseDefinitions("pipelines:\n  pull-requests:\n    '**':\n      - step:\n          script: [ls]"), 'branch', 'main');
+  expect(pr.subtitle).toBe('Defined for all branches');
+});
+
 test('run requests follow the API shapes for branches, commits and pull requests', () => {
   const [automatic, custom, pr] = choicesFor(parseDefinitions(YML), 'branch', 'main');
   expect(runRequest({ kind: 'branch', name: 'main', choice: automatic, variables: [] })).toEqual({

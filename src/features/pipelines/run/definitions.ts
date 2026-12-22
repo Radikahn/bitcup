@@ -70,20 +70,23 @@ export interface Choice {
   type: 'automatic' | 'custom' | 'pull-requests';
 }
 
+/** The pattern `**` is how the file says "any name", which reads as a typo on screen. */
+const definedFor = (pattern: string, section: 'branches' | 'tags') => `Defined for ${pattern === '**' ? `all ${section}` : pattern}`;
+
 /** The pipelines that make sense to start on a ref. */
 export function choicesFor(definitions: Definition[], kind: RefKind, name: string): Choice[] {
   const choices: Choice[] = [];
   const section = kind === 'tag' ? 'tags' : 'branches';
   const byName = kind === 'commit' ? undefined : definitions.find((d) => d.type === section && matchesGlob(d.pattern, name));
   const fallback = definitions.find((d) => d.type === 'default');
-  if (byName) choices.push({ key: 'automatic', type: 'automatic', title: `${kind === 'tag' ? 'Tag' : 'Branch'} pipeline`, subtitle: `Defined for ${byName.pattern}` });
+  if (byName) choices.push({ key: 'automatic', type: 'automatic', title: `${kind === 'tag' ? 'Tag' : 'Branch'} pipeline`, subtitle: definedFor(byName.pattern, section) });
   else if (fallback) choices.push({ key: 'automatic', type: 'automatic', title: 'Default pipeline' });
 
   for (const d of definitions) {
     if (d.type === 'custom') {
       choices.push({ key: `custom:${d.pattern}`, type: 'custom', title: d.pattern, subtitle: 'Custom pipeline', definition: d });
     } else if (d.type === 'pull-requests' && kind === 'branch' && matchesGlob(d.pattern, name)) {
-      choices.push({ key: `pr:${d.pattern}`, type: 'pull-requests', title: 'Pull request pipeline', subtitle: `Defined for ${d.pattern}`, definition: d });
+      choices.push({ key: `pr:${d.pattern}`, type: 'pull-requests', title: 'Pull request pipeline', subtitle: definedFor(d.pattern, 'branches'), definition: d });
     }
   }
   return choices;
