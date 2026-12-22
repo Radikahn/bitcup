@@ -1,3 +1,4 @@
+import { useQueryClient } from '@tanstack/react-query';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -81,8 +82,10 @@ export function ScheduleScreen() {
 function ExistingSchedule({ repo, uuid }: { repo: RepoRef; uuid: string }) {
   const url = `${listUrl(repo)}${path`/${uuid}`}`;
   const patch = usePatchList<Schedule>(listKey(repo));
-  const schedule = useApiQuery([...repoKey('schedule', repo), uuid], (client, signal) => client.get<Schedule>(url, { signal }));
-  const executions = useApiQuery([...repoKey('schedule', repo), uuid, 'executions'], (client, signal) =>
+  const queryClient = useQueryClient();
+  const key = [...repoKey('schedule', repo), uuid];
+  const schedule = useApiQuery(key, (client, signal) => client.get<Schedule>(url, { signal }));
+  const executions = useApiQuery([...key, 'executions'], (client, signal) =>
     client.get<{ values: { pipeline?: Pipeline; created_on?: string; error?: { message?: string } }[] }>(`${url}/executions`, {
       query: { pagelen: 10 },
       signal,
@@ -93,7 +96,10 @@ function ExistingSchedule({ repo, uuid }: { repo: RepoRef; uuid: string }) {
   const toggle = useChange(
     "Couldn't change the schedule",
     (client, next: boolean) => client.put<Schedule>(url, { enabled: next }),
-    (saved) => patch.replace(saved),
+    (saved) => {
+      patch.replace(saved);
+      queryClient.setQueryData(key, saved);
+    },
     () => setEnabled(undefined),
   );
   const remove = useChange(
@@ -129,6 +135,7 @@ function ExistingSchedule({ repo, uuid }: { repo: RepoRef; uuid: string }) {
               label="On"
               hint="Only this can be changed. To change the time or branch, make a new schedule."
               value={enabled ?? s.enabled}
+              disabled={toggle.isPending}
               onValueChange={(next) => {
                 setEnabled(next);
                 toggle.mutate(next);

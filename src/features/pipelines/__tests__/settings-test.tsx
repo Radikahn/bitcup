@@ -1,0 +1,58 @@
+import { act, fireEvent, screen } from '@testing-library/react-native';
+import { router } from 'expo-router';
+import { Alert } from 'react-native';
+
+import { API_ORIGIN, type Transport } from '@/api/client';
+import * as demo from '@/mocks/demo';
+import { renderApp } from '@/test-utils';
+
+const SETTINGS = '/repo/northwind/storefront-web/pipelines/settings';
+const API = `${API_ORIGIN}/2.0/repositories/northwind/storefront-web`;
+const wait = (ms: number) => act(() => jest.advanceTimersByTimeAsync(ms));
+const button = (name: string | RegExp) => screen.getByRole('button', { name });
+const reply = (status: number, body: unknown) => ({ status, headers: { get: () => null }, text: async () => JSON.stringify(body) });
+
+let titles: (string | null | undefined)[];
+let writes: { method: string; url: string; body?: any }[];
+/** Answers instead of the sample server when it returns something. */
+let intercept: (method: string, url: string) => ReturnType<Transport> | undefined;
+const real = demo.demoTransport;
+
+beforeEach(() => {
+  jest.useFakeTimers();
+  titles = [];
+  writes = [];
+  intercept = () => undefined;
+  jest.spyOn(Alert, 'alert').mockImplementation((title, _message, buttons) => {
+    titles.push(title);
+    buttons?.at(-1)?.onPress?.();
+  });
+  jest.spyOn(demo, 'demoTransport').mockImplementation((url, init) => {
+    const readable = decodeURIComponent(url);
+    if (init.method !== 'GET') writes.push({ method: init.method, url: readable, body: init.body && JSON.parse(init.body as string) });
+    return intercept(init.method, readable) ?? real(url, init);
+  });
+});
+afterEach(() => {
+  jest.restoreAllMocks();
+  jest.useRealTimers();
+});
+
+test('a schedule that was turned off still looks off when it is opened again', async () => {
+  await renderApp(`${SETTINGS}/schedules`);
+  await wait(500);
+  const open = async () => {
+    await fireEvent.press(screen.getByRole('link', { name: /^Every day at 02:00 UTC/ }));
+    await wait(500);
+  };
+  await open();
+  await fireEvent(screen.getByRole('switch', { name: 'On' }), 'valueChange', false);
+  // A second change could overtake the first on its way to Bitbucket.
+  expect(screen.getByRole('switch', { name: 'On' })).toBeDisabled();
+  await wait(500);
+  await act(() => router.back());
+  await wait(500);
+  await fireEvent.press(screen.getByRole('link', { name: /^Every day at 02:00 UTC.*off$/ }));
+  await wait(20);
+  expect(screen.getByRole('switch', { name: 'On' }).props.value).toBe(false);
+});
