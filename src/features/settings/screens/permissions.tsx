@@ -96,7 +96,7 @@ function Effective({ scope, header }: { scope: Extract<Scope, { kind: 'repo' }>;
     if (own?.permission === entry.permission) return 'Added directly';
     // With more direct entries still to load, absence proves nothing.
     if (!own && (direct.hasNextPage || !direct.isSuccess)) return '';
-    return own ? `Directly ${levelLabel(own.permission)}, raised by a group, the project or the workspace` : 'Through a group, the project or the workspace';
+    return own ? `Added with ${levelLabel(own.permission)}, more through a group, the project or the workspace` : 'Through a group, the project or the workspace';
   };
   return (
     <AdminList
