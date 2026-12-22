@@ -56,6 +56,7 @@ function useVariableChanges(scope: VariableScope, onDone: () => void) {
     onDone();
   };
   const save = useMutation({
+    gcTime: 0, // Finished mutations keep what was sent, which can be a secret.
     mutationFn: async ({ uuid, ...body }: Omit<Variable, 'uuid'> & { uuid?: string }) => {
       const saved = uuid
         ? await client.put<Variable>(`${scope.url}${path`/${uuid}`}`, { uuid, ...body })

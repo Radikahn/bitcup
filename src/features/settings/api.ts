@@ -13,6 +13,7 @@ export function useAction<V = void>(failureTitle: string, run: (client: Bitbucke
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (input: V) => run(client, input),
+    gcTime: 0, // Finished mutations keep what was sent, which can be a secret.
     onSuccess: async () => {
       hapticSuccess();
       await Promise.all(invalidate.map((queryKey) => queryClient.invalidateQueries({ queryKey })));

@@ -20,6 +20,7 @@ export function useChange<TArgs, TResult>(
   const client = useClient();
   return useMutation({
     mutationFn: (args: TArgs) => change(client, args),
+    gcTime: 0, // Finished mutations keep what was sent, which can be a secret.
     onSuccess: (result, args) => {
       hapticSuccess();
       onDone(result, args);
@@ -41,6 +42,7 @@ export function useRunPipeline(repo: RepoRef) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (request: RunRequest) => client.post<Pipeline>(`${repoPath(repo)}/pipelines`, request),
+    gcTime: 0, // Finished mutations keep what was sent, which can be a secret.
     onSuccess: (pipeline) => {
       queryClient.setQueryData([...repoKey('pipeline', repo), pipeline.uuid], pipeline);
       void queryClient.invalidateQueries({ queryKey: repoKey('pipelines', repo) });
