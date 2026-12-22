@@ -6,7 +6,7 @@ export function CopyRow({ title, text, copied, onCopy }: { title: string; text: 
     <Row
       title={title}
       subtitle={
-        <Text variant="mono" color="textMuted" numberOfLines={3}>
+        <Text variant="mono" color="textMuted">
           {text}
         </Text>
       }
