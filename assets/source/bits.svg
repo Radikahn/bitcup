@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <!-- Solid blocks. Every block, in the stream and in the cup, sits on one 56-unit grid. -->
+  <rect fill="#A8420C" x="256" y="386" width="48" height="48" rx="8"/>
+  <rect fill="#A8420C" x="312" y="386" width="48" height="48" rx="8"/>
+  <rect fill="#A8420C" x="200" y="442" width="48" height="48" rx="8"/>
+  <rect fill="#A8420C" x="256" y="442" width="48" height="48" rx="8"/>
+  <rect fill="#A8420C" x="312" y="442" width="48" height="48" rx="8"/>
+  <rect fill="#A8420C" x="144" y="498" width="48" height="48" rx="8"/>
+  <rect fill="#A8420C" x="200" y="498" width="48" height="48" rx="8"/>
+  <rect fill="#A8420C" x="256" y="498" width="48" height="48" rx="8"/>
+  <rect fill="#A8420C" x="144" y="554" width="48" height="48" rx="8"/>
+  <rect fill="#A8420C" x="200" y="554" width="48" height="48" rx="8"/>
+  <rect fill="#A8420C" x="256" y="554" width="48" height="48" rx="8"/>
+  <rect fill="#A8420C" x="144" y="610" width="48" height="48" rx="8"/>
+  <rect fill="#A8420C" x="200" y="610" width="48" height="48" rx="8"/>
+  <rect fill="#A8420C" x="200" y="666" width="48" height="48" rx="8"/>
+</svg>
