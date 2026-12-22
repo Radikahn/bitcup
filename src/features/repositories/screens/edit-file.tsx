@@ -1,6 +1,6 @@
 import { router, Stack, usePreventRemove } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Platform, StyleSheet } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 
 import type { BitbucketClient, Page } from '@/api/client';
 import { ApiError } from '@/api/errors';
@@ -8,7 +8,7 @@ import { useApiQuery } from '@/api/hooks';
 import type { Commit, TreeEntry } from '@/api/models';
 import { useClient, useSession } from '@/auth/session-provider';
 import { links, type RepoRef } from '@/lib/links';
-import { Button, ChipPicker, confirm, ErrorState, hapticSuccess, Loading, Screen, showError, Text, TextField } from '@/ui';
+import { Button, ChipPicker, confirm, ErrorState, hapticSuccess, Loading, Screen, showError, space, Text, TextField } from '@/ui';
 import { getBranch, isNotFound, repoKey, repoPath, srcPath } from '../api';
 import { commitChange, describeCommitFailure } from '../commit-changes';
 import { basename, dirname, fileKind, isLossyText, joinPath, looksBinary, MAX_INLINE_BYTES } from '../files';
@@ -255,18 +255,23 @@ function Editor({ id, branch, main, filePath, initialPath, removing, base }: Edi
       )}
       <TextField label="Commit message" value={message} onChangeText={setMessage} placeholder={defaultMessage} />
       {parent ? (
-        <ChipPicker
-          label="Commit to"
-          value={target}
-          onChange={(value) => {
-            setTarget(value);
-            setProblem(null);
-          }}
-          options={[
-            { value: 'current', label: branch },
-            { value: 'new', label: 'New branch' },
-          ]}
-        />
+        <View style={styles.field}>
+          <Text variant="caption" color="textMuted">
+            Commit to
+          </Text>
+          <ChipPicker
+            label="Commit to"
+            value={target}
+            onChange={(value) => {
+              setTarget(value);
+              setProblem(null);
+            }}
+            options={[
+              { value: 'current', label: branch },
+              { value: 'new', label: 'New branch' },
+            ]}
+          />
+        </View>
       ) : null}
       {target === 'new' ? (
         <TextField label="New branch name" value={newBranch} onChangeText={setNewBranch} autoCapitalize="none" autoCorrect={false} />
@@ -288,5 +293,6 @@ function Editor({ id, branch, main, filePath, initialPath, removing, base }: Edi
 }
 
 const styles = StyleSheet.create({
+  field: { gap: space.xs },
   code: { fontFamily: Platform.select({ ios: 'Menlo', default: 'monospace' }), fontSize: 13, minHeight: 240 },
 });

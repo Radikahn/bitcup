@@ -1,15 +1,17 @@
 import { Image } from 'expo-image';
 import { router, Stack } from 'expo-router';
+import { useHeaderHeight } from 'expo-router/react-navigation';
 import * as WebBrowser from 'expo-web-browser';
 import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useApiQuery } from '@/api/hooks';
 import type { TreeEntry } from '@/api/models';
 import { useClient, useSession } from '@/auth/session-provider';
 import { fileSize, shortHash } from '@/lib/format';
 import { links, type RepoRef } from '@/lib/links';
-import { ChipPicker, EmptyState, ErrorState, IconButton, Loading, showError, space, Text, useColors, type IconName } from '@/ui';
+import { ChipPicker, EmptyState, ErrorState, IconButton, Loading, Screen, showError, space, Text, useColors, type IconName } from '@/ui';
 import { CodeView, Markdown } from '@/ui/rich';
 import { repoKey, srcPath } from '../api';
 import { RefPicker } from '../components/ref-picker';
@@ -35,24 +37,30 @@ export function FileScreen() {
       <Stack.Screen options={{ title: basename(filePath) }} />
       {meta.data && resolved.data ? (
         meta.data.type === 'commit_directory' ? (
-          <EmptyState
-            title="This is a folder"
-            icon="folder"
-            action={{ title: 'Open folder', onPress: () => router.replace(links.source(id, params.ref, filePath)) }}
-          />
+          <Screen>
+            <EmptyState
+              title="This is a folder"
+              icon="folder"
+              action={{ title: 'Open folder', onPress: () => router.replace(links.source(id, params.ref, filePath)) }}
+            />
+          </Screen>
         ) : (
           <File id={id} gitRef={resolved.data} file={meta.data} line={params.line ? Number(params.line) : undefined} />
         )
-      ) : error ? (
-        <ErrorState
-          error={error}
-          onRetry={() => {
-            void resolved.refetch();
-            if (hash) void meta.refetch();
-          }}
-        />
       ) : (
-        <Loading />
+        <Screen>
+          {error ? (
+            <ErrorState
+              error={error}
+              onRetry={() => {
+                void resolved.refetch();
+                if (hash) void meta.refetch();
+              }}
+            />
+          ) : (
+            <Loading />
+          )}
+        </Screen>
       )}
     </>
   );
@@ -66,6 +74,7 @@ function File({ id, gitRef, file, line }: { id: RepoRef; gitRef: ResolvedRef; fi
   const client = useClient();
   const demo = useSession().kind === 'demo';
   const colors = useColors();
+  const headerHeight = useHeaderHeight();
   const { copied, copy } = useCopy();
   const [showLarge, setShowLarge] = useState(false);
   // Opening at a line only makes sense in the source.
@@ -169,7 +178,8 @@ function File({ id, gitRef, file, line }: { id: RepoRef; gitRef: ResolvedRef; fi
   };
 
   return (
-    <View style={[styles.fill, { backgroundColor: colors.background }]}>
+    // The navigation bar is translucent, and this toolbar doesn't scroll, so start below the bar.
+    <SafeAreaView edges={['left', 'right']} style={[styles.fill, { backgroundColor: colors.background, paddingTop: headerHeight }]}>
       <View style={[styles.header, { borderBottomColor: colors.border }]}>
         <Text variant="caption" color="textMuted" numberOfLines={2}>
           {[dirname(file.path), fileSize(file.size ?? 0)].filter(Boolean).join(' · ')}
@@ -206,7 +216,7 @@ function File({ id, gitRef, file, line }: { id: RepoRef; gitRef: ResolvedRef; fi
         ) : null}
       </View>
       <View style={styles.fill}>{body()}</View>
-    </View>
+    </SafeAreaView>
   );
 }
 

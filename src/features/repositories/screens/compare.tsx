@@ -6,7 +6,7 @@ import { useApiQuery, usePagedQuery } from '@/api/hooks';
 import type { Commit, DiffStat } from '@/api/models';
 import { plural } from '@/lib/format';
 import { links, type RepoRef } from '@/lib/links';
-import { Button, ErrorState, IconButton, InlineError, Loading, Section, space, Text } from '@/ui';
+import { Button, ErrorState, IconButton, InlineError, Loading, Screen, Section, space, Text } from '@/ui';
 import { DiffView } from '@/ui/rich';
 import { repoKey, repoPath } from '../api';
 import { CommitRow } from '../components/commit-row';
@@ -35,7 +35,7 @@ export function CompareScreen() {
         <RefPicker repo={id} label="Base" value={base} onSelect={(ref) => router.setParams({ from: ref })} />
       </View>
       <IconButton
-        icon="refresh"
+        icon="swap"
         label="Swap base and compare"
         onPress={() => router.setParams({ from: head ?? base ?? '', to: head ? (base ?? '') : '' })}
       />
@@ -54,7 +54,7 @@ export function CompareScreen() {
       {fromHash && toHash ? (
         <Comparison key={`${fromHash}..${toHash}`} id={id} from={fromHash} to={toHash} headBranch={to.data?.kind === 'branch' ? head : undefined} pickers={pickers} />
       ) : (
-        <View style={styles.header}>
+        <Screen>
           {pickers}
           {error ? (
             <ErrorState
@@ -69,7 +69,7 @@ export function CompareScreen() {
           ) : (
             <Text color="textMuted">Choose a branch, tag or commit to compare with {base}.</Text>
           )}
-        </View>
+        </Screen>
       )}
     </>
   );

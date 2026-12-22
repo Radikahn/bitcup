@@ -35,7 +35,7 @@ export function RefPicker({ repo, value, onSelect, label = 'Branch or tag', bran
         onPress={() => setOpen(true)}
         style={[styles.button, { backgroundColor: colors.surfaceRaised }]}>
         <Icon name="branch" size={16} color="text" />
-        <Text variant="label" numberOfLines={1} style={styles.name}>
+        <Text variant="label" numberOfLines={1} ellipsizeMode="middle" style={styles.name}>
           {shown}
         </Text>
         <Icon name="chevron" size={12} />

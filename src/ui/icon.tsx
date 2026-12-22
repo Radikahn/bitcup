@@ -51,6 +51,7 @@ const icons = {
   share: { ios: 'square.and.arrow.up', android: 'share' },
   snippet: { ios: 'curlybraces', android: 'data_object' },
   stop: { ios: 'stop.fill', android: 'stop' },
+  swap: { ios: 'arrow.left.arrow.right', android: 'swap_horiz' },
   tag: { ios: 'tag', android: 'sell' },
   task: { ios: 'checklist', android: 'checklist' },
   upload: { ios: 'arrow.up.circle', android: 'upload' },
