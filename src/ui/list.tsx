@@ -97,12 +97,14 @@ export function Row({ title, subtitle, leading, trailing, children, href, onPres
 /** Rounded group of rows with separators and an optional heading, for detail and settings screens. */
 export function Section({ title, footer, action, children }: { title?: string; footer?: string; action?: ReactNode; children: ReactNode }) {
   const colors = useColors();
+  // Beside a button, a heading gets two letters per line at the accessibility text sizes.
+  const stacked = useWindowDimensions().fontScale > 1.5;
   const items = (Array.isArray(children) ? children.flat() : [children]).filter((c) => c !== null && c !== undefined && c !== false);
   return (
     <View style={styles.section}>
       {title || action ? (
-        <View style={styles.sectionHeader}>
-          <Text variant="heading" accessibilityRole="header" style={styles.flex}>
+        <View style={[styles.sectionHeader, stacked && styles.sectionHeaderStacked]}>
+          <Text variant="heading" accessibilityRole="header" style={!stacked && styles.flex}>
             {title}
           </Text>
           {action}
@@ -186,6 +188,7 @@ const styles = StyleSheet.create({
   rowTextStacked: { alignSelf: 'stretch', gap: 2 },
   section: { gap: space.sm },
   sectionHeader: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: space.xs, minHeight: 28 },
+  sectionHeaderStacked: { flexDirection: 'column', alignItems: 'flex-start' },
   card: { borderRadius: radius.lg, borderCurve: 'continuous', borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden' },
   footer: { paddingHorizontal: space.xs },
 });
