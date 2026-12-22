@@ -2,14 +2,15 @@ import type { UseQueryResult } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 
 import type { ApiError } from '@/api/errors';
-import { repoCoords, type PullRequest } from '@/api/models';
+import type { PullRequest } from '@/api/models';
+import { PipelineRow, useRecentPipelines } from '@/features/pipelines';
 import { coverage, PullRequestRow, useMyPullRequests, usePullRequestsToReview } from '@/features/pull-requests';
-import { plural, timeAgo } from '@/lib/format';
+import { plural } from '@/lib/format';
 import { links } from '@/lib/links';
-import { BuildStatusPill, EmptyState, ErrorState, InlineError, Loading, Row, Screen, Section, Text, type IconName } from '@/ui';
+import { EmptyState, ErrorState, InlineError, Loading, Row, Screen, Section, type IconName } from '@/ui';
 import { useCurrentWorkspace, WorkspaceMenu } from '@/workspace/current-workspace';
 import { useWorkspaceDetails } from './api';
-import { useRecentPipelines, useRecentRepositories, type HomePipeline } from './home-data';
+import { useRecentRepositories } from './home-data';
 import { RepositoryRow } from './rows';
 
 /** Rows per section. The Pull requests tab has the rest. */
@@ -81,10 +82,10 @@ function Dashboard({ workspace }: { workspace: string }) {
       <HomeSection
         title="Recent pipelines"
         query={needsRepos(pipelines)}
-        count={pipelines.data?.items.length}
+        count={pipelines.data?.runs.length}
         failed={pipelines.data?.failed}
         empty={{ icon: 'pipeline', title: 'No recent pipelines' }}>
-        {pipelines.data?.items.map((p) => <PipelineRow key={p.uuid} pipeline={p} />)}
+        {pipelines.data?.runs.map(({ repo, pipeline }) => <PipelineRow key={pipeline.uuid} repo={repo} pipeline={pipeline} showRepo />)}
       </HomeSection>
 
       <HomeSection
@@ -141,25 +142,5 @@ function HomeSection({
         <InlineError error={query.error} onRetry={retry} />
       ) : null}
     </Section>
-  );
-}
-
-function pipelineState({ state }: HomePipeline) {
-  if (state.name === 'COMPLETED') {
-    const result = state.result?.name;
-    return result === 'SUCCESSFUL' ? 'SUCCESSFUL' : result === 'STOPPED' ? 'STOPPED' : 'FAILED';
-  }
-  return state.stage?.name === 'PAUSED' ? 'STOPPED' : 'INPROGRESS';
-}
-
-function PipelineRow({ pipeline }: { pipeline: HomePipeline }) {
-  return (
-    <Row
-      leading="pipeline"
-      title={`${pipeline.repository.name} #${pipeline.build_number}`}
-      subtitle={[pipeline.target?.ref_name, timeAgo(pipeline.created_on)].filter(Boolean).join(' · ')}
-      trailing={pipeline.state.stage?.name === 'PAUSED' ? <Text variant="caption" color="textMuted">Paused</Text> : <BuildStatusPill state={pipelineState(pipeline)} />}
-      href={links.pipeline(repoCoords(pipeline.repository), pipeline.uuid)}
-    />
   );
 }

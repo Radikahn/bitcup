@@ -1,4 +1,4 @@
-import { router, Stack } from 'expo-router';
+import { Stack } from 'expo-router';
 
 import { links } from '@/lib/links';
 import { confirm, ErrorState, Loading, Row, Screen, Section, SwitchField } from '@/ui';
@@ -53,7 +53,7 @@ export function PipelineSettingsScreen() {
           leading="workspace"
           title="Workspace variables and runners"
           subtitle={`Shared by every repository in ${repo.workspace}`}
-          onPress={() => router.push(routes.workspaceSettings(repo.workspace))}
+          href={routes.workspaceSettings(repo.workspace)}
         />
       </Section>
     </Screen>

@@ -1,4 +1,4 @@
-import { mockClient } from '@/test-utils';
+import { clientWith, mockClient } from '@/test-utils';
 import { applySgr, parseAnsiLine } from '../log/ansi';
 import { fetchLog, noLog, utf8Length } from '../log/fetch-log';
 import { appendToLog, emptyLog, logLines, logText } from '../log/log-buffer';
@@ -96,4 +96,34 @@ test('a step without a log yet is not an error', async () => {
   const manual = steps.find((s) => s.state.stage?.name === 'PAUSED')!;
   const url = `${base}/pipelines/${encodeURIComponent(paused.uuid)}/steps/${encodeURIComponent(manual.uuid)}/log`;
   await expect(fetchLog(client, url, noLog, manual)).resolves.toBe(noLog);
+});
+
+describe('a log that has moved to storage', () => {
+  const signed = 'https://storage.example/log?signature=abc';
+  const moved = () =>
+    clientWith(async () => ({ status: 307, headers: { get: (name) => (name === 'Location' ? signed : null) }, text: async () => '' }));
+  const stored = (status: number, body: string, headers: Record<string, string> = {}) =>
+    jest.spyOn(globalThis, 'fetch').mockResolvedValue({ status, headers: new Headers(headers), text: async () => body } as Response);
+  afterEach(() => jest.restoreAllMocks());
+
+  test('is read without our credentials', async () => {
+    const fetched = stored(200, 'done\n');
+    const log = await fetchLog(moved(), '/log', noLog, {});
+    expect(logText(logLines(log))).toBe('done');
+    expect(fetched).toHaveBeenCalledWith(signed, expect.objectContaining({ headers: {} }));
+  });
+
+  test('carries on from where the live log stopped', async () => {
+    const fetched = stored(206, 'end\n', { 'Content-Range': 'bytes 6-9/10' });
+    const before = { ...appendToLog(emptyLog, 'start\n'), offset: 6, exists: true };
+    const log = await fetchLog(moved(), '/log', before, {});
+    expect(logText(logLines(log))).toBe('start\nend');
+    expect(fetched).toHaveBeenCalledWith(signed, expect.objectContaining({ headers: { Range: 'bytes=6-' } }));
+  });
+
+  test('has nothing more to give when it was already read to the end', async () => {
+    stored(416, '<Error/>');
+    const before = { ...appendToLog(emptyLog, 'all of it\n'), offset: 10, exists: true };
+    await expect(fetchLog(moved(), '/log', before, {})).resolves.toBe(before);
+  });
 });

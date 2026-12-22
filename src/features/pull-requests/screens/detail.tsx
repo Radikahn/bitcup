@@ -8,7 +8,7 @@ import { Share, StyleSheet, View } from 'react-native';
 import type { Comment, Link as ApiLink, PullRequest } from '@/api/models';
 import { useSession } from '@/auth/session-provider';
 import { fullDate, plural, timeAgo } from '@/lib/format';
-import { links } from '@/lib/links';
+import { links, pipelineFromUrl } from '@/lib/links';
 import {
   Avatar,
   BuildStatusPill,
@@ -284,7 +284,12 @@ function Builds({ pullRequest }: { pullRequest: PullRequestRef }) {
               <BuildStatusPill state={b.state} />
             </Centred>
           }
-          onPress={() => void WebBrowser.openBrowserAsync(b.url).catch((error: unknown) => showError("Couldn't open the build", error))}
+          href={pipelineFromUrl(b.url)}
+          onPress={
+            pipelineFromUrl(b.url)
+              ? undefined
+              : () => void WebBrowser.openBrowserAsync(b.url).catch((error: unknown) => showError("Couldn't open the build", error))
+          }
         />
       ))}
     </Section>

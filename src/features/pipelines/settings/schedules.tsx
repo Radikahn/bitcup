@@ -4,7 +4,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { path } from '@/api/client';
 import { useApiQuery, usePagedQuery } from '@/api/hooks';
-import type { Repository } from '@/api/models';
+import { useRepository } from '@/features/repositories/hooks';
 import { fullDate } from '@/lib/format';
 import { links, type RepoRef } from '@/lib/links';
 import {
@@ -158,9 +158,7 @@ const DEFAULT = 'default';
 
 function NewSchedule({ repo }: { repo: RepoRef }) {
   const patch = usePatchList<Schedule>(listKey(repo));
-  const repository = useApiQuery(['repository', repo.workspace, repo.repo], (client, signal) =>
-    client.get<Repository>(repoPath(repo), { signal }),
-  );
+  const repository = useRepository(repo);
   const [picked, setPicked] = useState<{ name: string; hash: string }>();
   const [picking, setPicking] = useState(false);
   const [pipeline, setPipeline] = useState(DEFAULT);

@@ -4,7 +4,7 @@
  * A run is stored as a plan and a start time; its state, log and deployments are worked out
  * from the clock on every request, so a run in progress really does progress.
  */
-import type { Branch } from '@/api/models';
+import type { Branch, CommitStatus } from '@/api/models';
 import type {
   Annotation,
   Cache,
@@ -415,10 +415,12 @@ export function registerPipelines(server: MockServer, db: MockDb) {
       ref: string;
       plan: StepPlan[];
       selector?: Target['selector'];
+      /** What was asked for, when that is more than a branch. */
+      target?: Target;
     },
   ) => {
     const state = stateOf(name);
-    const { ref, plan, selector, ...rest } = run;
+    const { ref, plan, selector, target, ...rest } = run;
     const commit = db.commitAt(db.repos.get(name)!, ref);
     const full: Run = {
       ...rest,
@@ -430,12 +432,41 @@ export function registerPipelines(server: MockServer, db: MockDb) {
         ref_type: 'branch',
         ref_name: ref,
         selector: selector ?? { type: 'default' },
+        ...target,
         commit: { type: 'commit', hash: commit.hash },
       },
       steps: plan.map((p) => ({ uuid: db.uuid(), plan: p })),
     };
     state.runs.push(full);
+    reportStatus(full);
     return full;
+  };
+  /** Every run is also a build status on its commit, which is what pull requests show. */
+  const reportStatus = (run: Run) => {
+    const { commit, ref_name, selector } = run.target;
+    const now = () => snapshot(run, db).pipeline;
+    const status: CommitStatus = {
+      type: 'build',
+      key: `pipeline-${selector?.pattern ?? 'default'}`,
+      name: `Pipeline #${run.buildNumber} for ${ref_name ?? commit!.hash.slice(0, 7)}`,
+      url: `https://bitbucket.org/${run.repo}/addon/pipelines/home#!/results/${run.buildNumber}`,
+      refname: ref_name,
+      get state() {
+        const { name, result, stage } = now().state;
+        // Waiting for someone to start a manual step counts as done.
+        if (name !== 'COMPLETED') return stage?.name === 'PAUSED' ? 'SUCCESSFUL' : 'INPROGRESS';
+        return result?.name === 'SUCCESSFUL' ? 'SUCCESSFUL' : result?.name === 'STOPPED' ? 'STOPPED' : 'FAILED';
+      },
+      get created_on() {
+        return now().created_on;
+      },
+      get updated_on() {
+        return now().completed_on ?? now().created_on;
+      },
+    };
+    // A later run of the same definition replaces the earlier one's status.
+    const others = db.statuses.get(commit!.hash)?.filter((s) => s.key !== status.key) ?? [];
+    db.statuses.set(commit!.hash, [...others, status]);
   };
   const ago = (isoDate: string) => Date.parse(isoDate);
   /** Releases a run's manual steps, as if someone tapped Start as soon as they could. */
@@ -450,10 +481,18 @@ export function registerPipelines(server: MockServer, db: MockDb) {
   const web = 'northwind/storefront-web';
   const webState = stateOf(web);
   webState.enabled = true;
-  webState.nextBuild = 40;
+  webState.nextBuild = 38;
   webState.environments = (['Test', 'Staging', 'Production'] as const).map((tier, rank) => environment(tier, tier, rank, tier === 'Production'));
-  released(addRun(web, { ref: 'v1.0.0', creator: 'priya', trigger: 'PUSH', startedAt: ago(daysAgo(29)), plan: mainPlan() }));
-  webState.runs[0].target = { ...webState.runs[0].target, ref_type: 'tag', ref_name: 'v1.0.0', selector: { type: 'default' } };
+  released(
+    addRun(web, {
+      ref: 'v1.0.0',
+      target: { type: 'pipeline_ref_target', ref_type: 'tag', ref_name: 'v1.0.0' },
+      creator: 'priya',
+      trigger: 'PUSH',
+      startedAt: ago(daysAgo(29)),
+      plan: mainPlan(),
+    }),
+  );
   released(addRun(web, { ref: 'main', creator: 'mei', trigger: 'PUSH', startedAt: ago(daysAgo(2)), plan: mainPlan(), ...main }));
   addRun(web, {
     ref: 'main',
@@ -465,8 +504,10 @@ export function registerPipelines(server: MockServer, db: MockDb) {
   });
   const stopped = addRun(web, { ref: 'fix/currency-rounding', creator: 'sam', trigger: 'PUSH', startedAt: ago(hoursAgo(9)), plan: [test(40)] });
   stopped.stoppedAt = stopped.startedAt! + 21_000;
+  addRun(web, { ref: 'fix/currency-rounding', creator: 'sam', trigger: 'MANUAL', startedAt: ago(hoursAgo(8)), plan: [test()] });
   addRun(web, { ref: 'main', creator: 'jonas', trigger: 'MANUAL', startedAt: ago(hoursAgo(7)), plan: mainPlan(), ...main });
   const failed = addRun(web, { ref: 'feature/cart-discounts', creator: 'priya', trigger: 'PUSH', startedAt: ago(hoursAgo(5)), plan: [failingTest] });
+  addRun(web, { ref: 'feature/gift-cards', creator: 'mei', trigger: 'PUSH', startedAt: null, plan: [test(45)] });
   addRun(web, { ref: 'main', creator: 'sam', trigger: 'PUSH', startedAt: null, plan: mainPlan(), ...main });
 
   const api = 'northwind/payments-api';
@@ -555,9 +596,11 @@ export function registerPipelines(server: MockServer, db: MockDb) {
   // -------------------------------------------------------------------------------------------
   // Pipelines
 
-  const findRun = (request: MockRequest) => {
+  /** As on Bitbucket, a build number finds a run and its steps, but nothing further down. */
+  const findRun = (request: MockRequest, byNumber = false) => {
     const { state } = repoOf(request);
-    const run = state.runs.find((r) => r.uuid === request.params.pipeline_uuid);
+    const id = request.params.pipeline_uuid;
+    const run = state.runs.find((r) => r.uuid === id || (byNumber && String(r.buildNumber) === id));
     if (!run) throw fail(404, 'No pipeline with that UUID.');
     return run;
   };
@@ -591,13 +634,19 @@ export function registerPipelines(server: MockServer, db: MockDb) {
     const ref = target.ref_name ?? target.source ?? target.commit?.hash;
     if (!ref) return fail(400, 'A target needs a ref or a commit.');
     const commit = db.commitAt(repo, target.commit?.hash ?? ref);
-    const run = addRun(name, { ref: commit.hash, creator: db.me, trigger: 'MANUAL', startedAt: Date.now(), plan: planFor(name, target) });
-    run.target = { ...target, commit: { type: 'commit', hash: commit.hash } };
-    run.hasVariables = !!given?.length;
+    const run = addRun(name, {
+      ref: commit.hash,
+      target,
+      creator: db.me,
+      trigger: 'MANUAL',
+      startedAt: Date.now(),
+      plan: planFor(name, target),
+      hasVariables: !!given?.length,
+    });
     return created(snapshot(run, db).pipeline);
   });
 
-  server.on('GET', PIPELINE, (request) => snapshot(findRun(request), db).pipeline);
+  server.on('GET', PIPELINE, (request) => snapshot(findRun(request, true), db).pipeline);
   server.on('POST', `${PIPELINE}/stopPipeline`, (request) => {
     const run = findRun(request);
     if (snapshot(run, db).pipeline.state.name === 'COMPLETED') return fail(400, 'The pipeline has already finished.');
@@ -606,7 +655,7 @@ export function registerPipelines(server: MockServer, db: MockDb) {
   });
   server.on('GET', `${PIPELINE}/steps`, (request) =>
     paginate(
-      snapshot(findRun(request), db).views.map((v) => v.step),
+      snapshot(findRun(request, true), db).views.map((v) => v.step),
       request,
       { pagelen: 100 },
     ),

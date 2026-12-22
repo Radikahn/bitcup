@@ -41,7 +41,7 @@ interface Route {
 /**
  * Router for the in-app Bitbucket. Templates use the spec's own syntax,
  * e.g. '/repositories/{workspace}/{repo_slug}/src/{commit}/{path}'; a trailing `{path}`
- * also matches slashes. spec.test.ts checks every template against Bitbucket's real API.
+ * also matches slashes. spec-test.ts checks every template against Bitbucket's real API.
  */
 export class MockServer {
   readonly routes: Route[] = [];

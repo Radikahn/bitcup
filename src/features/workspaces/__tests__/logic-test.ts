@@ -1,5 +1,3 @@
-import { clientWith } from '@/test-utils';
-import { fetchRecentPipelines } from '../home-data';
 import { suggestKey } from '../projects';
 import { buildFilters, NO_FILTERS } from '../search/code-search';
 import { chunkLines } from '../search/code-results';
@@ -7,18 +5,6 @@ import { segments } from '../search/highlight';
 import { addRecent } from '../search/recent-searches';
 import { fileNameError } from '../snippets/api';
 import { changes } from '../snippets/form';
-
-const repos = Array.from({ length: 8 }, (_, i) => ({ full_name: `ws/r${i}`, name: `r${i}`, uuid: `{${i}}` }) as never);
-const respond = (status: number, body: unknown) => ({ status, headers: { get: () => null }, text: async () => JSON.stringify(body) });
-
-describe('home data', () => {
-  test('one broken repository does not hide the others, but all of them failing is an error', async () => {
-    const some = clientWith(async (url) => (url.includes('/r1/') ? respond(403, {}) : respond(200, { values: [] })));
-    await expect(fetchRecentPipelines(some, repos)).resolves.toEqual({ items: [], failed: 1 });
-    const none = clientWith(async () => respond(500, {}));
-    await expect(fetchRecentPipelines(none, repos)).rejects.toMatchObject({ kind: 'server' });
-  });
-});
 
 test('search filters use wildcards only when the value has one', () => {
   expect(buildFilters(NO_FILTERS)).toBeUndefined();

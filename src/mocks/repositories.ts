@@ -1,5 +1,5 @@
 import { API_ORIGIN } from '@/api/client';
-import type { Comment, CommitStatus, DiffStat, Project, Repository, Tag } from '@/api/models';
+import type { Comment, DiffStat, Project, Repository, Tag } from '@/api/models';
 import { daysAgo, hoursAgo } from './clock';
 import type { MockDb, MockRepo } from './db';
 import type { FileChange, MockCommit, Tree } from './git';
@@ -581,17 +581,6 @@ export function registerRepositories(server: MockServer, db: MockDb) {
   const webName = web.data.full_name;
   web.git.commit('main', SAMPLE_FILES, { message: 'Add brand assets and docs', author: 'mei', date: daysAgo(1) });
   for (const [filePath, marks] of Object.entries(SAMPLE_ATTRIBUTES)) attributes.set(`${webName}:${filePath}`, marks);
-
-  const status = (branch: string, state: CommitStatus['state'], key: string, name: string) => {
-    const hash = web.git.branches.get(branch)!;
-    const date = hoursAgo(3);
-    db.statuses.set(hash, [
-      ...(db.statuses.get(hash) ?? []),
-      { type: 'build', key, name, state, url: 'https://bitbucket.org', refname: branch, created_on: date, updated_on: date },
-    ]);
-  };
-  status('main', 'SUCCESSFUL', 'test', 'Test');
-  status('main', 'SUCCESSFUL', 'build', 'Build');
 
   const discounts = `${webName}@${web.git.branches.get('feature/cart-discounts')!}`;
   const question = addComment(discounts, 'jonas', 'Nice. Do discounts apply before or after tax?', {}, hoursAgo(4));

@@ -6,7 +6,7 @@ import type { BitbucketClient } from '@/api/client';
 import { useClient } from '@/auth/session-provider';
 import type { RepoRef } from '@/lib/links';
 import { hapticSuccess, showError } from '@/ui';
-import { repoKey, repoPath } from './api';
+import { RECENT, repoKey, repoPath } from './api';
 import { explain, explainRun } from './errors';
 import type { Pipeline, Step, Target } from './types';
 
@@ -44,6 +44,7 @@ export function useRunPipeline(repo: RepoRef) {
     onSuccess: (pipeline) => {
       queryClient.setQueryData([...repoKey('pipeline', repo), pipeline.uuid], pipeline);
       void queryClient.invalidateQueries({ queryKey: repoKey('pipelines', repo) });
+      void queryClient.invalidateQueries({ queryKey: [RECENT, repo.workspace] });
       hapticSuccess();
     },
     onError: (error) => showError("Couldn't start the pipeline", explainRun(error)),

@@ -14,6 +14,7 @@ import type { Variable } from '../types';
 import { FormSheet } from './form-sheet';
 
 export interface VariableScope {
+  /** No scope's key may start with another's: a change is written to every list under its key. */
   key: readonly unknown[];
   url: string;
   /** Turns a failed write into something a person can act on. */
@@ -29,14 +30,14 @@ export const repositoryVariables = (repo: RepoRef): VariableScope => ({
 });
 
 export const workspaceVariables = (workspace: string): VariableScope => ({
-  key: ['variables', workspace],
+  key: ['workspace-variables', workspace],
   url: path`/workspaces/${workspace}/pipelines-config/variables`,
   explain,
   note: 'Every repository in this workspace can read these. A repository variable with the same name wins.',
 });
 
 export const environmentVariables = (repo: RepoRef, environment: string): VariableScope => ({
-  key: [...repoKey('variables', repo), environment],
+  key: [...repoKey('environment-variables', repo), environment],
   url: `${repoPath(repo)}${path`/deployments_config/environments/${environment}/variables`}`,
   explain: explainEnvironmentChange,
   note: 'Only steps that deploy to this environment can read these.',

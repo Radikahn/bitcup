@@ -1,6 +1,6 @@
 /** Reads a step log a piece at a time with `Range`, so a long build isn't downloaded over and over. */
 import type { BitbucketClient } from '@/api/client';
-import { ApiError } from '@/api/errors';
+import { ApiError, errorFromResponse, networkError } from '@/api/errors';
 import { appendToLog, emptyLog, type LogState, type StepCommands } from './log-buffer';
 
 export interface LogData extends LogState {
@@ -22,6 +22,32 @@ export function utf8Length(text: string): number {
   return bytes;
 }
 
+/**
+ * A finished step's log moves to storage, and Bitbucket redirects there with a signed URL. Storage
+ * refuses requests carrying our credentials, and has no business seeing them, so the redirect is
+ * followed by hand.
+ */
+async function requestLog(client: BitbucketClient, url: string, range: Record<string, string>, signal?: AbortSignal) {
+  const response = await client.send(
+    'GET',
+    url,
+    undefined,
+    { signal, redirect: 'manual' },
+    { Accept: 'application/octet-stream, text/plain, */*', 'Cache-Control': 'no-cache', ...range },
+  );
+  const signed = response.headers.get('Location');
+  if (!signed) return response;
+  let stored;
+  try {
+    stored = await fetch(signed, { headers: range, signal });
+  } catch (error) {
+    if (signal?.aborted) throw error;
+    throw networkError();
+  }
+  if (stored.status >= 400) throw errorFromResponse(stored.status, '', stored.headers.get('Retry-After'));
+  return stored;
+}
+
 export async function fetchLog(
   client: BitbucketClient,
   url: string,
@@ -31,11 +57,7 @@ export async function fetchLog(
 ): Promise<LogData> {
   let response;
   try {
-    response = await client.send('GET', url, undefined, { signal }, {
-      Accept: 'application/octet-stream, text/plain, */*',
-      'Cache-Control': 'no-cache',
-      ...(previous.offset ? { Range: `bytes=${previous.offset}-` } : {}),
-    });
+    response = await requestLog(client, url, previous.offset ? { Range: `bytes=${previous.offset}-` } : {}, signal);
   } catch (error) {
     if (error instanceof ApiError && error.status === 404) return previous.exists ? previous : noLog;
     // Nothing past what we already have.

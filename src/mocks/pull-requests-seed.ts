@@ -1,4 +1,3 @@
-import type { CommitStatus } from '@/api/models';
 import { daysAgo, hoursAgo, minutesAgo } from './clock';
 import type { MockDb, MockRepo } from './db';
 import { comment, task, updateEvent, type MockPullRequest, type PullRequestStore } from './pull-requests-state';
@@ -26,18 +25,6 @@ export function seedPullRequests(db: MockDb, state: PullRequestStore) {
     pr.comments.push(added);
     if (who !== pr.author && !pr.verdicts.has(who)) pr.verdicts.set(who, { state: null, on });
     return added;
-  };
-  const build = (repo: MockRepo, ref: string, result: Pick<CommitStatus, 'state' | 'name' | 'description'>, on: string, number: number) => {
-    const { hash } = db.commitAt(repo, ref);
-    const status: CommitStatus = {
-      type: 'build',
-      key: `pipeline-${number}`,
-      url: `https://bitbucket.org/${repo.data.full_name}/pipelines/results/${number}`,
-      created_on: on,
-      updated_on: on,
-      ...result,
-    };
-    db.statuses.set(hash, [...(db.statuses.get(hash) ?? []), status]);
   };
   /** History: a pull request whose commits are already on the main branch. */
   const merged = (repo: MockRepo, message: string, fields: { title: string; author: string; source: string; by: string; approvers: string[]; description?: string }) => {
@@ -129,8 +116,6 @@ export function seedPullRequests(db: MockDb, state: PullRequestStore) {
   requestChanges(discounts, 'jonas', hoursAgo(18));
   discounts.events.push({ update: updateEvent(db, discounts, 'priya', hoursAgo(5), {}) });
   discounts.updatedOn = hoursAgo(5);
-  build(web, 'feature/cart-discounts', { state: 'FAILED', name: 'Test', description: '1 of 14 tests failed' }, hoursAgo(5), 41);
-  build(web, 'feature/cart-discounts', { state: 'SUCCESSFUL', name: 'Lint', description: 'No problems' }, hoursAgo(5), 41);
 
   // The demo user's own, approved and ready to merge.
   const money = state.add(web, {
@@ -146,7 +131,6 @@ export function seedPullRequests(db: MockDb, state: PullRequestStore) {
   say(money, 'priya', 'Good catch. Finance will be happy.', hoursAgo(3));
   approve(money, 'priya', hoursAgo(3));
   money.updatedOn = hoursAgo(3);
-  build(web, 'fix/currency-rounding', { state: 'SUCCESSFUL', name: 'Test', description: '14 tests passed' }, hoursAgo(8), 40);
 
   web.git.createBranch('feature/gift-cards', 'main');
   web.git.commit('feature/gift-cards', { 'src/cart/gift-cards.ts': GIFT_CARDS }, { message: 'Sketch gift card redemption', author: 'sam', date: minutesAgo(50) });
@@ -159,7 +143,6 @@ export function seedPullRequests(db: MockDb, state: PullRequestStore) {
     draft: true,
     createdOn: minutesAgo(45),
   });
-  build(web, 'feature/gift-cards', { state: 'INPROGRESS', name: 'Test', description: 'Running' }, minutesAgo(2), 42);
 
   // Edits a file that main has changed since.
   web.git.createBranch('docs/contributing', 'v1.0.0');
@@ -200,7 +183,6 @@ export function seedPullRequests(db: MockDb, state: PullRequestStore) {
   });
   approve(keys, 'mei', hoursAgo(2));
   keys.updatedOn = hoursAgo(2);
-  build(api, 'feature/idempotency-keys', { state: 'SUCCESSFUL', name: 'Build and test', description: 'All checks passed' }, hoursAgo(4), 87);
 
   // Merges here go through a queue.
   infra.git.createBranch('chore/tag-owners', 'main');

@@ -6,7 +6,8 @@ import { describeStatus } from './status';
 import { StatusMark } from './status-pill';
 import type { Pipeline } from './types';
 
-export function PipelineRow({ repo, pipeline }: { repo: RepoRef; pipeline: Pipeline }) {
+/** One run in any list. `showRepo` for lists that span repositories. */
+export function PipelineRow({ repo, pipeline, showRepo }: { repo: RepoRef; pipeline: Pipeline; showRepo?: boolean }) {
   const status = describeStatus(pipeline.state).label;
   const ref = refLabel(pipeline.target);
   const author = pipeline.creator?.display_name ?? 'Former user';
@@ -16,7 +17,7 @@ export function PipelineRow({ repo, pipeline }: { repo: RepoRef; pipeline: Pipel
   return (
     <Row
       leading={<StatusMark state={pipeline.state} />}
-      title={`#${pipeline.build_number} ${ref}`}
+      title={`${showRepo ? `${repo.repo} ` : ''}#${pipeline.build_number} ${ref}`}
       subtitle={about}
       trailing={
         <Text variant="caption" color="textMuted">
@@ -24,7 +25,7 @@ export function PipelineRow({ repo, pipeline }: { repo: RepoRef; pipeline: Pipel
         </Text>
       }
       href={links.pipeline(repo, pipeline.uuid)}
-      accessibilityLabel={[`Pipeline ${pipeline.build_number}`, status, ref, definition, about].filter(Boolean).join(', ')}>
+      accessibilityLabel={[showRepo ? repo.repo : null, `Pipeline ${pipeline.build_number}`, status, ref, definition, about].filter(Boolean).join(', ')}>
       {pipeline.target.selector?.type === 'custom' ? (
         <Text variant="caption" color="textMuted">
           {definition}

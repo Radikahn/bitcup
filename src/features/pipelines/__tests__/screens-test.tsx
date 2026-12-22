@@ -16,10 +16,13 @@ jest.spyOn(MockServer.prototype, 'handle').mockImplementation(function (this: Mo
 });
 const listCalls = () => requests.filter((r) => r.startsWith('GET /repositories/northwind/storefront-web/pipelines?')).length;
 
-let appState: (state: AppStateStatus) => void;
+// Home is mounted underneath and listens too.
+const listeners = new Set<(state: AppStateStatus) => void>();
+const appState = (state: AppStateStatus) => listeners.forEach((listener) => listener(state));
 jest.spyOn(AppState, 'addEventListener').mockImplementation((_, listener) => {
-  appState = listener as typeof appState;
-  return { remove: () => {} } as ReturnType<typeof AppState.addEventListener>;
+  const heard = listener as (state: AppStateStatus) => void;
+  listeners.add(heard);
+  return { remove: () => listeners.delete(heard) } as unknown as ReturnType<typeof AppState.addEventListener>;
 });
 
 /** Presses the confirming button of the next alert. */
@@ -39,11 +42,11 @@ test('the list shows runs newest first and filters by status', async () => {
   await renderApp(`${WEB}/pipelines`);
   await wait(500);
   expect(screen.getByText('#46 main')).toBeTruthy();
-  expect(screen.getByText('#45 feature/cart-discounts')).toBeTruthy();
+  expect(screen.getByText('#44 feature/cart-discounts')).toBeTruthy();
 
   await fireEvent.press(screen.getByRole('radio', { name: 'Failed' }));
   await wait(500);
-  expect(screen.getByText('#45 feature/cart-discounts')).toBeTruthy();
+  expect(screen.getByText('#44 feature/cart-discounts')).toBeTruthy();
   expect(screen.queryByText('#46 main')).toBeNull();
   expect(requests.some((r) => r.includes('status=FAILED'))).toBe(true);
 });
@@ -90,7 +93,7 @@ test('a manual step can be started after confirming, and the run goes on', async
   await wait(500);
   await fireEvent.press(screen.getByRole('radio', { name: 'Waiting' }));
   await wait(500);
-  await fireEvent.press(screen.getAllByText('#44 main')[0]);
+  await fireEvent.press(screen.getAllByText('#43 main')[0]);
   await wait(500);
   confirmNext();
   await fireEvent.press(screen.getByRole('button', { name: 'Start Deploy to production' }));
@@ -117,7 +120,7 @@ test('a failed run leads to its log, its failing test and its report', async () 
   await wait(500);
   await fireEvent.press(screen.getByRole('radio', { name: 'Failed' }));
   await wait(500);
-  await fireEvent.press(screen.getByText('#45 feature/cart-discounts'));
+  await fireEvent.press(screen.getByText('#44 feature/cart-discounts'));
   await wait(500);
   expect(screen.getByText('Unit tests')).toBeTruthy();
   await fireEvent.press(screen.getByRole('link', { name: /^Test, Failed/ }));
@@ -129,6 +132,40 @@ test('a failed run leads to its log, its failing test and its report', async () 
   await wait(500);
   expect(screen.getByText('fixed discounts apply before percentages')).toBeTruthy();
   expect(screen.getByText(/expected 8000 to be 8100/)).toBeTruthy();
+});
+
+test('a build number opens the run, and its steps still lead to their logs', async () => {
+  await renderApp(`${WEB}/pipelines/44`);
+  await wait(500);
+  expect(screen.getByRole('button', { name: 'Run again' })).toBeTruthy();
+  await fireEvent.press(screen.getByRole('link', { name: /^Test, Failed/ }));
+  await wait(1000);
+  expect(screen.getByLabelText('Search log')).toBeTruthy();
+});
+
+test("a pull request's build opens in the app", async () => {
+  await renderApp(`${WEB}/pull-requests/5`);
+  await wait(1500);
+  await fireEvent.press(screen.getByRole('link', { name: /Pipeline #44/ }));
+  await wait(500);
+  expect(screen).toHavePathname('/repo/northwind/storefront-web/pipelines/44');
+});
+
+test('a workspace variable is not added to a repository list that is still loaded', async () => {
+  await renderApp(`${WEB}/pipelines/settings/variables`);
+  await wait(500);
+  await act(() => router.push('/workspace/northwind/settings/pipelines/variables' as never));
+  await wait(500);
+  await fireEvent.press(screen.getByRole('button', { name: 'Add variable' }));
+  await fireEvent.changeText(screen.getByLabelText('Name'), 'EVERYWHERE');
+  await fireEvent.changeText(screen.getByLabelText('Value'), 'yes');
+  await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
+  await wait(500);
+  expect(screen.getByRole('button', { name: 'Edit variable EVERYWHERE' })).toBeTruthy();
+  await act(() => router.back());
+  await wait(100);
+  expect(screen.getByRole('button', { name: /^Edit variable API_URL/ })).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'Edit variable EVERYWHERE' })).toBeNull();
 });
 
 test('pipelines that were never set up say so and can be turned on', async () => {

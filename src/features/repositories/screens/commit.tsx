@@ -8,7 +8,7 @@ import { useApiQuery } from '@/api/hooks';
 import type { Comment, Commit, CommitStatus, DiffStat, PullRequest } from '@/api/models';
 import { useClient, useSession } from '@/auth/session-provider';
 import { firstLine, fullDate, plural, shortHash } from '@/lib/format';
-import { links, type RepoRef } from '@/lib/links';
+import { links, pipelineFromUrl, type RepoRef } from '@/lib/links';
 import {
   Avatar,
   BuildStatusPill,
@@ -272,8 +272,9 @@ function Builds({ id, hash }: { id: RepoRef; hash: string }) {
           title={status.name || status.key}
           subtitle={status.description}
           trailing={<BuildStatusPill state={status.state} />}
+          href={pipelineFromUrl(status.url)}
           onPress={
-            /^https?:\/\//.test(status.url)
+            !pipelineFromUrl(status.url) && /^https?:\/\//.test(status.url)
               ? () => void WebBrowser.openBrowserAsync(status.url).catch((e) => showError("Couldn't open the build", e))
               : undefined
           }

@@ -5,8 +5,9 @@ import { StyleSheet, View } from 'react-native';
 import { path } from '@/api/client';
 import { ApiError } from '@/api/errors';
 import { useApiQuery } from '@/api/hooks';
-import type { Branch, Commit, PullRequest, Repository } from '@/api/models';
+import type { Branch, Commit, PullRequest } from '@/api/models';
 import { quote } from '@/api/query-string';
+import { useRepository } from '@/features/repositories/hooks';
 import { shortHash } from '@/lib/format';
 import { links, type RepoRef } from '@/lib/links';
 import {
@@ -93,9 +94,7 @@ export function RunPipelineScreen() {
   const repo = useRepoRef();
   const params = useLocalSearchParams<{ ref?: string; refType?: string; commit?: string; definition?: string }>();
   const setup = usePipelinesSetup(repo);
-  const repository = useApiQuery(['repository', repo.workspace, repo.repo], (client, signal) =>
-    client.get<Repository>(repoPath(repo), { signal }),
-  );
+  const repository = useRepository(repo);
 
   const linked: Ref | null = params.ref
     ? { kind: params.refType === 'tag' ? 'tag' : 'branch', name: params.ref }

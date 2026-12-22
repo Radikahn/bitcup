@@ -8,7 +8,7 @@ import { duration, firstLine, fullDate, shortHash } from '@/lib/format';
 import { links, type RepoRef } from '@/lib/links';
 import { Button, ButtonRow, confirm, InlineError, Loading, Pill, QueryScreen, Row, Section, space, Text, useColors } from '@/ui';
 import { sameTarget, useRunPipeline, useStartStep, useStopPipeline } from './actions';
-import { isActive, repoKey, repoPath, usePipeline, useRepoRef, useSteps } from './api';
+import { isActive, repoKey, repoPath, usePipeline, usePipelineByNumber, useRepoRef, useSteps } from './api';
 import { definitionLabel, elapsed, refKind, refLabel, triggerLabel } from './describe';
 import { explain, isOutOfMinutes, OUT_OF_MINUTES_MESSAGE } from './errors';
 import { usePolling } from './polling';
@@ -20,6 +20,18 @@ import type { Pipeline, Report, Step } from './types';
 export function PipelineDetailScreen() {
   const repo = useRepoRef();
   const { uuid } = useLocalSearchParams<{ uuid: string }>();
+  const number = /^\d+$/.test(uuid) ? uuid : undefined;
+  const found = usePipelineByNumber(repo, number);
+  if (!number) return <PipelineDetail repo={repo} uuid={uuid} />;
+  return (
+    <>
+      <Stack.Screen options={{ title: `Pipeline #${number}` }} />
+      {found.data ? <PipelineDetail repo={repo} uuid={found.data} /> : <QueryScreen query={found}>{() => null}</QueryScreen>}
+    </>
+  );
+}
+
+function PipelineDetail({ repo, uuid }: { repo: RepoRef; uuid: string }) {
   const pipeline = usePipeline(repo, uuid);
   const steps = useSteps(repo, uuid);
 

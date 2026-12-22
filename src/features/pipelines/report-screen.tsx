@@ -6,7 +6,7 @@ import { path } from '@/api/client';
 import { useApiQuery, usePagedQuery } from '@/api/hooks';
 import { duration, fullDate } from '@/lib/format';
 import { links, type RepoRef } from '@/lib/links';
-import { PagedList, Pill, Row, Section, space, Text, type Tone } from '@/ui';
+import { PagedList, Pill, Row, Section, showError, space, Text, type Tone } from '@/ui';
 import { repoKey, repoPath, useRepoRef } from './api';
 import { ReportResultPill } from './detail-screen';
 import type { Annotation, Report, ReportDatum } from './types';
@@ -45,19 +45,22 @@ export function ReportScreen() {
   );
 }
 
+/** Reports come from outside tools, so only ordinary web addresses are opened. */
+const opener = (url: string | undefined) =>
+  url?.startsWith('https://') ? () => void WebBrowser.openBrowserAsync(url).catch((error: unknown) => showError("Couldn't open the page", error)) : undefined;
+
 function Overview({ report }: { report: Report }) {
+  const openReport = opener(report.link);
   return (
     <View style={styles.header}>
       {report.result ? <ReportResultPill result={report.result} /> : null}
       {report.details ? <Text>{report.details}</Text> : null}
-      {report.data?.length || report.link ? (
+      {report.data?.length || openReport ? (
         <Section>
           {report.data?.map((datum) => (
             <Datum key={datum.title} datum={datum} />
           ))}
-          {report.link ? (
-            <Row title="Open full report" leading="external" onPress={() => void WebBrowser.openBrowserAsync(report.link!)} />
-          ) : null}
+          {openReport ? <Row title="Open full report" leading="external" onPress={openReport} /> : null}
         </Section>
       ) : null}
     </View>
@@ -79,7 +82,7 @@ function Datum({ datum }: { datum: ReportDatum }) {
     <Row
       title={datum.title}
       trailing={datumText(datum)}
-      onPress={href?.startsWith('https://') ? () => void WebBrowser.openBrowserAsync(href) : undefined}
+      onPress={opener(href)}
     />
   );
 }

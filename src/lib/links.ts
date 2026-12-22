@@ -2,7 +2,7 @@ import type { Href } from 'expo-router';
 
 /**
  * Every cross-feature destination in the app. Link through these instead of writing paths,
- * so features don't need to know each other's routes. links.test.ts checks that each one
+ * so features don't need to know each other's routes. links-test.ts checks that each one
  * has a screen.
  *
  * Refs and file paths can contain slashes, so they travel as query params.
@@ -42,7 +42,8 @@ export const links = {
 
   // Pipelines feature
   pipelines: (r: RepoRef) => href(`${base(r)}/pipelines`),
-  pipeline: (r: RepoRef, uuid: string) => href(`${base(r)}/pipelines/${e(uuid)}`),
+  /** `id` is a UUID or a build number. */
+  pipeline: (r: RepoRef, id: string) => href(`${base(r)}/pipelines/${e(id)}`),
   runPipeline: (r: RepoRef, ref?: string) => href(`${base(r)}/pipelines/run`, { ref }),
   deployments: (r: RepoRef) => href(`${base(r)}/deployments`),
   pipelineSettings: (r: RepoRef) => href(`${base(r)}/pipelines/settings`),
@@ -64,3 +65,11 @@ export const links = {
   // renews the account whose session id is passed.
   addAccount: (renew?: string) => href('/account/add', { renew }),
 };
+
+/** The run a build status points at, when it came from Pipelines. Other tools' builds open in the browser. */
+export function pipelineFromUrl(url: string): Href | undefined {
+  const match = /^https:\/\/bitbucket\.org\/([^/]+)\/([^/]+)\/(?:pipelines|addon\/pipelines\/home#!)\/results\/(\d+)/.exec(url);
+  if (!match) return undefined;
+  const [, workspace, repo, number] = match;
+  return links.pipeline({ workspace: decodeURIComponent(workspace), repo: decodeURIComponent(repo) }, number);
+}

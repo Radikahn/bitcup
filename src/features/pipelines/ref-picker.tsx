@@ -6,6 +6,7 @@ import type { Branch, Tag } from '@/api/models';
 import { quote } from '@/api/query-string';
 import { shortHash } from '@/lib/format';
 import type { RepoRef } from '@/lib/links';
+import { useDebounced } from '@/lib/use-debounced';
 import { Button, ChipPicker, PagedList, Row, space, Text, TextField, useColors } from '@/ui';
 import { repoKey, repoPath } from './api';
 
@@ -33,10 +34,11 @@ export function RefPicker({
   const colors = useColors();
   const [type, setType] = useState<PickedRef['type']>('branch');
   const [search, setSearch] = useState('');
+  const query = useDebounced(search.trim());
   const refs = usePagedQuery<Branch | Tag>(
     repoKey(type === 'branch' ? 'pipeline-branches' : 'pipeline-tags', repo),
     `${repoPath(repo)}/refs/${type === 'branch' ? 'branches' : 'tags'}`,
-    { q: search ? `name ~ ${quote(search)}` : undefined, sort: '-target.date', pagelen: 50 },
+    { q: query ? `name ~ ${quote(query)}` : undefined, sort: '-target.date', pagelen: 50 },
   );
 
   return (

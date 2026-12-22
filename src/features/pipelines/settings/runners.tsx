@@ -13,6 +13,7 @@ import type { Runner } from '../types';
 import { FormSheet } from './form-sheet';
 
 export interface RunnerScope {
+  /** No scope's key may start with another's: a change is written to every list under its key. */
   key: readonly unknown[];
   url: string;
 }
@@ -21,7 +22,7 @@ export const repositoryRunners = (repo: RepoRef): RunnerScope => ({
   url: `${repoPath(repo)}/pipelines-config/runners`,
 });
 export const workspaceRunners = (workspace: string): RunnerScope => ({
-  key: ['runners', workspace],
+  key: ['workspace-runners', workspace],
   url: path`/workspaces/${workspace}/pipelines-config/runners`,
 });
 

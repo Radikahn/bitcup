@@ -10,6 +10,8 @@ import type { Pipeline, Step } from './types';
 
 export const repoPath = ({ workspace, repo }: RepoRef) => path`/repositories/${workspace}/${repo}`;
 export const repoKey = (kind: string, { workspace, repo }: RepoRef) => [kind, workspace, repo] as const;
+/** Home's list, which spans a workspace. */
+export const RECENT = 'recent-pipelines';
 
 /** The repository named by the route. */
 export function useRepoRef(): RepoRef {
@@ -35,6 +37,23 @@ export function usePipelines(repo: RepoRef, { status, branch }: PipelineFilters 
 export function usePipeline(repo: RepoRef, uuid: string) {
   return useApiQuery([...repoKey('pipeline', repo), uuid], (client, signal) =>
     client.get<Pipeline>(`${repoPath(repo)}${path`/pipelines/${uuid}`}`, { signal }),
+  );
+}
+
+/**
+ * Build links name a run by its number. Bitbucket finds a run that way but not its logs, so
+ * everything else goes by UUID. Seeds the run itself, so it isn't fetched twice.
+ */
+export function usePipelineByNumber(repo: RepoRef, number: string | undefined) {
+  const queryClient = useQueryClient();
+  return useApiQuery(
+    [...repoKey('pipeline-number', repo), number],
+    async (client, signal) => {
+      const pipeline = await client.get<Pipeline>(`${repoPath(repo)}/pipelines/${number!}`, { signal });
+      queryClient.setQueryData([...repoKey('pipeline', repo), pipeline.uuid], pipeline);
+      return pipeline.uuid;
+    },
+    { enabled: !!number, staleTime: Infinity },
   );
 }
 

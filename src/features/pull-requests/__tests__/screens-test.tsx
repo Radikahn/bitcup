@@ -24,7 +24,8 @@ test('the tab shows what needs review, and says what it covers', async () => {
   // Home stays mounted behind this tab and lists the same pull requests, hence "all".
   expect(await screen.findAllByText('Apply discounts when totalling the cart', {}, slow)).toHaveLength(2);
   expect(screen.getAllByText(/^Covers all \d+ repositories in this workspace\.$/)).toHaveLength(2);
-  expect(await screen.findAllByText('Failed', {}, slow)).toHaveLength(2);
+  // Both lists, and the pipeline itself on Home.
+  await waitFor(() => expect(screen.getAllByText('Failed')).toHaveLength(3), slow);
   await fireEvent.press(screen.getByText('Created by me'));
   expect(await screen.findAllByText('Round half to even when converting currencies', {}, slow)).toHaveLength(2);
 });
