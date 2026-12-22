@@ -160,8 +160,8 @@ function KeyForm({ url, replacing, onClose, onSaved }: { url: string; replacing:
 function HostForm({ url, onClose, onSaved }: { url: string; onClose: () => void; onSaved: (host: KnownHost) => void }) {
   const [hostname, setHostname] = useState('');
   const [line, setLine] = useState('');
-  // Accepts what `ssh-keyscan` prints as well as a bare "type key".
-  const match = /(ssh-\S+|ecdsa-\S+)\s+([A-Za-z0-9+/=]+)/.exec(line);
+  // Accepts what `ssh-keyscan` prints as well as a bare "type key". Key data always starts with AAAA.
+  const match = /(?:^|\s)(ssh-\S+|ecdsa-\S+)\s+(AAAA[A-Za-z0-9+/=]+)/.exec(line);
   const save = useChange(
     "Couldn't add the host",
     (client) => client.post<KnownHost>(url, { hostname: hostname.trim(), public_key: { key_type: match![1], key: match![2] } }),

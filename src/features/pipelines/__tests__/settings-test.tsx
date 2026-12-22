@@ -75,3 +75,14 @@ test("replacing the SSH key says what it breaks first, because the old one can't
   await wait(500);
   expect(writes).toHaveLength(1);
 });
+
+test("a host whose name looks like a key type still sends the right key", async () => {
+  await renderApp(`${SETTINGS}/ssh`);
+  await wait(500);
+  await fireEvent.press(button('Add host'));
+  await fireEvent.changeText(screen.getByLabelText('Host name'), 'ssh-eu.example');
+  await fireEvent.changeText(screen.getByLabelText('Host public key'), 'ssh-eu.example ssh-ed25519 AAAAC3Nz');
+  await fireEvent.press(screen.getAllByRole('button', { name: 'Add host' }).at(-1)!);
+  await wait(500);
+  expect(writes[0].body.public_key).toEqual({ key_type: 'ssh-ed25519', key: 'AAAAC3Nz' });
+});
