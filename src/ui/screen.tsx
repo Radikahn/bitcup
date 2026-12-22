@@ -44,6 +44,7 @@ export function QueryScreen<T>({ query, children }: { query: Pick<UseQueryResult
 }
 
 const styles = StyleSheet.create({
-  content: { flexGrow: 1, padding: space.lg, paddingBottom: space.xxl },
+  // No flexGrow: with the keyboard up, content as tall as the screen lets a short form scroll out of sight.
+  content: { padding: space.lg, paddingBottom: space.xxl },
   column: { width: '100%', maxWidth: MAX_CONTENT_WIDTH, alignSelf: 'center', gap: space.xl },
 });
