@@ -56,3 +56,22 @@ test('a schedule that was turned off still looks off when it is opened again', a
   await wait(20);
   expect(screen.getByRole('switch', { name: 'On' }).props.value).toBe(false);
 });
+
+test("replacing the SSH key says what it breaks first, because the old one can't be recovered", async () => {
+  await renderApp(`${SETTINGS}/ssh`);
+  await wait(500);
+  await fireEvent.press(button('Replace key pair'));
+  await fireEvent.changeText(screen.getByLabelText('Public key'), 'ssh-ed25519 AAAA new');
+  await fireEvent.changeText(screen.getByLabelText('Private key'), 'private');
+  jest.mocked(Alert.alert).mockImplementationOnce((title, _message, buttons) => {
+    titles.push(title);
+    buttons?.[0].onPress?.();
+  });
+  await fireEvent.press(button('Save'));
+  await wait(500);
+  expect(titles).toEqual(['Replace the SSH key?']);
+  expect(writes).toEqual([]);
+  await fireEvent.press(button('Save'));
+  await wait(500);
+  expect(writes).toHaveLength(1);
+});

@@ -111,13 +111,13 @@ export function SshScreen() {
         <Row title="Add host" leading="add" onPress={() => setEditing('host')} />
       </Section>
 
-      {editing === 'key' ? <KeyForm url={`${base}/key_pair`} onClose={() => setEditing(null)} onSaved={(data) => queryClient.setQueryData(keyKey, data)} /> : null}
+      {editing === 'key' ? <KeyForm url={`${base}/key_pair`} replacing={!!keyPair.data} onClose={() => setEditing(null)} onSaved={(data) => queryClient.setQueryData(keyKey, data)} /> : null}
       {editing === 'host' ? <HostForm url={`${base}/known_hosts`} onClose={() => setEditing(null)} onSaved={patch.add} /> : null}
     </Screen>
   );
 }
 
-function KeyForm({ url, onClose, onSaved }: { url: string; onClose: () => void; onSaved: (data: { public_key: string }) => void }) {
+function KeyForm({ url, replacing, onClose, onSaved }: { url: string; replacing: boolean; onClose: () => void; onSaved: (data: { public_key: string }) => void }) {
   const [publicKey, setPublicKey] = useState('');
   const [privateKey, setPrivateKey] = useState('');
   const save = useChange(
@@ -128,6 +128,17 @@ function KeyForm({ url, onClose, onSaved }: { url: string; onClose: () => void; 
       onClose();
     },
   );
+  const onSave = async () => {
+    const ok =
+      !replacing ||
+      (await confirm({
+        title: 'Replace the SSH key?',
+        message: 'Servers and repositories that trust the current key will refuse your builds until they trust the new one. The current private key cannot be recovered.',
+        action: 'Replace',
+        destructive: true,
+      }));
+    if (ok) save.mutate(undefined);
+  };
   return (
     <FormSheet title="SSH key pair" onClose={onClose}>
       <TextField label="Public key" value={publicKey} onChangeText={setPublicKey} multiline autoCapitalize="none" autoCorrect={false} />
@@ -141,7 +152,7 @@ function KeyForm({ url, onClose, onSaved }: { url: string; onClose: () => void; 
         spellCheck={false}
         hint="Saved write-only. Use a key made for this purpose, without a passphrase."
       />
-      <Button title="Save" disabled={!publicKey.trim() || !privateKey.trim()} loading={save.isPending} onPress={() => save.mutate(undefined)} />
+      <Button title="Save" disabled={!publicKey.trim() || !privateKey.trim()} loading={save.isPending} onPress={() => void onSave()} />
     </FormSheet>
   );
 }
