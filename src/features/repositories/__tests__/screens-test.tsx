@@ -178,8 +178,9 @@ test('a repository is created with a project and a README', async () => {
 });
 
 test('publishing a private repository asks first, and cancelling keeps it private', async () => {
+  await renderApp('/');
   await served(demo.put('/workspaces/northwind/projects/PLAT', { name: 'Platform', key: 'PLAT', is_private: false }));
-  await renderApp('/repo/northwind/payments-api/edit');
+  await act(() => router.push('/repo/northwind/payments-api/edit'));
   const visibility = async () => (await served(demo.get<Repository>('/repositories/northwind/payments-api'))).is_private;
   const toggle = await screen.findByRole('switch', { name: 'Private' });
   await waitFor(() => expect(toggle).toBeEnabled());
