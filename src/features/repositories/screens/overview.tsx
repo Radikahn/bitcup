@@ -99,6 +99,8 @@ function Overview({ id, repo }: { id: RepoRef; repo: Repository }) {
         <Row title="Deployments" leading="deploy" href={links.deployments(id)} />
       </Section>
 
+      {head.data ? <Readme id={id} hash={head.data.target.hash} branch={main} /> : null}
+
       <Section title="Clone">
         {https ? <CopyRow title="HTTPS URL" text={https} copied={copied === 'https'} onCopy={() => void copy('https', https)} /> : null}
         {ssh ? <CopyRow title="SSH URL" text={ssh} copied={copied === 'ssh'} onCopy={() => void copy('ssh', ssh)} /> : null}
@@ -120,8 +122,6 @@ function Overview({ id, repo }: { id: RepoRef; repo: Repository }) {
         <Row title="Edit details" leading="edit" href={{ pathname: '/repo/[workspace]/[repo]/edit', params: { ...id } }} />
         <Row title="Repository settings" leading="settings" href={links.repoSettings(id)} />
       </Section>
-
-      {head.data ? <Readme id={id} hash={head.data.target.hash} branch={main} /> : null}
     </>
   );
 }
