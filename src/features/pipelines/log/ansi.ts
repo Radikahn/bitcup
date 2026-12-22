@@ -16,8 +16,8 @@ export interface Span extends AnsiStyle {
   text: string;
 }
 
-// CSI (ESC [ … letter), OSC (ESC ] … BEL or ESC \), then any other two-byte escape.
-const ESCAPE = /\x1b(?:\[([0-?]*)[ -/]*([@-~])|\][^\x07\x1b]*(?:\x07|\x1b\\)?|[@-_])|\r|[\x00-\x08\x0b\x0c\x0e-\x1a]/g;
+// CSI (ESC [ … letter), OSC (ESC ] … BEL or ESC \), then any other escape (`tput sgr0` sends ESC ( B).
+const ESCAPE = /\x1b(?:\[([0-?]*)[ -/]*([@-~])|\][^\x07\x1b]*(?:\x07|\x1b\\)?|[ -/]*[0-~])|\r|[\x00-\x08\x0b\x0c\x0e-\x1b]/g;
 
 function nearest(r: number, g: number, b: number): AnsiColor {
   const max = Math.max(r, g, b);

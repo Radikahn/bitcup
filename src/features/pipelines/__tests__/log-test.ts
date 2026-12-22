@@ -28,6 +28,7 @@ test('cursor movement and titles are dropped, and a carriage return rewrites the
   expect(parseAnsiLine(`${ESC}[2K${ESC}]0;title\x07ready`).text).toBe('ready');
   expect(parseAnsiLine('10%\r55%\r100%').text).toBe('100%');
   expect(parseAnsiLine('done\r').text).toBe('done');
+  expect(parseAnsiLine(`${ESC}(B${ESC}[mplain${ESC}7${ESC}=${ESC}`).text).toBe('plain');
 });
 
 test('a chunk that stops mid-line is finished by the next one', () => {
