@@ -93,3 +93,13 @@ test('a recent search runs again, finds code and lists members', async () => {
   await fireEvent.press(screen.getByRole('radio', { name: 'Members' }));
   expect(await screen.findByText('No matching members')).toBeTruthy();
 });
+
+test('opening a result goes to it and remembers the search', async () => {
+  Storage.setItemSync('search.recent.demo', JSON.stringify(['older', 'platform']));
+  await renderApp('/search');
+  await fireEvent.press(await screen.findByRole('radio', { name: 'Projects' }));
+  await fireEvent.press(screen.getByLabelText('Search for platform'));
+  await fireEvent.press(await screen.findByText('PLAT'));
+  await waitFor(() => expect(screen).toHavePathname('/workspace/northwind/projects/PLAT'));
+  expect(Storage.getItemSync('search.recent.demo')).toBe('["platform","older"]');
+});

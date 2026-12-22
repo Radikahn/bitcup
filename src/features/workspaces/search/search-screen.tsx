@@ -39,6 +39,8 @@ export function SearchScreen() {
   const [text, setText] = useState('');
   const [scope, setScope] = useState<Scope>('code');
   const [filters, setFilters] = useState<CodeSearchFilters>(NO_FILTERS);
+  // Held here because the header moves between the empty screen and the results list.
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const bar = useRef<SearchBarCommands>(null);
   const term = useDebounced(text.trim());
   const applied = useDebounced(filters);
@@ -47,7 +49,7 @@ export function SearchScreen() {
   const header = (
     <View style={styles.header}>
       <ChipPicker label="Search in" options={SCOPES} value={scope} onChange={setScope} />
-      {scope === 'code' ? <Filters value={filters} onChange={setFilters} /> : null}
+      {scope === 'code' ? <Filters value={filters} onChange={setFilters} open={filtersOpen} onToggle={() => setFiltersOpen(!filtersOpen)} /> : null}
     </View>
   );
   const props = { term, header, onOpen: () => remember(term) };
@@ -114,9 +116,15 @@ export function SearchScreen() {
   );
 }
 
-function Filters({ value, onChange }: { value: CodeSearchFilters; onChange: (value: CodeSearchFilters) => void }) {
+interface FiltersProps {
+  value: CodeSearchFilters;
+  onChange: (value: CodeSearchFilters) => void;
+  open: boolean;
+  onToggle: () => void;
+}
+
+function Filters({ value, onChange, open, onToggle }: FiltersProps) {
   const used = Object.values(value).filter((v) => v.trim()).length;
-  const [open, setOpen] = useState(used > 0);
   const field = (key: keyof CodeSearchFilters, label: string, placeholder: string) => (
     <TextField
       label={label}
@@ -133,7 +141,7 @@ function Filters({ value, onChange }: { value: CodeSearchFilters; onChange: (val
         kind="plain"
         icon="filter"
         title={open ? 'Hide filters' : used ? `Filters (${used})` : 'Filters'}
-        onPress={() => setOpen(!open)}
+        onPress={onToggle}
       />
       {open ? (
         <>
