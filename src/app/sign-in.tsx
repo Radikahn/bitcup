@@ -1,3 +1,4 @@
+import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { ScrollView, StyleSheet, View } from 'react-native';
@@ -8,7 +9,7 @@ import { completeSignIn } from '@/features/accounts/complete-sign-in';
 import { OAuthButton } from '@/features/accounts/oauth-button';
 import { appInfo } from '@/lib/app-info';
 import { demoSession } from '@/mocks/demo';
-import { Button, Icon, radius, space, Text, useColors } from '@/ui';
+import { Button, radius, space, Text, useColors } from '@/ui';
 
 export default function SignIn() {
   const colors = useColors();
@@ -20,9 +21,7 @@ export default function SignIn() {
       contentContainerStyle={[styles.content, { paddingTop: insets.top + space.xxl, paddingBottom: insets.bottom + space.lg }]}>
       <View style={styles.column}>
         <View style={styles.intro}>
-          <View style={[styles.mark, { backgroundColor: colors.accent }]}>
-            <Icon name="pullRequest" size={34} color="onAccent" />
-          </View>
+          <Image source={require('../../assets/images/icon.png')} style={styles.mark} accessibilityElementsHidden />
           {/* Already large; growing further would break the name across lines. */}
           <Text variant="title" accessibilityRole="header" maxFontSizeMultiplier={1.8} style={styles.name}>
             {appInfo.name}
@@ -65,7 +64,7 @@ const styles = StyleSheet.create({
   content: { flexGrow: 1, paddingHorizontal: space.xl },
   column: { flexGrow: 1, width: '100%', maxWidth: 420, alignSelf: 'center', justifyContent: 'center', gap: space.xxl },
   intro: { alignItems: 'center', gap: space.md, flexGrow: 1, justifyContent: 'center' },
-  mark: { width: 72, height: 72, borderRadius: radius.lg, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center' },
+  mark: { width: 96, height: 96, borderRadius: radius.lg, borderCurve: 'continuous' },
   name: { fontSize: 32, lineHeight: 40, textAlign: 'center' },
   centered: { textAlign: 'center' },
   actions: { gap: space.md },
