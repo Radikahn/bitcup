@@ -97,7 +97,10 @@ function Editor({ id, branch, main, filePath, initialPath, removing, base }: Edi
   // Snapshots: a refetch must never replace what is being typed.
   const [original] = useState(base.content);
   const [crlf] = useState(() => usesCrlf(base.content ?? ''));
-  const normalized = crlf ? (original ?? '').replace(/\r\n/g, '\n') : (original ?? '');
+  // The text field drops a byte order mark, which some Windows tools need, so it is put back on saving.
+  const mark = original?.startsWith('\uFEFF') ? '\uFEFF' : '';
+  const text = (original ?? '').slice(mark.length);
+  const normalized = crlf ? text.replace(/\r\n/g, '\n') : text;
 
   const [parent, setParent] = useState(base.parent);
   const [path, setPath] = useState(initialPath);
@@ -189,7 +192,7 @@ function Editor({ id, branch, main, filePath, initialPath, removing, base }: Edi
         message: message.trim() || defaultMessage,
         branch: destination,
         parent,
-        files: { [path]: removing ? null : crlf ? content.replace(/\n/g, '\r\n') : content },
+        files: { [path]: removing ? null : mark + (crlf ? content.replace(/\n/g, '\r\n') : content) },
       });
       hapticSuccess();
       const openPullRequest =

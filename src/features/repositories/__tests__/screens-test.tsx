@@ -111,6 +111,19 @@ test('editing a file on a new branch commits it and shows the commit', async () 
   expect(branch.target.message).toBe('Rewrite the README');
 });
 
+test('editing keeps a byte order mark and Windows line endings', async () => {
+  await renderApp(REPO);
+  const web = { workspace: 'northwind', repo: 'storefront-web' };
+  await served(commitChange(demo, web, { message: 'From Windows', branch: 'main', files: { 'build.ps1': '\uFEFFone\r\ntwo\r\n' } }));
+  await act(() => router.push(`${REPO}/edit-file?ref=main&path=build.ps1`));
+  // iOS shows the field without the mark, and reports edits without it.
+  expect((await screen.findByLabelText('Contents')).props.value).toBe('one\ntwo\n');
+  await type('Contents', 'one\ntwo\nthree\n');
+  await press('Commit changes');
+  await waitFor(() => expect(screen.queryByLabelText('Contents')).toBeNull());
+  expect(await served(demo.getText('/repositories/northwind/storefront-web/src/main/build.ps1'))).toBe('\uFEFFone\r\ntwo\r\nthree\r\n');
+});
+
 test('unsaved edits are protected, and a branch that moved is explained', async () => {
   await renderApp(`${REPO}/file?path=package.json`);
   await press('Edit file');
