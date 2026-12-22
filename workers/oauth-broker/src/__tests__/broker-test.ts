@@ -54,6 +54,21 @@ test('a full sign-in returns tokens to the app that started it', async () => {
   expect((init.headers as Record<string, string>).Authorization).toBe(`Basic ${btoa('client:client-secret')}`);
 });
 
+test('stops reading a body that is too large, even when its length is not given', async () => {
+  let sent = 0;
+  const endless = new ReadableStream({
+    pull(controller) {
+      sent += 4096;
+      if (sent > 1_000_000) controller.close();
+      else controller.enqueue(new Uint8Array(4096).fill(97));
+    },
+  });
+  const init = { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: endless, duplex: 'half' };
+  const response = await worker.fetch(new Request(`${ORIGIN}/refresh`, init as RequestInit), env);
+  expect(response.status).toBe(413);
+  expect(sent).toBeLessThan(50_000);
+});
+
 describe('a stolen redirect', () => {
   test('is useless without the verifier', async () => {
     const code = (await grantFor()).searchParams.get('code');

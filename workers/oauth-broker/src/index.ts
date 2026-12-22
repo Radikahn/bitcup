@@ -169,8 +169,8 @@ async function readJson(request: Request): Promise<Record<string, unknown> | Res
     return failure(415, 'unsupported_media_type');
   }
   if (Number(request.headers.get('Content-Length') ?? 0) > MAX_BODY) return failure(413, 'too_large');
-  const text = await request.text();
-  if (text.length > MAX_BODY) return failure(413, 'too_large');
+  const text = await readText(request);
+  if (text === null) return failure(413, 'too_large');
   try {
     const body: unknown = JSON.parse(text);
     if (body && typeof body === 'object' && !Array.isArray(body)) return body as Record<string, unknown>;
@@ -178,6 +178,25 @@ async function readJson(request: Request): Promise<Record<string, unknown> | Res
     // Handled below.
   }
   return failure(400, 'invalid_request');
+}
+
+/** The body, or null as soon as it is too large: a chunked one doesn't say its size beforehand. */
+async function readText(request: Request): Promise<string | null> {
+  const reader = request.body?.getReader();
+  if (!reader) return '';
+  const decoder = new TextDecoder();
+  let text = '';
+  let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) return text + decoder.decode();
+    size += value.byteLength;
+    if (size > MAX_BODY) {
+      await reader.cancel();
+      return null;
+    }
+    text += decoder.decode(value, { stream: true });
+  }
 }
 
 const BASE_HEADERS = {
