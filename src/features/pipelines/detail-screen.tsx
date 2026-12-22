@@ -149,7 +149,9 @@ function Actions({ repo, pipeline }: { repo: RepoRef; pipeline: Pipeline }) {
       return;
     }
     const commit = target.commit ? ` at ${shortHash(target.commit.hash)}` : '';
-    const ok = await confirm({ title: 'Run again?', message: `Starts a new pipeline for ${refLabel(target)}${commit}.`, action: 'Run again' });
+    const definition = definitionLabel(target);
+    const what = `Starts a new pipeline for ${refLabel(target)}${commit}.${definition ? ` ${definition}.` : ''}`;
+    const ok = await confirm({ title: 'Run again?', message: what, action: 'Run again' });
     if (ok) run.mutate({ target: sameTarget(pipeline) }, { onSuccess: (next) => router.push(links.pipeline(repo, next.uuid)) });
   };
 

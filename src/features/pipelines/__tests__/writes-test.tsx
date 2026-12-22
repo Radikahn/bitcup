@@ -86,3 +86,15 @@ test('a run whose answer never arrived is not reported as not started', async ()
   await wait(500);
   expect(alerts.at(-1)).toEqual({ title: "Couldn't confirm the run", message: expect.stringMatching(/may have started.*list of runs/) });
 });
+
+test('running a custom pipeline again says which one', async () => {
+  await renderApp(`${WEB}/pipelines`);
+  await wait(500);
+  // The sample repository's nightly audit.
+  await fireEvent.press(screen.getByText('#40 main'));
+  await wait(500);
+  agree = false;
+  await press('Run again');
+  expect(alerts.at(-1)!.message).toContain('Custom: nightly-audit');
+  expect(writes()).toEqual([]);
+});
