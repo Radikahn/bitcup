@@ -1,4 +1,4 @@
-import type { Account, Comment, CommitStatus, MergeStrategy, Participant, PullRequestState } from '@/api/models';
+import type { Account, Comment, MergeStrategy, Participant, PullRequestState } from '@/api/models';
 import type { ActivityEntry, MergeQueue, PullRequestUpdate, Task } from '@/features/pull-requests/types';
 import type { MockDb, MockRepo } from './db';
 
@@ -42,21 +42,19 @@ export interface MergeRules {
 export type PullRequestStore = ReturnType<typeof createState>;
 /** Everything the demo knows about pull requests, separate from the routes so the seed can build it. */
 export function createState(db: MockDb) {
-  const byRepo = new Map<string, MockPullRequest[]>();
+  // Keyed by repository rather than name, so renaming one keeps its pull requests.
+  const byRepo = new Map<MockRepo, MockPullRequest[]>();
   let nextId = 5001;
   return {
     byRepo,
-    rules: new Map<string, MergeRules>(),
-    queues: new Map<string, MergeQueue>(),
-    defaultReviewers: new Map<string, string[]>(),
-    /** Build results by commit hash. */
-    statuses: new Map<string, CommitStatus[]>(),
+    rules: new Map<MockRepo, MergeRules>(),
+    queues: new Map<MockRepo, MergeQueue>(),
     /** Merge tasks by id, for the polling endpoint. */
     mergeTasks: new Map<string, { pr: MockPullRequest; error?: string }>(),
     newId: () => nextId++,
-    in: (repo: MockRepo) => byRepo.get(repo.data.full_name) ?? [],
+    in: (repo: MockRepo) => byRepo.get(repo) ?? [],
     add(repo: MockRepo, fields: Pick<MockPullRequest, 'title' | 'author' | 'source' | 'destination'> & Partial<MockPullRequest>): MockPullRequest {
-      const list = byRepo.get(repo.data.full_name) ?? [];
+      const list = byRepo.get(repo) ?? [];
       const now = fields.createdOn ?? new Date().toISOString();
       const pr: MockPullRequest = {
         repo,
@@ -74,7 +72,7 @@ export function createState(db: MockDb) {
         updatedOn: now,
         ...fields,
       };
-      byRepo.set(repo.data.full_name, [...list, pr]);
+      byRepo.set(repo, [...list, pr]);
       pr.events.push({ update: updateEvent(db, pr, pr.author, now, {}, 'OPEN') });
       return pr;
     },

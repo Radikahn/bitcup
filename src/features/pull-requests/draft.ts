@@ -3,7 +3,8 @@ import { ApiError } from '@/api/errors';
 import type { Account, Commit, PullRequest } from '@/api/models';
 import { and, quote } from '@/api/query-string';
 import { firstLine } from '@/lib/format';
-import { repoPath, type RepoCoords } from './queries';
+import { fetchPullRequest, pullRequestPath, repoPath, type RepoCoords } from './queries';
+import type { PullRequestRef } from './types';
 
 export interface PullRequestDraft {
   title: string;
@@ -70,10 +71,14 @@ export async function createPullRequest(client: BitbucketClient, repo: RepoCoord
     });
 }
 
-/** PUT replaces the reviewer list, so everything is always sent. */
-export function updatePullRequest(client: BitbucketClient, repo: RepoCoords, pr: PullRequest, changes: Partial<Omit<PullRequestDraft, 'source'>>): Promise<PullRequest> {
+/**
+ * PUT replaces the reviewer list, so everything is always sent. The parts that aren't changing are read
+ * again first: a copy from when the screen loaded could undo a teammate's edit.
+ */
+export async function updatePullRequest(client: BitbucketClient, ref: PullRequestRef, changes: Partial<Omit<PullRequestDraft, 'source'>>): Promise<PullRequest> {
+  const pr = await fetchPullRequest(client, ref);
   return client
-    .put<PullRequest>(`${repoPath(repo)}/pullrequests/${pr.id}`, {
+    .put<PullRequest>(pullRequestPath(ref), {
       title: (changes.title ?? pr.title).trim(),
       description: changes.description ?? pr.description ?? '',
       destination: { branch: { name: changes.destination ?? pr.destination.branch.name } },

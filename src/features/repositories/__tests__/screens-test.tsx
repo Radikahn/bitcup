@@ -120,7 +120,7 @@ test('the main branch cannot be deleted; others ask first', async () => {
   await press('main, main branch, show actions');
   expect(screen.queryByRole('button', { name: 'Delete' })).toBeNull();
   await press('fix/currency-rounding, show actions');
-  expect(await screen.findByText('1 ahead, 2 behind')).toBeTruthy();
+  expect((await screen.findAllByText('1 ahead, 2 behind')).length).toBeGreaterThan(0);
   await press('Delete');
   await answer('Delete branch fix/currency-rounding?', 'Delete');
   await waitFor(() => expect(screen.queryByText('fix/currency-rounding')).toBeNull());

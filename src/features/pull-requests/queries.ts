@@ -6,6 +6,7 @@ import { useApiQuery, usePagedQuery } from '@/api/hooks';
 import type { Account, Branch, Comment, Commit, CommitStatus, DiffStat, PullRequest, PullRequestState } from '@/api/models';
 import { and, quote } from '@/api/query-string';
 import { useSession } from '@/auth/session-provider';
+import { repoKey } from '@/features/repositories/api';
 import { fetchPullRequestsToReview } from './to-review';
 import type { ActivityEntry, FileConflict, MergeCheck, PullRequestRef, QueueEntry, Task } from './types';
 
@@ -86,10 +87,12 @@ const all = <T>(ref: PullRequestRef, part: string) => (client: BitbucketClient, 
 
 export const useComments = (ref: PullRequestRef) => useApiQuery(keys.part(ref, 'comments'), all<Comment>(ref, 'comments'));
 export const useTasks = (ref: PullRequestRef) => useApiQuery(keys.part(ref, 'tasks'), all<Task>(ref, 'tasks'));
-export const useBuilds = (ref: PullRequestRef, enabled = true) =>
+/** `live` follows running builds. Lists leave it off: a request per row every 20 seconds would soon reach Bitbucket's hourly limit. */
+export const useBuilds = (ref: PullRequestRef, { enabled = true, live = true } = {}) =>
   useApiQuery(keys.part(ref, 'statuses'), all<CommitStatus>(ref, 'statuses'), {
     enabled,
-    refetchInterval: (query) => (query.state.data?.some((s) => s.state === 'INPROGRESS') ? 20_000 : false),
+    staleTime: live ? 10_000 : 5 * 60_000,
+    refetchInterval: (query) => (live && query.state.data?.some((s) => s.state === 'INPROGRESS') ? 20_000 : false),
   });
 
 export const useActivity = (ref: PullRequestRef) => usePagedQuery<ActivityEntry>(keys.part(ref, 'activity'), `${pullRequestPath(ref)}/activity`, { pagelen: 50 });
@@ -173,7 +176,7 @@ export function useMembers(workspace: string, enabled = true) {
 
 export function useBranchSearch(repo: RepoCoords, text: string, enabled = true) {
   return usePagedQuery<Branch>(
-    ['branches', repo.workspace, repo.repo, 'picker'],
+    [...repoKey(repo), 'branch-picker'],
     `${repoPath(repo)}/refs/branches`,
     { q: text.trim() ? `name ~ ${quote(text.trim())}` : undefined, sort: '-target.date', pagelen: 50 },
     { enabled },

@@ -9,11 +9,9 @@ export function seedPullRequests(db: MockDb, state: PullRequestStore) {
   const api = db.repo({ workspace: 'northwind', repo_slug: 'payments-api' });
   const infra = db.repo({ workspace: 'northwind', repo_slug: 'infrastructure' });
 
-  state.rules.set('northwind/storefront-web', { enforced: true, approvals: 1, noFailedBuilds: true, tasksResolved: true, noChangesRequested: true });
-  state.rules.set('northwind/payments-api', { enforced: false, approvals: 2, tasksResolved: true });
-  state.queues.set('northwind/infrastructure', { uuid: db.uuid().slice(1, -1), name: 'production', state: 'ACTIVE' });
-  state.defaultReviewers.set('northwind/storefront-web', ['priya', 'jonas', 'sam']);
-  state.defaultReviewers.set('northwind/payments-api', ['jonas', 'mei']);
+  state.rules.set(web, { enforced: true, approvals: 1, noFailedBuilds: true, tasksResolved: true, noChangesRequested: true });
+  state.rules.set(api, { enforced: false, approvals: 2, tasksResolved: true });
+  state.queues.set(infra, { uuid: db.uuid().slice(1, -1), name: 'production', state: 'ACTIVE' });
 
   const approve = (pr: MockPullRequest, who: string, on: string) => {
     pr.verdicts.set(who, { state: 'approved', on });
@@ -39,7 +37,7 @@ export function seedPullRequests(db: MockDb, state: PullRequestStore) {
       updated_on: on,
       ...result,
     };
-    state.statuses.set(hash, [...(state.statuses.get(hash) ?? []), status]);
+    db.statuses.set(hash, [...(db.statuses.get(hash) ?? []), status]);
   };
   /** History: a pull request whose commits are already on the main branch. */
   const merged = (repo: MockRepo, message: string, fields: { title: string; author: string; source: string; by: string; approvers: string[]; description?: string }) => {

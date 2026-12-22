@@ -6,9 +6,9 @@ import type { Branch, Tag } from '@/api/models';
 import { and, quote } from '@/api/query-string';
 import { shortHash } from '@/lib/format';
 import type { RepoRef } from '@/lib/links';
+import { useDebounced } from '@/lib/use-debounced';
 import { ChipPicker, Icon, PagedList, radius, Row, space, Text, TextField, useColors } from '@/ui';
 import { repoKey, repoPath } from '../api';
-import { useDebounced } from '../hooks';
 import { Sheet } from './sheet';
 
 interface Props {

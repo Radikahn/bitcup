@@ -1,18 +1,14 @@
 /**
- * Everything Home reads about pull requests and pipelines, kept in one file so it can be
- * swapped for the hooks those features own.
+ * What Home reads about repositories and pipelines, kept in one file so it can be swapped for the hooks
+ * those features own.
  *
- * Bitbucket has no workspace-wide endpoint for "waiting for my review" or "recent pipelines",
- * so both look only at the most recently updated repositories. A cold Home costs
- * 1 (repositories) + 1 (my pull requests) + REVIEW_REPOS + PIPELINE_REPOS requests.
+ * Bitbucket has no workspace-wide endpoint for "recent pipelines", so this looks only at the most
+ * recently updated repositories.
  */
 import { path, type BitbucketClient, type Page } from '@/api/client';
 import { useApiQuery } from '@/api/hooks';
-import type { PullRequest, Repository } from '@/api/models';
-import { quote } from '@/api/query-string';
-import { useSession } from '@/auth/session-provider';
+import type { Repository } from '@/api/models';
 
-export const REVIEW_REPOS = 5;
 export const PIPELINE_REPOS = 3;
 
 export interface HomePipeline {
@@ -43,31 +39,6 @@ async function acrossRepositories<T>(repos: Repository[], load: (repo: Repositor
   return { items: results.flatMap((r) => (r.status === 'fulfilled' ? r.value : [])), failed: failures.length };
 }
 
-export async function fetchReviewRequests(client: BitbucketClient, repos: Repository[], me: string, signal?: AbortSignal) {
-  const result = await acrossRepositories(repos.slice(0, REVIEW_REPOS), async (repo) => {
-    const [workspace, slug] = repo.full_name.split('/');
-    const page = await client.get<Page<PullRequest>>(path`/repositories/${workspace}/${slug}/pullrequests`, {
-      query: { q: `state = "OPEN" AND reviewers.uuid = ${quote(me)}`, fields: '+values.participants', pagelen: 20 },
-      signal,
-    });
-    return page.values;
-  });
-  // Waiting means you haven't given a verdict yet, and it isn't a draft.
-  result.items = result.items
-    .filter((pr) => !pr.draft && !pr.participants?.some((p) => p.user.uuid === me && p.state))
-    .sort((a, b) => b.updated_on.localeCompare(a.updated_on));
-  return result;
-}
-
-export function fetchMyPullRequests(client: BitbucketClient, workspace: string, me: string, signal?: AbortSignal) {
-  return client
-    .get<Page<PullRequest>>(path`/workspaces/${workspace}/pullrequests/${me}`, {
-      query: { state: 'OPEN', sort: '-updated_on', fields: '+values.participants', pagelen: 10 },
-      signal,
-    })
-    .then((page) => page.values);
-}
-
 export async function fetchRecentPipelines(client: BitbucketClient, repos: Repository[], signal?: AbortSignal) {
   const result = await acrossRepositories(repos.slice(0, PIPELINE_REPOS), async (repo) => {
     const [workspace, slug] = repo.full_name.split('/');
@@ -83,22 +54,6 @@ export async function fetchRecentPipelines(client: BitbucketClient, repos: Repos
 
 export function useRecentRepositories(workspace: string | undefined) {
   return useApiQuery(['repositories', workspace, 'recent'], (client, signal) => fetchRecentRepositories(client, workspace!, signal), {
-    enabled: !!workspace,
-  });
-}
-
-export function useReviewRequests(workspace: string | undefined, repos: Repository[] | undefined) {
-  const me = useSession().user.uuid;
-  return useApiQuery(
-    ['pull-requests', workspace, 'review-requests', repos?.map((r) => r.uuid)],
-    (client, signal) => fetchReviewRequests(client, repos!, me, signal),
-    { enabled: !!repos },
-  );
-}
-
-export function useMyPullRequests(workspace: string | undefined) {
-  const me = useSession().user.uuid;
-  return useApiQuery(['pull-requests', workspace, 'mine-open'], (client, signal) => fetchMyPullRequests(client, workspace!, me, signal), {
     enabled: !!workspace,
   });
 }

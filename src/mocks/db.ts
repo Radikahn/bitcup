@@ -1,4 +1,4 @@
-import type { Account, Branch, Commit, Project, Repository, Workspace } from '@/api/models';
+import type { Account, Branch, Commit, CommitStatus, Project, Repository, Workspace } from '@/api/models';
 import { daysAgo, hoursAgo } from './clock';
 import { MockGit, type MockCommit } from './git';
 import { fail } from './server';
@@ -24,6 +24,8 @@ export class MockDb {
   projects = new Map<string, Project[]>();
   /** Keyed by "workspace/slug". */
   repos = new Map<string, MockRepo>();
+  /** Build results by commit hash, shared by commits and pull requests. */
+  statuses = new Map<string, CommitStatus[]>();
   /** Username of the signed-in demo user. */
   readonly me = 'sam';
 

@@ -158,7 +158,7 @@ function Actions({ pullRequest, pr }: { pullRequest: PullRequestRef; pr: PullReq
           loading={saving}
           onPress={() => {
             setSaving(true);
-            save(pr, { draft: false })
+            save({ draft: false })
               .catch((error: unknown) => showError("Couldn't mark this as ready", error))
               .finally(() => setSaving(false));
           }}
@@ -331,7 +331,7 @@ function Menu({ pullRequest, pr }: { pullRequest: PullRequestRef; pr: PullReques
   const [declining, setDeclining] = useState(false);
   const url = (pr.links?.html as ApiLink | undefined)?.href;
   const open = pr.state === 'OPEN' && !pr.queued;
-  const setDraft = (draft: boolean) => save(pr, { draft }).catch((error: unknown) => showError(draft ? "Couldn't change this to a draft" : "Couldn't mark this as ready", error));
+  const setDraft = (draft: boolean) => save({ draft }).catch((error: unknown) => showError(draft ? "Couldn't change this to a draft" : "Couldn't mark this as ready", error));
   return (
     <>
       <Stack.Toolbar placement="right">

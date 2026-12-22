@@ -10,6 +10,7 @@ import { quote } from '@/api/query-string';
 import { useClient } from '@/auth/session-provider';
 import { firstLine, shortHash, timeAgo } from '@/lib/format';
 import { links, type RepoRef } from '@/lib/links';
+import { useDebounced } from '@/lib/use-debounced';
 import {
   Button,
   ButtonRow,
@@ -30,7 +31,7 @@ import { authorName } from '../components/commit-row';
 import { RefPicker } from '../components/ref-picker';
 import { Sheet } from '../components/sheet';
 import { checkoutCommand } from '../files';
-import { useCopy, useDebounced, useInvalidateRepository, useRepoRoute, useRepository } from '../hooks';
+import { useCopy, useInvalidateRepository, useRepoRoute, useRepository } from '../hooks';
 
 type Kind = 'branch' | 'tag';
 

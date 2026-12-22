@@ -18,12 +18,6 @@ export function registerPullRequests(server: MockServer, db: MockDb) {
 
   const REPO = '/repositories/{workspace}/{repo_slug}';
   const PR = `${REPO}/pullrequests/{pull_request_id}`;
-  /** Shared endpoints whose owner is another feature: only fill in what's missing. */
-  const fallback: MockServer['on'] = (method, template, handler) => {
-    const shape = (t: string) => t.replace(/\{[^}]+\}/g, '{}');
-    if (!server.routes.some((r) => r.method === method && shape(r.template) === shape(template))) server.on(method, template, handler);
-    return server;
-  };
 
   const me = () => db.account(db.me);
   const usernameOf = (user: { uuid?: string; account_id?: string }) => {
@@ -113,7 +107,7 @@ export function registerPullRequests(server: MockServer, db: MockDb) {
     landQueued();
     const { slug } = db.workspace(request.params.workspace);
     const author = usernameOf(db.findAccount(request.params.selected_user));
-    const prs = [...state.byRepo].filter(([name]) => name.startsWith(`${slug}/`)).flatMap(([, p]) => p);
+    const prs = [...state.byRepo].filter(([repo]) => repo.data.full_name.startsWith(`${slug}/`)).flatMap(([, p]) => p);
     return list(prs.filter((p) => p.author === author), request);
   });
   server.on('GET', `${REPO}/pullrequests`, (request) => {
@@ -310,12 +304,6 @@ export function registerPullRequests(server: MockServer, db: MockDb) {
     old: f.status === 'added' ? null : { type: 'commit_file', path: f.oldPath },
     new: f.status === 'removed' ? null : { type: 'commit_file', path: f.path },
   });
-  const between = (repo: MockRepo, spec: string) => {
-    const [source, destination] = spec.split('..');
-    db.commitAt(repo, source);
-    if (destination) db.commitAt(repo, destination);
-    return destination ? repo.git.branchDiff(source, destination) : repo.git.commitDiff(source);
-  };
   server.on('GET', `${PR}/diff`, (r) => toDiff(changesOf(find(r)), r));
   server.on('GET', `${PR}/diffstat`, (r) => paginate(changesOf(find(r)).map(toDiffStat), r, { pagelen: 100 }));
   server.on('GET', `${PR}/conflicts`, (r) => paginate(conflictsOf(find(r)), r, { pagelen: 100 }));
@@ -324,32 +312,8 @@ export function registerPullRequests(server: MockServer, db: MockDb) {
     const { source, destination } = headsOf(pr);
     return paginate(pr.repo.git.log(source, destination).map((c) => db.toCommit(pr.repo, c)), r);
   });
-  const statusesFor = (hash: string) => state.statuses.get(hash) ?? [];
+  const statusesFor = (hash: string) => db.statuses.get(hash) ?? [];
   server.on('GET', `${PR}/statuses`, (r) => paginate(statusesFor(headsOf(find(r)).source), r));
-  fallback('GET', `${REPO}/commit/{commit}/statuses`, (r) => paginate(statusesFor(db.commitAt(db.repo(r.params), r.params.commit).hash), r));
-  fallback('GET', `${REPO}/diff/{spec}`, (r) => toDiff(between(db.repo(r.params), r.params.spec), r));
-  fallback('GET', `${REPO}/diffstat/{spec}`, (r) => paginate(between(db.repo(r.params), r.params.spec).map(toDiffStat), r, { pagelen: 100 }));
-  fallback('GET', `${REPO}/commits`, (r) => {
-    const repo = db.repo(r.params);
-    const include = r.query.include ?? repo.data.mainbranch?.name ?? 'main';
-    db.commitAt(repo, include);
-    return paginate(repo.git.log(include, r.query.exclude).map((c) => db.toCommit(repo, c)), r);
-  });
-  fallback('GET', `${REPO}/refs/branches`, (r) => {
-    const repo = db.repo(r.params);
-    return paginate([...repo.git.branches.keys()].map((name) => db.toBranch(repo, name)), r);
-  });
-  fallback('GET', `${REPO}/effective-default-reviewers`, (r) =>
-    paginate(
-      (state.defaultReviewers.get(db.repo(r.params).data.full_name) ?? []).map((u) => ({ type: 'default_reviewer_and_type', reviewer_type: 'repository', user: db.account(u) })),
-      r,
-    ),
-  );
-  fallback('GET', '/workspaces/{workspace}/members', (r) => {
-    const workspace = db.workspace(r.params.workspace);
-    const people = workspace.slug === 'northwind' ? [...db.accounts.values()].filter((a) => a.type === 'user') : [me()];
-    return paginate(people.map((user) => ({ type: 'workspace_membership', user, workspace })), r, { pagelen: 50 });
-  });
 
   // Merging
   function conflictsOf(pr: MockPullRequest): (FileConflict & { path: string })[] {
@@ -371,7 +335,7 @@ export function registerPullRequests(server: MockServer, db: MockDb) {
     const check = (failed: boolean, required = true) => ({ status: failed ? ('FAILED' as const) : ('PASSED' as const), required, blocking: failed && required });
     const shown = pr.draft && pr.state === 'OPEN' ? 'DRAFT' : pr.state;
     const checks: MergeCheck[] = [{ type: 'pullrequest_state_check', ...check(shown !== 'OPEN' || !!pr.queue), state: shown }];
-    const queue = state.queues.get(pr.repo.data.full_name);
+    const queue = state.queues.get(pr.repo);
     if (queue && (pr.queue || shown === 'OPEN')) {
       checks.push({ type: 'merge_queue_check', ...check(queue.state !== 'ACTIVE'), queued: !!pr.queue, merge_queue: queue });
     }
@@ -380,7 +344,7 @@ export function registerPullRequests(server: MockServer, db: MockDb) {
     const conflicted = conflictsOf(pr).length > 0;
     checks.push({ type: 'current_user_permission_check', ...check(false) }, { type: 'git_mergeability_check', ...check(conflicted), reason: conflicted ? 'conflicts' : 'clean' });
 
-    const rules = state.rules.get(pr.repo.data.full_name);
+    const rules = state.rules.get(pr.repo);
     if (!rules) return checks;
     const verdicts = [...pr.verdicts.values()].map((v) => v.state);
     const standard = (kind: string, failed: boolean, requirement: Record<string, unknown>, observed: Record<string, unknown>) =>
@@ -473,7 +437,7 @@ export function registerPullRequests(server: MockServer, db: MockDb) {
     const strategy = body.merge_strategy ?? 'merge_commit';
     if (!strategiesFor(pr).includes(strategy)) throw invalid('merge_strategy', `Select a valid choice. ${strategy} is not one of the available choices.`);
 
-    const queued = state.queues.get(pr.repo.data.full_name)?.state === 'ACTIVE';
+    const queued = state.queues.get(pr.repo)?.state === 'ACTIVE';
     if (queued || r.query.async === 'true') {
       const id = db.uuid().slice(1, -1);
       state.mergeTasks.set(id, { pr });
@@ -503,7 +467,7 @@ export function registerPullRequests(server: MockServer, db: MockDb) {
 
   // Merge queues
   const QUEUES = `${REPO}/merge-queues`;
-  const queueOf = (r: MockRequest) => state.queues.get(db.repo(r.params).data.full_name);
+  const queueOf = (r: MockRequest) => state.queues.get(db.repo(r.params));
   const inQueue = (repo: MockRepo) => state.in(repo).filter((p) => p.queue).sort((a, b) => a.queue!.since - b.queue!.since);
   const queueEntry = (pr: MockPullRequest) => {
     const rank = inQueue(pr.repo).indexOf(pr) + 1;

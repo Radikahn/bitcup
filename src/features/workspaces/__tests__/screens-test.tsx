@@ -18,6 +18,9 @@ test('home shows the workspace and its recently updated repositories', async () 
   await renderApp('/');
   expect(await screen.findByText('Northwind Goods')).toBeTruthy();
   expect((await screen.findAllByText('payments-api')).length).toBeGreaterThan(0);
+  // One waiting for this account's review, and one it opened.
+  expect((await screen.findAllByText('Apply discounts when totalling the cart')).length).toBeGreaterThan(0);
+  expect(await screen.findByText('Round half to even when converting currencies')).toBeTruthy();
 });
 
 test('the workspace overview links onwards and switches workspace', async () => {

@@ -8,9 +8,10 @@ import { repoCoords, type Repository } from '@/api/models';
 import { and, quote } from '@/api/query-string';
 import { timeAgo } from '@/lib/format';
 import { links } from '@/lib/links';
+import { useDebounced } from '@/lib/use-debounced';
 import { Button, EmptyState, ErrorState, Loading, PagedList, Pill, Row, Screen, space, Text } from '@/ui';
 import { useCurrentWorkspace, WorkspaceMenu } from '@/workspace/current-workspace';
-import { useDebounced, useProjects } from '../hooks';
+import { useProjects } from '../hooks';
 
 const SORTS = [
   { value: '-updated_on', label: 'Recently updated' },

@@ -144,9 +144,13 @@ describe('creating and editing', () => {
     const { client } = mockClient();
     const { id } = await byTitle(client, 'Round half');
     const pr = await client.get<PullRequest>(`${WEB}/pullrequests/${id}`);
-    const saved = await updatePullRequest(client, web, pr, { title: 'Banker’s rounding' });
+    const saved = await updatePullRequest(client, { ...web, id }, { title: 'Banker’s rounding' });
     expect(saved).toMatchObject({ title: 'Banker’s rounding', description: pr.description, close_source_branch: true });
     expect(saved.reviewers).toEqual(pr.reviewers);
+
+    // Someone else edits the description; the next save of another field must not undo that.
+    await client.put(`${WEB}/pullrequests/${id}`, { description: 'Explained better' });
+    expect(await updatePullRequest(client, { ...web, id }, { draft: true })).toMatchObject({ description: 'Explained better', title: 'Banker’s rounding', draft: true });
   });
 });
 

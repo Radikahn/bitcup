@@ -40,7 +40,7 @@ export function PullRequestRow({ pr, showRepo }: { pr: PullRequest; showRepo?: b
   // The destination always exists; only a fork, as the source, can have been deleted.
   const { workspace, repo } = repoCoords(pr.destination.repository!);
   const open = pr.state === 'OPEN';
-  const builds = useBuilds({ workspace, repo, id: pr.id }, open);
+  const builds = useBuilds({ workspace, repo, id: pr.id }, { enabled: open, live: false });
   const build = overallBuildState(builds.data ?? []);
   const { approvals, changesRequested } = countVerdicts(pr);
   const author = pr.author?.display_name ?? 'Former user';

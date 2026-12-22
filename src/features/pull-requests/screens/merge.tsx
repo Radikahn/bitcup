@@ -5,6 +5,7 @@ import { StyleSheet, View } from 'react-native';
 
 import type { MergeStrategy, PullRequest } from '@/api/models';
 import { useClient } from '@/auth/session-provider';
+import { repoKey } from '@/features/repositories/api';
 import { plural } from '@/lib/format';
 import { Button, confirm, ErrorState, hapticSuccess, Icon, InlineError, Loading, Row, Screen, Section, sfSymbol, showError, space, SwitchField, Text, TextField, type ColorToken, type IconName } from '@/ui';
 import { explainCheck, type ExplainedCheck } from '../checks';
@@ -79,6 +80,8 @@ function MergeForm({ pullRequest, pr }: { pullRequest: PullRequestRef; pr: PullR
         { signal: controller.signal, onWaiting: () => setProgress('waiting') },
       );
       await afterChange(queryClient, pullRequest, { stillWaiting: outcome.status === 'unfinished' });
+      // New commits on the destination, and maybe one branch fewer.
+      void queryClient.invalidateQueries({ queryKey: repoKey(pullRequest) });
       if (outcome.status === 'unfinished') {
         showError('Still merging', new Error('Bitbucket is taking longer than usual. It may still finish, so check again in a few minutes before retrying.'));
       } else {

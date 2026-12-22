@@ -1,5 +1,5 @@
 import { clientWith } from '@/test-utils';
-import { fetchRecentPipelines, fetchReviewRequests, REVIEW_REPOS } from '../home-data';
+import { fetchRecentPipelines } from '../home-data';
 import { suggestKey } from '../projects';
 import { buildFilters, NO_FILTERS } from '../search/code-search';
 import { chunkLines } from '../search/code-results';
@@ -12,22 +12,6 @@ const repos = Array.from({ length: 8 }, (_, i) => ({ full_name: `ws/r${i}`, name
 const respond = (status: number, body: unknown) => ({ status, headers: { get: () => null }, text: async () => JSON.stringify(body) });
 
 describe('home data', () => {
-  const pr = (id: number, extra = {}) => ({ id, updated_on: `2026-01-0${id}`, participants: [], ...extra });
-
-  test('asks only a few repositories, and keeps pull requests still waiting for a verdict', async () => {
-    const urls: string[] = [];
-    const client = clientWith(async (url) => {
-      urls.push(url);
-      if (!url.includes('/r0/')) return respond(200, { values: [] });
-      return respond(200, {
-        values: [pr(1), pr(2, { draft: true }), pr(3, { participants: [{ user: { uuid: 'me' }, state: 'approved' }] }), pr(4)],
-      });
-    });
-    const result = await fetchReviewRequests(client, repos, 'me');
-    expect(urls).toHaveLength(REVIEW_REPOS);
-    expect(result.items.map((p) => p.id)).toEqual([4, 1]);
-  });
-
   test('one broken repository does not hide the others, but all of them failing is an error', async () => {
     const some = clientWith(async (url) => (url.includes('/r1/') ? respond(403, {}) : respond(200, { values: [] })));
     await expect(fetchRecentPipelines(some, repos)).resolves.toEqual({ items: [], failed: 1 });

@@ -35,19 +35,21 @@ function EditForm({ pullRequest, pr }: { pullRequest: PullRequestRef; pr: PullRe
   const [closeSourceBranch, setCloseSourceBranch] = useState(pr.close_source_branch ?? false);
   const [saving, setSaving] = useState(false);
   const same = destination === pr.source.branch.name;
-  const original = pr.reviewers ?? [];
-  const edited =
-    title !== pr.title ||
-    description !== (pr.description ?? '') ||
-    destination !== pr.destination.branch.name ||
-    closeSourceBranch !== (pr.close_source_branch ?? false) ||
-    reviewers.length !== original.length ||
-    reviewers.some((r) => !original.some((o) => o.uuid === r.uuid));
-  const release = useUnsavedChanges(edited, 'Discard your changes?');
+  // Compared with what the form opened with: `pr` can refresh underneath it, and only real edits are sent.
+  const [original] = useState({ title, description, destination, reviewers, closeSourceBranch });
+  const sameReviewers = reviewers.length === original.reviewers.length && reviewers.every((r) => original.reviewers.some((o) => o.uuid === r.uuid));
+  const changes = {
+    ...(title !== original.title ? { title } : {}),
+    ...(description !== original.description ? { description } : {}),
+    ...(destination !== original.destination ? { destination } : {}),
+    ...(closeSourceBranch !== original.closeSourceBranch ? { closeSourceBranch } : {}),
+    ...(sameReviewers ? {} : { reviewers }),
+  };
+  const release = useUnsavedChanges(Object.keys(changes).length > 0, 'Discard your changes?');
   const submit = async () => {
     setSaving(true);
     try {
-      await save(pr, { title, description, destination, reviewers, closeSourceBranch });
+      await save(changes);
       hapticSuccess();
       release();
       router.back();

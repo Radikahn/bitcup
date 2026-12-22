@@ -1,9 +1,10 @@
 import { FlashList } from '@shopify/flash-list';
-import { useDeferredValue, useEffect, useState } from 'react';
+import { useDeferredValue, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import type { Account } from '@/api/models';
 import { timeAgo } from '@/lib/format';
+import { useDebounced } from '@/lib/use-debounced';
 import { Avatar, EmptyState, ErrorState, Icon, Loading, PagedList, Row, Separator, space, TextField } from '@/ui';
 import { useBranchSearch, useMembers, type RepoCoords } from '../queries';
 import { Sheet } from './sheet';
@@ -14,15 +15,6 @@ function SearchField({ label, value, onChange }: { label: string; value: string;
       <TextField label={label} value={value} onChangeText={onChange} autoCapitalize="none" autoCorrect={false} clearButtonMode="while-editing" returnKeyType="search" />
     </View>
   );
-}
-
-function useDebounced(value: string, ms = 300) {
-  const [settled, setSettled] = useState(value);
-  useEffect(() => {
-    const timer = setTimeout(() => setSettled(value), ms);
-    return () => clearTimeout(timer);
-  }, [value, ms]);
-  return settled;
 }
 
 const selectedMark = <Icon name="check" color="accent" size={18} />;

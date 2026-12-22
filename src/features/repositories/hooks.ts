@@ -54,15 +54,6 @@ export function useInvalidateRepository(r: RepoRef) {
     ]);
 }
 
-export function useDebounced<T>(value: T, ms = 300): T {
-  const [debounced, setDebounced] = useState(value);
-  useEffect(() => {
-    const timer = setTimeout(() => setDebounced(value), ms);
-    return () => clearTimeout(timer);
-  }, [value, ms]);
-  return debounced;
-}
-
 /** Copies text and remembers which button did it for long enough to say "Copied". */
 export function useCopy() {
   const [copied, setCopied] = useState<string | null>(null);

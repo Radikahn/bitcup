@@ -23,7 +23,6 @@ export function registerRepositories(server: MockServer, db: MockDb) {
   /** Keyed "workspace/repo:path". MockGit stores only contents, so file modes live here. */
   const attributes = new Map<string, string[]>();
   /** Everything below is keyed "workspace/repo@hash" or "workspace/repo". */
-  const statuses = new Map<string, CommitStatus[]>();
   const comments = new Map<string, Comment[]>();
   const approvals = new Map<string, Set<string>>();
   const downloads = new Map<string, MockDownload[]>();
@@ -92,7 +91,7 @@ export function registerRepositories(server: MockServer, db: MockDb) {
     repo.data.full_name = to;
     repo.data.slug = slug;
     repo.data.links = linksFor(to);
-    for (const map of [attributes, statuses, comments, approvals, downloads, watchers] as Map<string, unknown>[]) {
+    for (const map of [attributes, comments, approvals, downloads, watchers] as Map<string, unknown>[]) {
       for (const [key, value] of [...map]) {
         if (key !== from && !key.startsWith(`${from}:`) && !key.startsWith(`${from}@`)) continue;
         map.delete(key);
@@ -343,7 +342,7 @@ export function registerRepositories(server: MockServer, db: MockDb) {
     return noContent();
   });
   server.on('GET', '/repositories/{workspace}/{repo_slug}/commit/{commit}/statuses', (request) =>
-    paginate(statuses.get(commitFor(request.params).key) ?? [], request),
+    paginate(db.statuses.get(commitFor(request.params).commit.hash) ?? [], request),
   );
   // Pull request state belongs to another module, so ask its routes rather than sharing maps.
   server.on('GET', '/repositories/{workspace}/{repo_slug}/commit/{commit}/pullrequests', (request) => {
@@ -586,15 +585,13 @@ export function registerRepositories(server: MockServer, db: MockDb) {
   const status = (branch: string, state: CommitStatus['state'], key: string, name: string) => {
     const hash = web.git.branches.get(branch)!;
     const date = hoursAgo(3);
-    statuses.set(`${webName}@${hash}`, [
-      ...(statuses.get(`${webName}@${hash}`) ?? []),
+    db.statuses.set(hash, [
+      ...(db.statuses.get(hash) ?? []),
       { type: 'build', key, name, state, url: 'https://bitbucket.org', refname: branch, created_on: date, updated_on: date },
     ]);
   };
   status('main', 'SUCCESSFUL', 'test', 'Test');
   status('main', 'SUCCESSFUL', 'build', 'Build');
-  status('feature/cart-discounts', 'INPROGRESS', 'test', 'Test');
-  status('fix/currency-rounding', 'FAILED', 'test', 'Test');
 
   const discounts = `${webName}@${web.git.branches.get('feature/cart-discounts')!}`;
   const question = addComment(discounts, 'jonas', 'Nice. Do discounts apply before or after tax?', {}, hoursAgo(4));

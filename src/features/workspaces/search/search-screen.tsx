@@ -9,6 +9,7 @@ import { repoCoords, type Project, type Repository } from '@/api/models';
 import { quote } from '@/api/query-string';
 import { plural } from '@/lib/format';
 import { links } from '@/lib/links';
+import { useDebounced } from '@/lib/use-debounced';
 import { Avatar, Button, ChipPicker, confirm, EmptyState, ErrorState, Loading, PagedList, Row, Screen, Section, space, Text, TextField, useColors } from '@/ui';
 import { useCurrentWorkspace, WorkspaceMenu } from '@/workspace/current-workspace';
 import { useMembers } from '../api';
@@ -25,15 +26,6 @@ const SCOPES: { value: Scope; label: string }[] = [
   { value: 'members', label: 'Members' },
 ];
 
-function useDebounced<T>(value: T, delay = 400): T {
-  const [debounced, setDebounced] = useState(value);
-  useEffect(() => {
-    const timer = setTimeout(() => setDebounced(value), delay);
-    return () => clearTimeout(timer);
-  }, [value, delay]);
-  return debounced;
-}
-
 export function SearchScreen() {
   const { workspace, query } = useCurrentWorkspace();
   const [text, setText] = useState('');
@@ -42,8 +34,8 @@ export function SearchScreen() {
   // Held here because the header moves between the empty screen and the results list.
   const [filtersOpen, setFiltersOpen] = useState(false);
   const bar = useRef<SearchBarCommands>(null);
-  const term = useDebounced(text.trim());
-  const applied = useDebounced(filters);
+  const term = useDebounced(text.trim(), 400);
+  const applied = useDebounced(filters, 400);
   const { recent, remember, clear } = useRecentSearches();
 
   const header = (

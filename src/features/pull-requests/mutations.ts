@@ -151,8 +151,8 @@ export function usePullRequestActions(ref: PullRequestRef) {
   const client = useClient();
   const queryClient = useQueryClient();
   return {
-    save: async (pr: PullRequest, changes: Partial<Omit<PullRequestDraft, 'source'>>) => {
-      const saved = await updatePullRequest(client, ref, pr, changes);
+    save: async (changes: Partial<Omit<PullRequestDraft, 'source'>>) => {
+      const saved = await updatePullRequest(client, ref, changes);
       await afterChange(queryClient, ref, { stillWaiting: true });
       return saved;
     },

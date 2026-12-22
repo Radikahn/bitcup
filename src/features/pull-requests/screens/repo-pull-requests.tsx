@@ -1,9 +1,10 @@
 import { Stack, useRouter } from 'expo-router';
-import { useDeferredValue, useEffect, useState } from 'react';
+import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { useSession } from '@/auth/session-provider';
 import { links } from '@/lib/links';
+import { useDebounced } from '@/lib/use-debounced';
 import { Button, ChipPicker, PagedList, sfSymbol, space } from '@/ui';
 import { BranchPicker, PeoplePicker } from '../components/pickers';
 import { PullRequestRow } from '../components/pull-request-row';
@@ -23,17 +24,13 @@ export function RepoPullRequests() {
   const router = useRouter();
   const { user } = useSession();
   const [text, setText] = useState('');
-  const [search, setSearch] = useState('');
   const [filters, setFilters] = useState<Omit<RepoFilters, 'text'>>({ state: 'OPEN', sort: '-updated_on', author: null, destination: null });
   const [picking, setPicking] = useState<'author' | 'destination' | null>(null);
   const change = (next: Partial<RepoFilters>) => setFilters((f) => ({ ...f, ...next }));
 
-  useEffect(() => {
-    const timer = setTimeout(() => setSearch(text), 300);
-    return () => clearTimeout(timer);
-  }, [text]);
+  const search = useDebounced(text);
   const { author, destination } = filters;
-  const result = useRepoPullRequests(repo, { ...filters, text: useDeferredValue(search) });
+  const result = useRepoPullRequests(repo, { ...filters, text: search });
   const filtered = !!(search || author || destination);
   const mine = author?.uuid === user.uuid;
 

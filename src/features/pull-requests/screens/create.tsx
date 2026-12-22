@@ -4,8 +4,9 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { useApiQuery } from '@/api/hooks';
-import type { Account, Repository } from '@/api/models';
+import type { Account } from '@/api/models';
 import { useClient, useSession } from '@/auth/session-provider';
+import { useRepository } from '@/features/repositories/hooks';
 import { plural } from '@/lib/format';
 import { links } from '@/lib/links';
 import { Button, ErrorState, hapticSuccess, InlineError, Loading, Row, Screen, Section, sfSymbol, showError, space, SwitchField, Text, TextField } from '@/ui';
@@ -13,7 +14,7 @@ import { DiffView } from '@/ui/rich';
 import { BranchField, ReviewersField } from '../components/editor-fields';
 import { Sheet } from '../components/sheet';
 import { createPullRequest, defaultsFrom, DuplicatePullRequest, findOpenPullRequest } from '../draft';
-import { refreshLists, repoPath, useBranchCommits, useBranchDiff, useBranchDiffStat, useDefaultReviewers, type RepoCoords } from '../queries';
+import { refreshLists, useBranchCommits, useBranchDiff, useBranchDiffStat, useDefaultReviewers, type RepoCoords } from '../queries';
 import { useRepoRoute } from '../route';
 import { useUnsavedChanges } from '../unsaved';
 
@@ -21,7 +22,7 @@ export function CreatePullRequest() {
   const repo = useRepoRoute();
   const router = useRouter();
   const { source } = useLocalSearchParams<{ source?: string }>();
-  const repository = useApiQuery(['repository', repo.workspace, repo.repo], (client, signal) => client.get<Repository>(repoPath(repo), { signal }));
+  const repository = useRepository(repo);
   return (
     <>
       <Stack.Screen options={{ title: 'New pull request' }} />

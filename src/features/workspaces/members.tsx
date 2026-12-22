@@ -4,10 +4,10 @@ import { StyleSheet, View } from 'react-native';
 import { path } from '@/api/client';
 import { useApiQuery, usePagedQuery } from '@/api/hooks';
 import type { Account, PullRequest } from '@/api/models';
+import { PullRequestRow } from '@/features/pull-requests';
 import { links } from '@/lib/links';
 import { Avatar, PagedList, Row, space, Text } from '@/ui';
 import { useMembers } from './api';
-import { PullRequestRow } from './rows';
 
 export function MemberList() {
   const { workspace } = useLocalSearchParams<{ workspace: string }>();
@@ -47,7 +47,7 @@ export function MemberProfile() {
       <PagedList
         result={pulls}
         keyExtractor={(pr) => `${pr.destination.repository?.full_name}#${pr.id}`}
-        renderItem={(pr) => <PullRequestRow pr={pr} />}
+        renderItem={(pr) => <PullRequestRow pr={pr} showRepo />}
         ListHeaderComponent={
           <View style={styles.header}>
             {account ? (

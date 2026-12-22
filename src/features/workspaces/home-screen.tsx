@@ -2,20 +2,18 @@ import type { UseQueryResult } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 
 import type { ApiError } from '@/api/errors';
-import { repoCoords } from '@/api/models';
+import { repoCoords, type PullRequest } from '@/api/models';
+import { coverage, PullRequestRow, useMyPullRequests, usePullRequestsToReview } from '@/features/pull-requests';
 import { plural, timeAgo } from '@/lib/format';
 import { links } from '@/lib/links';
 import { BuildStatusPill, EmptyState, ErrorState, InlineError, Loading, Row, Screen, Section, Text, type IconName } from '@/ui';
 import { useCurrentWorkspace, WorkspaceMenu } from '@/workspace/current-workspace';
 import { useWorkspaceDetails } from './api';
-import {
-  useMyPullRequests,
-  useRecentPipelines,
-  useRecentRepositories,
-  useReviewRequests,
-  type HomePipeline,
-} from './home-data';
-import { PullRequestRow, RepositoryRow } from './rows';
+import { useRecentPipelines, useRecentRepositories, type HomePipeline } from './home-data';
+import { RepositoryRow } from './rows';
+
+/** Rows per section. The Pull requests tab has the rest. */
+const SHOWN = 5;
 
 export function HomeScreen() {
   const { workspace, query } = useCurrentWorkspace();
@@ -42,7 +40,7 @@ export function HomeScreen() {
 function Dashboard({ workspace }: { workspace: string }) {
   const details = useWorkspaceDetails(workspace);
   const repos = useRecentRepositories(workspace);
-  const reviews = useReviewRequests(workspace, repos.data);
+  const reviews = usePullRequestsToReview(workspace);
   const mine = useMyPullRequests(workspace);
   const pipelines = useRecentPipelines(workspace, repos.data);
 
@@ -65,20 +63,19 @@ function Dashboard({ workspace }: { workspace: string }) {
 
       <HomeSection
         title="Waiting for your review"
-        query={needsRepos(reviews)}
-        count={reviews.data?.items.length}
-        failed={reviews.data?.failed}
+        query={reviews}
+        count={reviews.data?.pullRequests.length}
         empty={{ icon: 'approved', title: 'All clear', message: 'Nothing is waiting for your review.' }}
-        footer={reviews.data ? 'Checks your most recently updated repositories.' : undefined}>
-        {reviews.data?.items.map((pr) => <PullRequestRow key={`${pr.destination.repository?.full_name}#${pr.id}`} pr={pr} showAuthor />)}
+        footer={reviews.data && coverage(reviews.data)}>
+        {pullRequestRows(reviews.data?.pullRequests)}
       </HomeSection>
 
       <HomeSection
         title="Your pull requests"
         query={mine}
-        count={mine.data?.length}
+        count={mine.data && mine.items.length}
         empty={{ icon: 'pullRequest', title: 'No open pull requests' }}>
-        {mine.data?.map((pr) => <PullRequestRow key={`${pr.destination.repository?.full_name}#${pr.id}`} pr={pr} />)}
+        {pullRequestRows(mine.items)}
       </HomeSection>
 
       <HomeSection
@@ -99,6 +96,12 @@ function Dashboard({ workspace }: { workspace: string }) {
       </HomeSection>
     </Screen>
   );
+}
+
+/** A list, not a component, because Section draws a separator per child. */
+function pullRequestRows(pullRequests: PullRequest[] = []) {
+  const rows = pullRequests.slice(0, SHOWN).map((pr) => <PullRequestRow key={`${pr.destination.repository?.full_name}#${pr.id}`} pr={pr} showRepo />);
+  return pullRequests.length > SHOWN ? [...rows, <Row key="all" title="See all" leading="pullRequest" href="/pull-requests" />] : rows;
 }
 
 function HomeSection({
