@@ -14,6 +14,7 @@ import {
   ChipPicker,
   confirm,
   EmptyState,
+  Icon,
   InlineError,
   Loading,
   PagedList,
@@ -241,7 +242,7 @@ function NewSchedule({ repo }: { repo: RepoRef }) {
     <Screen>
       <Stack.Screen options={{ title: 'New schedule' }} />
       <Section title="Branch">
-        <Row leading="branch" title={branch} onPress={() => setPicking(true)} accessibilityLabel={`Branch ${branch}. Change`} />
+        <Row leading="branch" title={branch} trailing={<Icon name="chevron" size={13} />} onPress={() => setPicking(true)} accessibilityLabel={`Branch ${branch}. Change`} />
       </Section>
       <View style={styles.group}>
         <Text variant="heading" accessibilityRole="header">
