@@ -41,10 +41,10 @@ const extraInks = { light: { 5: '#8E2D8C', 6: '#0B6B78' }, dark: { 5: '#E79AE5',
 function spanStyle({ fg, bg, bold, dim, underline }: AnsiStyle, colors: ThemeColors, dark: boolean) {
   const extra = fg === 5 || fg === 6 ? extraInks[dark ? 'dark' : 'light'][fg] : undefined;
   return {
-    color: extra ?? (fg === undefined ? undefined : colors[inks[fg]]),
+    // Dim text takes the muted ink: fading a colour would drop it below the contrast minimum.
+    color: extra ?? (fg !== undefined ? colors[inks[fg]] : dim ? colors.textMuted : undefined),
     backgroundColor: bg === undefined ? undefined : colors[fills[bg]],
     fontWeight: bold ? ('700' as const) : undefined,
-    opacity: dim ? 0.65 : undefined,
     textDecorationLine: underline ? ('underline' as const) : undefined,
   };
 }
@@ -178,7 +178,7 @@ export function LogView({ lines, running, name, header }: { lines: LogLine[]; ru
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={follow ? 'Stop following' : 'Follow new output'}
-              hitSlop={12}
+              hitSlop={13}
               onPress={() => (follow ? setFollow(false) : toEnd())}>
               <Text variant="caption" color="accent" style={styles.bold}>
                 {follow ? 'Pause' : 'Follow'}
