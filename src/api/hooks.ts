@@ -4,6 +4,7 @@ import {
   type QueryKey,
   type UseQueryOptions,
 } from '@tanstack/react-query';
+import { useState } from 'react';
 
 import { useClient } from '@/auth/session-provider';
 import type { ApiError } from './errors';
@@ -28,8 +29,10 @@ export function useApiQuery<T>(
  */
 export function useFreshQuery<T>(...args: Parameters<typeof useApiQuery<T>>) {
   const [key, fetcher, options] = args;
+  const [openedAt] = useState(Date.now);
   const query = useApiQuery<T>(key, fetcher, { ...options, refetchOnMount: 'always' });
-  return { data: query.isFetchedAfterMount ? query.data : undefined, error: query.error, isPending: query.isPending, refetch: query.refetch };
+  // Not `isFetchedAfterMount`: that is also true once loading has failed, with the old copy still there.
+  return { data: query.dataUpdatedAt >= openedAt ? query.data : undefined, error: query.error, isPending: query.isPending, refetch: query.refetch };
 }
 
 /** Infinite list over any paginated endpoint. Pass the result straight to <PagedList>. */

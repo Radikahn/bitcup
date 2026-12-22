@@ -57,3 +57,24 @@ test('a project renamed elsewhere keeps its new name when its description is edi
   await waitFor(() => expect(screen).toHavePathname('/workspace/northwind/projects/STORE'));
   expect(await elsewhere('GET', '/workspaces/northwind/projects/STORE')).toMatchObject({ name: 'Shop', description: 'All of it' });
 });
+
+test('a webhook that cannot be loaded again is not edited from the copy seen earlier', async () => {
+  const real = demo.demoTransport;
+  const refusal = { status: 403, headers: { get: () => null }, text: async () => '{"type":"error","error":{"message":"No"}}' };
+  let refuse = false;
+  const transport = jest.spyOn(demo, 'demoTransport').mockImplementation(async (url, init) => (refuse && /hooks\/[^/]+$/.test(url) ? refusal : real(url, init)));
+  await renderApp('/repo/northwind/storefront-web/settings/webhooks');
+  await fireEvent.press(await screen.findByText('Chat notifications'));
+  await screen.findByLabelText('URL');
+  await act(() => router.back());
+
+  refuse = true;
+  await fireEvent.press(await screen.findByText('Chat notifications'));
+  const retry = await screen.findByRole('button', { name: 'Try again' });
+  expect(screen.queryByLabelText('URL')).toBeNull();
+
+  refuse = false;
+  await fireEvent.press(retry);
+  expect(await screen.findByLabelText('URL')).toBeTruthy();
+  transport.mockRestore();
+});
