@@ -132,7 +132,7 @@ export function RunPipelineScreen() {
           Run on
         </Text>
         <ChipPicker
-          label="Kind of ref"
+          label="Run on"
           value={kind}
           onChange={(next) => {
             if (next === 'commit') choose({ kind: next, name: typed.trim() });
@@ -163,7 +163,7 @@ export function RunPipelineScreen() {
           <Section>
             <Row
               leading={kind}
-              title={ref?.name ?? 'Choose a ref'}
+              title={ref?.name ?? 'Choose a branch or tag'}
               subtitle={found.data ? `At ${shortHash(found.data.hash)}` : undefined}
               trailing={<Icon name="chevron" size={13} />}
               onPress={() => setPicking(true)}
@@ -180,7 +180,7 @@ export function RunPipelineScreen() {
       ) : !found.data ? (
         <Loading />
       ) : found.data.definitions === null ? (
-        <Notice title="Nothing to run here" message={`There is no ${FILE} at this ref. Add one to the root of the repository.`} />
+        <Notice title="Nothing to run here" message={`There is no ${FILE} here. Add one to the root of the repository.`} />
       ) : found.data.invalid ? (
         <Notice title={`${FILE} has a mistake`} message={found.data.invalid} />
       ) : (
@@ -253,7 +253,7 @@ function PipelineForm({
   );
 
   if (!choice) {
-    return <Notice title="Nothing to run here" message="The pipelines file defines nothing that can be started on this ref." />;
+    return <Notice title="Nothing to run here" message="The pipelines file defines nothing that can be started here." />;
   }
 
   const variables = choice.definition?.variables ?? [];
