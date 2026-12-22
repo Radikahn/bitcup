@@ -59,6 +59,13 @@
     "check": "bun run typecheck && bun run lint && bun run test"
   },
   "private": true,
+  "expo": {
+    "autolinking": {
+      "ios": {
+        "buildFromSource": ["ExpoImage"]
+      }
+    }
+  },
   "packageManager": "bun@1.4.5",
   "jest": {
     "preset": "jest-expo",
