@@ -4,7 +4,7 @@ import { Alert } from 'react-native';
 
 import { BitbucketClient } from '@/api/client';
 import { ApiError } from '@/api/errors';
-import type { PullRequest } from '@/api/models';
+import type { Comment, PullRequest } from '@/api/models';
 import { commitChange } from '@/features/repositories/commit-changes';
 import { demoTransport } from '@/mocks/demo';
 import { renderApp } from '@/test-utils';
@@ -172,4 +172,17 @@ test('a version nobody has read is not merged', async () => {
   await answer(alert, 'Merge');
   await waitFor(() => expect(alert).toHaveBeenLastCalledWith("Couldn't merge", expect.stringContaining('has new commits')), slow);
   expect((await fetchIt(6)).state).toBe('OPEN');
+});
+
+test('a comment is not put on a line that may have moved', async () => {
+  await renderApp(`${web}/5/files`);
+  const line = /^Added 4: /;
+  await fireEvent.press((await screen.findAllByRole('button', { name: line }, slow))[0]);
+  await fireEvent.changeText(await screen.findByLabelText('Write a comment'), 'Off by one?');
+  await pushTo('feature/cart-discounts', { 'src/cart/discounts.ts': '// New first line\n' });
+  await fireEvent.press(screen.getByRole('button', { name: 'Comment' }));
+  await waitFor(() => expect(alert).toHaveBeenLastCalledWith("Couldn't send", expect.stringContaining('has new commits')), slow);
+  expect(screen.getByLabelText('Write a comment')).toHaveProp('value', 'Off by one?');
+  const comments = await served(teammate.getAll<Comment>('/repositories/northwind/storefront-web/pullrequests/5/comments'));
+  expect(comments.map((c) => c.content.raw)).not.toContain('Off by one?');
 });

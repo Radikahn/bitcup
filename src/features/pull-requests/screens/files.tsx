@@ -1,17 +1,19 @@
 import { FlashList } from '@shopify/flash-list';
+import { useQueryClient } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { ApiError } from '@/api/errors';
-import type { Comment, DiffStat } from '@/api/models';
+import type { Comment, DiffStat, PullRequest } from '@/api/models';
+import { useClient } from '@/auth/session-provider';
 import { plural } from '@/lib/format';
 import { Button, EmptyState, ErrorState, InlineError, Loading, Row, Separator, sfSymbol, space, Text, TextField, useColors, type IconName } from '@/ui';
 import { DiffView, type DiffAnchor } from '@/ui/rich';
 import { ComposerSheet } from '../components/sheet';
 import { PullRequestThread } from '../components/threads';
-import { useCommentActions } from '../mutations';
-import { useComments, useDiff, useDiffStat, usePullRequest } from '../queries';
+import { refuseIfMoved, useCommentActions } from '../mutations';
+import { keys, useComments, useDiff, useDiffStat, usePullRequest } from '../queries';
 import { draftKeyFor, usePullRequestRoute } from '../route';
 
 /** Past this, the whole diff is slow to fetch and draw, so files open one at a time. */
@@ -27,6 +29,8 @@ export function PullRequestFiles() {
   const [listing, setListing] = useState(false);
   const [writing, setWriting] = useState<DiffAnchor | null>(null);
 
+  const line = writing?.to ?? writing?.from;
+
   const pullRequest = usePullRequest(ref);
   const pr = pullRequest.data;
   const stat = useDiffStat(ref, pr);
@@ -41,6 +45,26 @@ export function PullRequestFiles() {
   const diff = oneAtATime ? single : whole;
   const comments = useComments(ref);
   const { add } = useCommentActions(ref);
+  const client = useClient();
+  const queryClient = useQueryClient();
+
+  /** The line number belongs to the version that was tapped, and the diff can change under the sheet. */
+  const [seen, setSeen] = useState(pr);
+  const write = (anchor: DiffAnchor) => {
+    setSeen(pr);
+    setWriting(anchor);
+  };
+  const send = async (markdown: string) => {
+    if (line) {
+      try {
+        await refuseIfMoved(client, queryClient, ref, seen);
+      } catch (moved) {
+        setSeen(queryClient.getQueryData<PullRequest>(keys.detail(ref)));
+        throw moved;
+      }
+    }
+    return add(markdown, { inline: writing! });
+  };
 
   const open = (path: string) => {
     setTarget(({ visit }) => ({ path, visit: visit + 1 }));
@@ -62,7 +86,7 @@ export function PullRequestFiles() {
         initialPath={target.path}
         comments={oneAtATime ? comments.data?.filter((c) => c.inline?.path === target.path) : comments.data?.filter((c) => c.inline)}
         renderThread={(thread) => <PullRequestThread pullRequest={ref} thread={thread} revision={pr?.source.commit?.hash} />}
-        onPressLine={setWriting}
+        onPressLine={write}
         onRefresh={() => Promise.all([pullRequest.refetch(), stat.refetch(), comments.refetch()])}
         header={
           <View style={styles.header}>
@@ -72,13 +96,12 @@ export function PullRequestFiles() {
               </Text>
             ) : null}
             {comments.isError ? <InlineError error={comments.error} onRetry={() => void comments.refetch()} /> : null}
-            {target.path ? <Button kind="plain" icon="comment" title="Comment on this file" onPress={() => setWriting({ path: target.path! })} /> : null}
+            {target.path ? <Button kind="plain" icon="comment" title="Comment on this file" onPress={() => write({ path: target.path! })} /> : null}
           </View>
         }
       />
     );
   }
-  const line = writing?.to ?? writing?.from;
   return (
     <>
       <Stack.Screen options={{ title: 'Files' }} />
@@ -99,7 +122,7 @@ export function PullRequestFiles() {
         context={writing?.path}
         draftKey={writing ? `${draftKeyFor(ref)}-${writing.path}:${writing.from ?? ''}:${writing.to ?? ''}` : undefined}
         repo={{ ...ref, ref: pr?.source.commit?.hash }}
-        onSubmit={(markdown) => add(markdown, { inline: writing! })}
+        onSubmit={send}
         onClose={() => setWriting(null)}
       />
     </>
