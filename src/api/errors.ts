@@ -19,6 +19,10 @@ export class ApiError extends Error {
     /** Scopes Bitbucket said were needed, when a 403 is caused by the token itself. */
     readonly requiredScopes: string[] = [],
     readonly retryAfterSeconds?: number,
+    /** Machine-readable reason some services send, such as "account-service.user.2fa-required". */
+    readonly code?: string,
+    /** The longer explanation that comes with a bare "Forbidden" or "Conflict". */
+    readonly detail?: string,
   ) {
     super(message);
   }
@@ -51,8 +55,15 @@ export function errorFromResponse(status: number, body: string, retryAfter?: str
   let message = FALLBACK[kind];
   let fields: Record<string, string[]> = {};
   let requiredScopes: string[] = [];
+  let code: string | undefined;
+  let detail: string | undefined;
   try {
-    const error = JSON.parse(body)?.error;
+    const parsed = JSON.parse(body);
+    // The deployments service sends `{key, message, arguments}` with no `error` wrapper.
+    const error = parsed?.error ?? parsed;
+    const key = error?.data?.key ?? error?.key;
+    if (typeof key === 'string') code = key;
+    if (typeof error?.detail === 'string') detail = error.detail;
     if (typeof error?.message === 'string' && error.message && kind !== 'unauthorized') message = error.message;
     if (error?.fields && typeof error.fields === 'object') {
       fields = Object.fromEntries(
@@ -61,12 +72,15 @@ export function errorFromResponse(status: number, body: string, retryAfter?: str
       const first = Object.values(fields)[0]?.[0];
       if (first) message = first;
     }
+    // Pipelines and deployments put validation reasons here, under a generic message.
+    const reasons = error?.data?.arguments ?? error?.arguments;
+    if (code?.endsWith('validation-error') && reasons) message = Object.values(reasons).join(' ');
     if (Array.isArray(error?.detail?.required)) requiredScopes = error.detail.required.map(String);
   } catch {
     // Not JSON: keep the fallback message.
   }
   const seconds = Number(retryAfter);
-  return new ApiError(kind, message, status, fields, requiredScopes, retryAfter && Number.isFinite(seconds) ? seconds : undefined);
+  return new ApiError(kind, message, status, fields, requiredScopes, retryAfter && Number.isFinite(seconds) ? seconds : undefined, code, detail);
 }
 
 export function networkError(): ApiError {
