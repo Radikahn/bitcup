@@ -1,12 +1,11 @@
 import { FlashList, type FlashListRef } from '@shopify/flash-list';
 import * as Clipboard from 'expo-clipboard';
-import { File, Paths } from 'expo-file-system';
 import { useHeaderHeight } from 'expo-router/react-navigation';
-import * as Sharing from 'expo-sharing';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Pressable, StyleSheet, TextInput, useColorScheme, View } from 'react-native';
 
 import { plural } from '@/lib/format';
+import { shareFile } from '@/lib/share-file';
 import { hapticSuccess, Icon, IconButton, radius, showError, space, Text, useColors, type ColorToken, type ThemeColors } from '@/ui';
 import type { AnsiColor, AnsiStyle, Span } from './ansi';
 import { logText, type LogLine, type SectionName } from './log-buffer';
@@ -125,15 +124,10 @@ export function LogView({ lines, running, name, header }: { lines: LogLine[]; ru
     }
   };
   const share = async () => {
-    const file = new File(Paths.cache, `${name.replace(/[^\w.-]+/g, '-')}.log`);
     try {
-      file.create({ overwrite: true });
-      await file.write(logText(lines));
-      await Sharing.shareAsync(file.uri, { mimeType: 'text/plain', UTI: 'public.plain-text' });
+      await shareFile(`${name.replace(/[^\w.-]+/g, '-')}.log`, (file) => file.write(logText(lines)), { mimeType: 'text/plain', UTI: 'public.plain-text' });
     } catch (error) {
       showError("Couldn't share the log", error);
-    } finally {
-      if (file.exists) file.delete();
     }
   };
 
