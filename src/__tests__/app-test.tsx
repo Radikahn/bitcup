@@ -14,5 +14,6 @@ test('signing in to the demo opens the app, and signing out leaves it', async ()
 
 test('the demo account can browse repositories', async () => {
   await renderApp('/repositories');
-  expect(await screen.findByText('storefront-web')).toBeTruthy();
+  // Home, in the tab behind, lists it too.
+  expect((await screen.findAllByText('storefront-web')).length).toBeGreaterThan(0);
 });

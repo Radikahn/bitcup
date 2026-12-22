@@ -1,0 +1,95 @@
+import { fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { Storage } from 'expo-sqlite/kv-store';
+import { Alert } from 'react-native';
+
+import { renderApp } from '@/test-utils';
+
+/** Presses the named button of the next alert. */
+function answerAlerts(action: string) {
+  const titles: string[] = [];
+  const spy = jest.spyOn(Alert, 'alert').mockImplementation((title, _message, buttons) => {
+    titles.push(title ?? '');
+    buttons?.find((b) => b.text === action)?.onPress?.();
+  });
+  return { titles, restore: () => spy.mockRestore() };
+}
+
+test('home shows the workspace and its recently updated repositories', async () => {
+  await renderApp('/');
+  expect(await screen.findByText('Northwind Goods')).toBeTruthy();
+  expect((await screen.findAllByText('payments-api')).length).toBeGreaterThan(0);
+});
+
+test('the workspace overview links onwards and switches workspace', async () => {
+  await renderApp('/workspace/northwind');
+  expect(await screen.findByText('Workspace settings')).toBeTruthy();
+  await fireEvent.press(await screen.findByLabelText('Switch to Sam Rivera'));
+  await waitFor(() => expect(screen).toHavePathname('/workspace/sam-rivera'));
+  await fireEvent.press(await screen.findByLabelText('Switch to Northwind Goods'));
+  await waitFor(() => expect(screen).toHavePathname('/workspace/northwind'));
+});
+
+test('a project with repositories cannot be deleted', async () => {
+  await renderApp('/workspace/northwind/projects/STORE');
+  expect(await screen.findByText('storefront-web')).toBeTruthy();
+  expect(screen.getByText(/Only empty projects can be deleted/)).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Delete' })).toBeDisabled();
+});
+
+test('creating a project suggests a key and opens it', async () => {
+  await renderApp('/workspace/northwind/projects/new');
+  await fireEvent.changeText(await screen.findByLabelText('Name'), 'Data tools');
+  await fireEvent.press(screen.getByRole('button', { name: 'Create project' }));
+  await waitFor(() => expect(screen).toHavePathname('/workspace/northwind/projects/DT'));
+  expect(await screen.findByText('No repositories in this project')).toBeTruthy();
+});
+
+test('members lead to a profile', async () => {
+  await renderApp('/workspace/northwind/members');
+  await fireEvent.press(await screen.findByText('Priya Natarajan'));
+  expect(await screen.findByText('Open pull requests')).toBeTruthy();
+});
+
+test('snippets are split into mine and shared, with visibility shown', async () => {
+  await renderApp('/workspace/northwind/snippets');
+  expect(await screen.findByText('Retry with backoff')).toBeTruthy();
+  expect(screen.queryByText('Release checklist')).toBeNull();
+  await fireEvent.press(screen.getByRole('radio', { name: 'Shared with me' }));
+  expect(await screen.findByText('Release checklist')).toBeTruthy();
+  expect(screen.getAllByText('Private').length).toBeGreaterThan(0);
+});
+
+test('publishing a public snippet asks first, and cancelling creates nothing', async () => {
+  await renderApp('/workspace/northwind/snippets/new');
+  await fireEvent.press(await screen.findByRole('radio', { name: 'Public' }));
+  await fireEvent.changeText(screen.getByLabelText('File 1 name'), 'a.txt');
+  await fireEvent.changeText(screen.getByLabelText('File 1 contents'), 'hello');
+
+  const cancel = answerAlerts('Cancel');
+  await fireEvent.press(screen.getByRole('button', { name: 'Create public snippet' }));
+  expect(cancel.titles).toEqual(['Publish a public snippet?']);
+  expect(screen).toHavePathname('/workspace/northwind/snippets/new');
+  cancel.restore();
+
+  const publish = answerAlerts('Publish publicly');
+  await fireEvent.press(screen.getByRole('button', { name: 'Create public snippet' }));
+  expect(await screen.findByText('This snippet is public: anyone with the link can see it.')).toBeTruthy();
+  publish.restore();
+});
+
+test('a snippet shows its files and comments, and opens a file', async () => {
+  await renderApp('/workspace/northwind/snippets/Kp7xQd');
+  expect(await screen.findByText(/add jitter/)).toBeTruthy();
+  await fireEvent.press(screen.getByText('retry.ts'));
+  expect(await screen.findByText(/export async function retry/)).toBeTruthy();
+});
+
+test('a recent search runs again, finds code and lists members', async () => {
+  Storage.setItemSync('search.recent.demo', JSON.stringify(['cartReducer']));
+  await renderApp('/search');
+  await fireEvent.press(await screen.findByLabelText('Search for cartReducer'));
+  expect(await screen.findByText('src/cart/cart.ts')).toBeTruthy();
+
+  await fireEvent.press(screen.getByRole('radio', { name: 'Members' }));
+  expect(await screen.findByText('No matching members')).toBeTruthy();
+});

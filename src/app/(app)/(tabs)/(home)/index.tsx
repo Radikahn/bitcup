@@ -1,9 +1,3 @@
-import { EmptyState, Screen } from '@/ui';
+import { HomeScreen } from '@/features/workspaces/home-screen';
 
-export default function Placeholder() {
-  return (
-    <Screen>
-      <EmptyState title="Home" message="Under construction." />
-    </Screen>
-  );
-}
+export default HomeScreen;

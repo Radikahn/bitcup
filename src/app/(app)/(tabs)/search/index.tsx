@@ -1,9 +1,3 @@
-import { EmptyState, Screen } from '@/ui';
+import { SearchScreen } from '@/features/workspaces/search/search-screen';
 
-export default function Placeholder() {
-  return (
-    <Screen>
-      <EmptyState title="Search" message="Under construction." />
-    </Screen>
-  );
-}
+export default SearchScreen;
