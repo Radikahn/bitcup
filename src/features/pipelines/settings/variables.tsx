@@ -9,7 +9,7 @@ import { useClient } from '@/auth/session-provider';
 import type { RepoRef } from '@/lib/links';
 import { Button, confirm, hapticSuccess, PagedList, Row, showError, space, SwitchField, Text, TextField } from '@/ui';
 import { repoKey, repoPath, usePatchList } from '../api';
-import { explain, explainEnvironmentChange } from '../errors';
+import { explain, explainEnvironmentChange, explainList } from '../errors';
 import type { Variable } from '../types';
 import { FormSheet } from './form-sheet';
 
@@ -19,6 +19,7 @@ export interface VariableScope {
   url: string;
   /** Turns a failed write into something a person can act on. */
   explain: (error: unknown) => unknown;
+  place: 'repository' | 'workspace';
   note: string;
 }
 
@@ -26,6 +27,7 @@ export const repositoryVariables = (repo: RepoRef): VariableScope => ({
   key: repoKey('variables', repo),
   url: `${repoPath(repo)}/pipelines_config/variables`,
   explain,
+  place: 'repository',
   note: 'Every pipeline in this repository can read these.',
 });
 
@@ -33,6 +35,7 @@ export const workspaceVariables = (workspace: string): VariableScope => ({
   key: ['workspace-variables', workspace],
   url: path`/workspaces/${workspace}/pipelines-config/variables`,
   explain,
+  place: 'workspace',
   note: 'Every repository in this workspace can read these. A repository variable with the same name wins.',
 });
 
@@ -40,6 +43,7 @@ export const environmentVariables = (repo: RepoRef, environment: string): Variab
   key: [...repoKey('environment-variables', repo), environment],
   url: `${repoPath(repo)}${path`/deployments_config/environments/${environment}/variables`}`,
   explain: explainEnvironmentChange,
+  place: 'repository',
   note: 'Only steps that deploy to this environment can read these.',
 });
 
@@ -88,7 +92,7 @@ export function VariableList({ scope, header }: { scope: VariableScope; header?:
   return (
     <>
       <PagedList
-        result={variables}
+        result={explainList(variables, scope.place)}
         keyExtractor={(v) => v.uuid}
         empty={{ title: 'No variables', message: 'Variables pass settings and secrets to your builds.', icon: 'key' }}
         ListHeaderComponent={

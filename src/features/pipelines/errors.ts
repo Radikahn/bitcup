@@ -1,4 +1,5 @@
 import { ApiError } from '@/api/errors';
+import type { PagedResult } from '@/api/hooks';
 
 /** Bitbucket's own wording for these is just the status name. */
 const BARE = /^(bad request|forbidden|conflict|not found|unprocessable entity)$/i;
@@ -29,6 +30,14 @@ export function explain(error: unknown): unknown {
   }
   return error;
 }
+
+/** Variables, runners and SSH keys can only be read by admins, and Bitbucket just says "Forbidden". */
+export function explainLoad(error: ApiError | null, place: 'repository' | 'workspace'): ApiError | null {
+  if (error?.status !== 403 || error.requiredScopes.length) return error;
+  return new ApiError('forbidden', `You need admin access to this ${place} to see this. Ask one of its admins.`, 403);
+}
+export const explainList = <T>(result: PagedResult<T>, place: 'repository' | 'workspace') =>
+  ({ ...result, error: explainLoad(result.error, place) }) as PagedResult<T>;
 
 /**
  * Starting a run on a repository where Pipelines was never enabled answers 404

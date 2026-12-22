@@ -11,7 +11,7 @@ import { Button, confirm, hapticSuccess, InlineError, Loading, Row, Screen, Sect
 import { ActionRow } from '../action-row';
 import { useChange } from '../actions';
 import { repoKey, repoPath, usePatchList, useRepoRef } from '../api';
-import { explain } from '../errors';
+import { explainLoad } from '../errors';
 import type { KnownHost } from '../types';
 import { FormSheet } from './form-sheet';
 
@@ -78,7 +78,7 @@ export function SshScreen() {
           Builds use this key to reach other servers. The private key is write-only: nobody can read it back.
         </Text>
         {keyPair.error ? (
-          <InlineError error={explain(keyPair.error)} onRetry={() => void keyPair.refetch()} />
+          <InlineError error={explainLoad(keyPair.error, 'repository')} onRetry={() => void keyPair.refetch()} />
         ) : keyPair.data === undefined ? (
           <Loading />
         ) : keyPair.data ? (
@@ -106,7 +106,7 @@ export function SshScreen() {
           />
         ))}
         {hosts.isPending ? <Loading /> : null}
-        {hosts.error ? <InlineError error={explain(hosts.error)} onRetry={() => void hosts.refetch()} /> : null}
+        {hosts.error ? <InlineError error={explainLoad(hosts.error, 'repository')} onRetry={() => void hosts.refetch()} /> : null}
         {hosts.hasNextPage ? <Button kind="plain" title="Load more" onPress={() => void hosts.fetchNextPage()} /> : null}
         <Row title="Add host" leading="add" onPress={() => setEditing('host')} />
       </Section>

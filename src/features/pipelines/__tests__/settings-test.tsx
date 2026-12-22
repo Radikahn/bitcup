@@ -116,3 +116,11 @@ test("turning a runner off keeps labels that were changed since the list loaded"
   expect(writes[0].body).toEqual({ name: 'office-mac', labels: ['self.hosted', 'macos', 'staging-only'], state: { status: 'DISABLED' } });
   expect(button('office-mac, Disabled, labels self.hosted, macos, staging-only')).toBeTruthy();
 });
+
+test.each(['variables', 'runners'])('someone who may not see %s is told why', async (page) => {
+  intercept = () => Promise.resolve(reply(403, { error: { message: 'Forbidden', detail: 'Response Summary: HttpResponseSummary{…}' } }));
+  await renderApp(`${SETTINGS}/${page}`);
+  await wait(500);
+  expect(screen.getByText('You need admin access to this repository to see this. Ask one of its admins.')).toBeTruthy();
+  expect(screen.queryByText('Forbidden')).toBeNull();
+});

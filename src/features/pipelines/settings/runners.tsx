@@ -9,6 +9,7 @@ import type { RepoRef } from '@/lib/links';
 import { Button, confirm, hapticSuccess, PagedList, Pill, Row, showError, space, Text, TextField, type Tone } from '@/ui';
 import { useChange } from '../actions';
 import { repoKey, repoPath, usePatchList } from '../api';
+import { explainList } from '../errors';
 import type { Runner } from '../types';
 import { FormSheet } from './form-sheet';
 
@@ -16,14 +17,17 @@ export interface RunnerScope {
   /** No scope's key may start with another's: a change is written to every list under its key. */
   key: readonly unknown[];
   url: string;
+  place: 'repository' | 'workspace';
 }
 export const repositoryRunners = (repo: RepoRef): RunnerScope => ({
   key: repoKey('runners', repo),
   url: `${repoPath(repo)}/pipelines-config/runners`,
+  place: 'repository',
 });
 export const workspaceRunners = (workspace: string): RunnerScope => ({
   key: ['workspace-runners', workspace],
   url: path`/workspaces/${workspace}/pipelines-config/runners`,
+  place: 'workspace',
 });
 
 const states: Record<string, [label: string, tone: Tone]> = {
@@ -43,7 +47,7 @@ export function RunnerList({ scope }: { scope: RunnerScope }) {
   return (
     <>
       <PagedList
-        result={runners}
+        result={explainList(runners, scope.place)}
         keyExtractor={(r) => r.uuid}
         empty={{ title: 'No runners', message: 'A runner builds on your own machine, without using build minutes.', icon: 'pipeline' }}
         ListHeaderComponent={
