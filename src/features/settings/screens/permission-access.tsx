@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { path } from '@/api/client';
 import { ApiError } from '@/api/errors';
 import { useApiQuery } from '@/api/hooks';
+import type { Account } from '@/api/models';
 import { useSession } from '@/auth/session-provider';
 import { Button, ChipPicker, confirm, QueryScreen, Row, Section, Text } from '@/ui';
 import { useAction } from '../api';
@@ -14,15 +15,19 @@ import type { Permission, PermissionEntry } from '../types';
 
 export default function PermissionAccess() {
   const scope = useScope();
-  const { type, id } = useLocalSearchParams<{ type: 'users' | 'groups'; id: string }>();
+  const params = useLocalSearchParams<{ type: string; id: string }>();
+  const id = params.id;
+  // From the route, which a link can set, and part of the request path below.
+  const type = params.type === 'groups' ? 'groups' : 'users';
   const url = `${apiPath(scope)}/permissions-config/${type}${path`/${id}`}`;
   const query = useApiQuery(['permissions', ...scopeKey(scope), type, id], async (client, signal): Promise<PermissionEntry> => {
     try {
       return await client.get<PermissionEntry>(url, { signal });
     } catch (error) {
-      // "Not granted yet" for someone being added.
-      if (error instanceof ApiError && error.kind === 'not-found') return { permission: 'none', ...(type === 'groups' ? { group: { slug: id } } : {}) };
-      throw error;
+      if (!(error instanceof ApiError && error.kind === 'not-found')) throw error;
+      // Not granted yet. Look the person up, so the confirmation can say who gets access.
+      if (type === 'groups') return { permission: 'none', group: { slug: id } };
+      return { permission: 'none', user: await client.get<Account>(path`/users/${id}`, { signal }) };
     }
   });
   return (

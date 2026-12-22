@@ -168,13 +168,6 @@ export function registerSettings(server: MockServer, db: MockDb) {
   const REPO = '/repositories/{workspace}/{repo_slug}';
   const PROJECT = '/workspaces/{workspace}/projects/{project_key}';
 
-  // Workspaces owns the screens for these; registered here too so settings work on their own.
-  server.on('GET', '/workspaces/{workspace}/projects', (request) => paginate(db.projects.get(db.workspace(request.params.workspace).slug) ?? [], request));
-  server.on('GET', '/workspaces/{workspace}/members', (request) => {
-    db.workspace(request.params.workspace);
-    return paginate([...db.accounts.values()].filter((a) => a.type === 'user').map((user) => ({ type: 'workspace_membership', user })), request);
-  });
-
   // Permissions
   const grantsFor = (key: string): Grants => state().permissions.get(key) ?? state().permissions.set(key, { users: new Map(), groups: new Map() }).get(key)!;
   for (const base of [REPO, PROJECT]) {

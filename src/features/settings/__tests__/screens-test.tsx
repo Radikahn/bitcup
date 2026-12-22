@@ -64,6 +64,22 @@ test('removing someone names them and the repository before doing it', async () 
   expect(writes()[0]).toMatchObject({ method: 'DELETE' });
 });
 
+test('giving someone new access names them, even when Bitbucket has no entry for them yet', async () => {
+  const spy = jest.mocked(demo.demoTransport);
+  const serve = spy.getMockImplementation()!;
+  spy.mockImplementation(async (url, init) =>
+    init.method === 'GET' && url.includes('/permissions-config/users/')
+      ? { status: 404, headers: { get: () => null }, text: async () => '' }
+      : serve(url, init),
+  );
+  await renderApp(`${REPO}/permissions/add?type=users`);
+  await press('Priya Natarajan');
+  await press('Give access');
+  expect(alerts.at(-1)!.title).toBe('Give Priya Natarajan Read access?');
+  await answer('Cancel');
+  expect(writes()).toEqual([]);
+});
+
 test('limiting pushes without including yourself warns first', async () => {
   await renderApp(`${REPO}/branch-restrictions/new`);
   await press('Limit who can push');

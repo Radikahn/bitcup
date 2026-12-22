@@ -132,9 +132,11 @@ export class BitbucketClient {
     };
 
     let response = await attempt();
-    if (response.status === 401 && (await this.credentials.onUnauthorized())) response = await attempt();
+    if (response.status === 401 && !options?.anonymous && (await this.credentials.onUnauthorized())) response = await attempt();
     if (response.status >= 400) {
-      throw errorFromResponse(response.status, await response.text(), response.headers.get('Retry-After'));
+      // Refusing an anonymous request says nothing about the session, and a 401 would end it.
+      const status = options?.anonymous && response.status === 401 ? 403 : response.status;
+      throw errorFromResponse(status, await response.text(), response.headers.get('Retry-After'));
     }
     return response;
   }

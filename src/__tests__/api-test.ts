@@ -1,4 +1,4 @@
-import { buildUrl, encodeFilePath, path } from '@/api/client';
+import { BitbucketClient, buildUrl, encodeFilePath, path } from '@/api/client';
 import { ApiError } from '@/api/errors';
 import type { Repository } from '@/api/models';
 import { and, quote } from '@/api/query-string';
@@ -35,6 +35,15 @@ test('errors carry kind, message and missing scopes', async () => {
   await expect(clientWith(async () => respond(429, '', { 'Retry-After': '30' })).get('/x')).rejects.toMatchObject({ kind: 'rate-limited', retryAfterSeconds: 30 });
   await expect(clientWith(async () => respond(502, '<html>')).get('/x')).rejects.toMatchObject({ kind: 'server' });
   await expect(clientWith(async () => Promise.reject(new TypeError('offline'))).get('/x')).rejects.toMatchObject({ kind: 'network' });
+});
+
+test('an anonymous request sends no credentials, and being refused does not end the session', async () => {
+  const onUnauthorized = jest.fn(async () => true);
+  const transport = jest.fn(async () => respond(401));
+  const client = new BitbucketClient({ getAuthorization: async () => 'Basic x', onUnauthorized }, transport);
+  await expect(client.get('/hook_events/repository', { anonymous: true })).rejects.toMatchObject({ kind: 'forbidden' });
+  expect(onUnauthorized).not.toHaveBeenCalled();
+  expect(transport.mock.calls).toEqual([[expect.any(String), expect.objectContaining({ headers: { Accept: 'application/json' } })]]);
 });
 
 test('the sample server pages, filters and sorts like Bitbucket', async () => {
