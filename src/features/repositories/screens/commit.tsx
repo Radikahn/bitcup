@@ -86,15 +86,18 @@ function CommitDetail({ id, commit, file }: { id: RepoRef; commit: Commit; file?
   const diffstat = useApiQuery([...repoKey(id), 'commit', hash, 'diffstat'], (client, signal) =>
     client.getAll<DiffStat>(`${repoPath(id)}/diffstat/${hash}`, { query: { pagelen: 500 }, signal }, 2000),
   );
+  // Asked for by its new name alone, a renamed file comes back as a new one.
+  const renamed = file && diffstat.data?.find((f) => f.status === 'renamed' && f.new?.path === file);
+  const names = file ? [file, ...(renamed && renamed.old ? [renamed.old.path] : [])] : undefined;
   const large = !file && !!diffstat.data && isLargeDiff(diffstat.data);
   const diff = useApiQuery(
-    [...repoKey(id), 'commit', hash, 'diff', file],
-    (client, signal) => client.getText(`${repoPath(id)}/diff/${hash}`, { query: { path: file }, signal }),
-    { enabled: !!file || loadAnyway || (!!diffstat.data && !large) },
+    [...repoKey(id), 'commit', hash, 'diff', names],
+    (client, signal) => client.getText(`${repoPath(id)}/diff/${hash}`, { query: { path: names }, signal }),
+    { enabled: file ? !diffstat.isPending : loadAnyway || (!!diffstat.data && !large) },
   );
 
   const all = toThreads(comments.query.data ?? []);
-  const inline = all.filter((t) => t[0].inline && (!file || t[0].inline.path === file));
+  const inline = all.filter((t) => t[0].inline && (!names || names.includes(t[0].inline.path)));
   const general = all.filter((t) => !t[0].inline);
   const repo = { ...id, ref: hash };
   const draftKey = `commit-${id.workspace}/${id.repo}-${hash}`;

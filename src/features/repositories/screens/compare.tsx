@@ -52,7 +52,15 @@ export function CompareScreen() {
     <>
       <Stack.Screen options={{ title: 'Compare' }} />
       {fromHash && toHash ? (
-        <Comparison key={`${fromHash}..${toHash}`} id={id} from={fromHash} to={toHash} headBranch={to.data?.kind === 'branch' ? head : undefined} pickers={pickers} />
+        <Comparison
+          key={`${fromHash}..${toHash}`}
+          id={id}
+          from={fromHash}
+          to={toHash}
+          baseBranch={from.data?.kind === 'branch' ? base : undefined}
+          headBranch={to.data?.kind === 'branch' ? head : undefined}
+          pickers={pickers}
+        />
       ) : (
         <Screen>
           {pickers}
@@ -75,7 +83,17 @@ export function CompareScreen() {
   );
 }
 
-function Comparison({ id, from, to, headBranch, pickers }: { id: RepoRef; from: string; to: string; headBranch?: string; pickers: ReactNode }) {
+interface ComparisonProps {
+  id: RepoRef;
+  from: string;
+  to: string;
+  /** Set when these sides are branches, which is what a pull request needs. */
+  baseBranch?: string;
+  headBranch?: string;
+  pickers: ReactNode;
+}
+
+function Comparison({ id, from, to, baseBranch, headBranch, pickers }: ComparisonProps) {
   const [loadAnyway, setLoadAnyway] = useState(false);
   // Bitbucket's order is "source..destination", the reverse of git's.
   const spec = `${to}..${from}`;
@@ -103,7 +121,7 @@ function Comparison({ id, from, to, headBranch, pickers }: { id: RepoRef; from: 
       ) : (
         <>
           {headBranch ? (
-            <Button title="Create pull request" icon="pullRequest" onPress={() => router.push(links.newPullRequest(id, headBranch))} />
+            <Button title="Create pull request" icon="pullRequest" onPress={() => router.push(links.newPullRequest(id, headBranch, baseBranch))} />
           ) : null}
           {commits.isError ? <InlineError error={commits.error} onRetry={() => void commits.refetch()} /> : null}
           {commits.items.length ? (

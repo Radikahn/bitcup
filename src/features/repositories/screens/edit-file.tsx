@@ -2,7 +2,7 @@ import { router, Stack, usePreventRemove } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 
-import type { BitbucketClient, Page } from '@/api/client';
+import { encodeFilePath, type BitbucketClient, type Page } from '@/api/client';
 import { ApiError } from '@/api/errors';
 import { useApiQuery } from '@/api/hooks';
 import type { Commit, TreeEntry } from '@/api/models';
@@ -75,6 +75,12 @@ async function loadBase(client: BitbucketClient, id: RepoRef, branch: string, fi
   return { parent, content: looksBinary(content) || isLossyText(content) ? null : content };
 }
 
+/** The last commit to touch a file, as of `hash`. Tells whether it changed without its contents, which binary files don't show. */
+async function lastChange(client: BitbucketClient, id: RepoRef, hash: string, filePath: string) {
+  const { values } = await client.get<Page<{ commit: Commit }>>(`${repoPath(id)}/filehistory/${hash}/${encodeFilePath(filePath)}`, { query: { pagelen: 1 } });
+  return values[0]?.commit.hash;
+}
+
 const usesCrlf = (text: string) => text.includes('\r\n') && !/(^|[^\r])\n/.test(text);
 
 const validPath = (path: string) => !!path && path.split('/').every((part) => part && part !== '.' && part !== '..');
@@ -141,7 +147,10 @@ function Editor({ id, branch, main, filePath, initialPath, removing, base }: Edi
       let untouched = creating;
       if (filePath) {
         try {
-          untouched = (await client.getText(srcPath(id, head.target.hash, filePath))) === original;
+          untouched =
+            original === null
+              ? (await lastChange(client, id, head.target.hash, filePath)) === (await lastChange(client, id, parent!, filePath))
+              : (await client.getText(srcPath(id, head.target.hash, filePath))) === original;
         } catch (e) {
           if (!isNotFound(e)) throw e;
         }

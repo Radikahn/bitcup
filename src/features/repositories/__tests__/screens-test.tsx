@@ -144,6 +144,22 @@ test('unsaved edits are protected, and a branch that moved is explained', async 
   expect(await served(demo.getText('/repositories/northwind/storefront-web/src'))).toContain('other.txt');
 });
 
+test('a file that can’t be shown can still be deleted after an unrelated push', async () => {
+  const web = { workspace: 'northwind', repo: 'storefront-web' };
+  await renderApp(REPO);
+  await act(() => router.push(`${REPO}/edit-file?path=assets%2Fcatalogue.db&remove=1`));
+  await screen.findByRole('button', { name: 'Delete file' });
+  await served(commitChange(demo, web, { message: 'Meanwhile', branch: 'main', files: { 'other.txt': '1' } }));
+  await press('Delete file');
+  await answer('Delete catalogue.db?', 'Delete');
+  expect(await screen.findByText(/has new commits, but none changed this file/)).toBeTruthy();
+
+  await served(commitChange(demo, web, { message: 'New catalogue', branch: 'main', files: { 'assets/catalogue.db': '\0' } }));
+  await press('Delete file');
+  await answer('Delete catalogue.db?', 'Delete');
+  expect(await screen.findByText(/This file was changed on main/)).toBeTruthy();
+});
+
 test('a commit to a branch shows on its open pull request underneath', async () => {
   await renderApp(`${REPO}/pull-requests/6`);
   const files = (await screen.findByText(/^\d+ files?, \+/)).props.children as string;
@@ -213,6 +229,30 @@ test('comparing a branch with main lists what it adds', async () => {
   expect(await screen.findByText('2 commits')).toBeTruthy();
   expect(await screen.findByText('3 files')).toBeTruthy();
   expect(screen.getByRole('button', { name: 'Create pull request' })).toBeTruthy();
+});
+
+test('a pull request made from a comparison goes into the branch it was compared with', async () => {
+  await renderApp(`${REPO}/compare?from=fix%2Fcurrency-rounding&to=feature%2Fcart-discounts`);
+  await press('Create pull request');
+  expect(await screen.findByLabelText('From: feature/cart-discounts')).toBeTruthy();
+  expect(screen.getByLabelText('Into: fix/currency-rounding')).toBeTruthy();
+});
+
+test('a renamed file in a commit shows what changed, not a new file', async () => {
+  const { getAll, getText } = BitbucketClient.prototype;
+  const all = jest.spyOn(BitbucketClient.prototype, 'getAll').mockImplementation(async function (this: BitbucketClient, url, ...rest) {
+    if (/diffstat/.test(url)) return [{ status: 'renamed', lines_added: 1, lines_removed: 1, old: { path: 'src/old.ts' }, new: { path: 'src/new.ts' } }] as never[];
+    return getAll.call(this, url, ...rest) as never;
+  });
+  const text = jest.spyOn(BitbucketClient.prototype, 'getText').mockImplementation(async function (this: BitbucketClient, url, options) {
+    return /\/diff\//.test(url) ? '' : getText.call(this, url, options);
+  });
+  await renderApp(REPO);
+  const [{ hash }] = (await served(demo.get<{ values: { hash: string }[] }>('/repositories/northwind/storefront-web/commits'))).values;
+  await act(() => router.push(`${REPO}/commit/${hash}?path=src%2Fnew.ts`));
+  await waitFor(() => expect(text.mock.calls.filter(([url]) => /\/diff\//.test(url)).map(([, options]) => options!.query!.path)).toEqual([['src/new.ts', 'src/old.ts']]));
+  all.mockRestore();
+  text.mockRestore();
 });
 
 test('forks, watchers, downloads and history list their contents', async () => {

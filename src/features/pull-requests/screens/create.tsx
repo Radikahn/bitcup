@@ -22,7 +22,7 @@ import { useUnsavedChanges } from '../unsaved';
 export function CreatePullRequest() {
   const repo = useRepoRoute();
   const router = useRouter();
-  const { source } = useQueryParams<'source'>();
+  const { source, destination } = useQueryParams<'source' | 'destination'>();
   const repository = useRepository(repo);
   return (
     <>
@@ -32,7 +32,7 @@ export function CreatePullRequest() {
       </Stack.Toolbar>
       <Screen>
         {repository.data ? (
-          <CreateForm repo={repo} initialSource={source ?? null} initialDestination={repository.data.mainbranch?.name ?? null} />
+          <CreateForm repo={repo} initialSource={source ?? null} initialDestination={destination ?? repository.data.mainbranch?.name ?? null} />
         ) : repository.error ? (
           <ErrorState error={repository.error} onRetry={() => void repository.refetch()} />
         ) : (

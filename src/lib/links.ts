@@ -38,7 +38,7 @@ export const links = {
   pullRequests: (r: RepoRef) => href(`${base(r)}/pull-requests`),
   pullRequest: (r: RepoRef, id: number) => href(`${base(r)}/pull-requests/${id}`),
   pullRequestFiles: (r: RepoRef, id: number, path?: string) => href(`${base(r)}/pull-requests/${id}/files`, { path }),
-  newPullRequest: (r: RepoRef, source?: string) => href(`${base(r)}/pull-requests/new`, { source }),
+  newPullRequest: (r: RepoRef, source?: string, destination?: string) => href(`${base(r)}/pull-requests/new`, { source, destination }),
 
   // Pipelines feature
   pipelines: (r: RepoRef) => href(`${base(r)}/pipelines`),
