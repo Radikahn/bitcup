@@ -225,6 +225,7 @@ test('commits can be approved and commented on', async () => {
   );
   await renderApp(`${REPO}/commit/${branch.target.hash}`);
   expect(await screen.findByText('Approved by Jonas Lindqvist')).toBeTruthy();
+  expect(await screen.findByText('#5 · open')).toBeTruthy();
   await press('Approve');
   expect(await screen.findByText('Approved by Jonas Lindqvist, you')).toBeTruthy();
   expect(await screen.findByText(/discounts apply before or after tax/)).toBeTruthy();

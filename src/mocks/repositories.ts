@@ -1,5 +1,5 @@
 import { API_ORIGIN } from '@/api/client';
-import type { Comment, DiffStat, Project, Repository, Tag } from '@/api/models';
+import type { Comment, DiffStat, Project, PullRequest, Repository, Tag } from '@/api/models';
 import { daysAgo, hoursAgo } from './clock';
 import type { MockDb, MockRepo } from './db';
 import type { FileChange, MockCommit, Tree } from './git';
@@ -352,7 +352,7 @@ export function registerRepositories(server: MockServer, db: MockDb) {
       `${API}/repositories/${repo.data.full_name}/pullrequests?state=OPEN&state=MERGED&state=DECLINED&pagelen=50`,
     );
     const pullRequests = list.status === 200 ? (JSON.parse(list.body).values ?? []) : [];
-    return paginate(
+    const page = paginate<PullRequest>(
       pullRequests.filter(
         (pr: { source?: { branch?: { name: string } }; destination?: { branch?: { name: string } }; merge_commit?: { hash: string } }) =>
           pr.merge_commit?.hash === commit.hash ||
@@ -362,6 +362,12 @@ export function registerRepositories(server: MockServer, db: MockDb) {
       ),
       request,
     );
+    // Much less than elsewhere, unless `fields` asks for more.
+    const withState = request.query.fields?.includes('values.state');
+    return {
+      ...page,
+      values: page.values.map(({ type, id, title, draft, links, queued, state }) => ({ type, id, title, draft, links, queued, ...(withState ? { state } : {}) })),
+    };
   });
 
   // ---- Commit comments ----

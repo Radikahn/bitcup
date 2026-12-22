@@ -296,8 +296,9 @@ function PullRequests({ id, hash }: { id: RepoRef; hash: string }) {
   const pullRequests = useApiQuery([...repoKey(id), 'commit', hash, 'pull-requests'], async (client, signal) => {
     try {
       // 202 means Bitbucket is still building its index of commits.
-      const response = await client.send('GET', `${repoPath(id)}/commit/${hash}/pullrequests`, undefined, { signal });
-      const page = JSON.parse(await response.text()) as { values?: PullRequest[] };
+      const query = { fields: '+values.state' }; // left out unless asked for
+      const response = await client.send('GET', `${repoPath(id)}/commit/${hash}/pullrequests`, undefined, { query, signal });
+      const page = JSON.parse(await response.text()) as { values?: Pick<PullRequest, 'id' | 'title' | 'state'>[] };
       return { indexing: response.status === 202, values: page.values ?? [] };
     } catch {
       // Needs the commit links feature and the pull request scope; without them there is nothing to show.
