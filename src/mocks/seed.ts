@@ -253,6 +253,30 @@ pipelines:
           trigger: manual
           script:
             - ./scripts/deploy.sh
+  pull-requests:
+    "**":
+      - step:
+          name: Check pull request
+          script:
+            - bun run lint
+            - bun run test
+  custom:
+    deploy:
+      - variables:
+          - name: ENVIRONMENT
+            default: staging
+            allowed-values: [test, staging]
+          - name: RELEASE_NOTE
+          - name: DEPLOY_TOKEN
+      - step:
+          name: Deploy
+          script:
+            - ./scripts/deploy.sh "$ENVIRONMENT"
+    nightly-audit:
+      - step:
+          name: Audit dependencies
+          script:
+            - bun audit
 `,
   'src/main.tsx': `import { createRoot } from 'react-dom/client';
 
@@ -317,6 +341,15 @@ func Partial(charged, refunded int64) int64 {
 const API_FILES = {
   'README.md': '# payments-api\n\nCharges, refunds and payouts for Northwind.\n\n```sh\ngo run ./cmd/server\n```\n',
   'go.mod': 'module northwind.example/payments\n\ngo 1.26\n',
+  'bitbucket-pipelines.yml': `image: golang:1.26
+
+pipelines:
+  default:
+    - step:
+        name: Test
+        script:
+          - go test ./...
+`,
   'cmd/server/main.go': 'package main\n\nfunc main() {\n\tserver.Run()\n}\n',
   'internal/charge/charge.go': CHARGE_V1,
 };
