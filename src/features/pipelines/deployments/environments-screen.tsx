@@ -86,6 +86,7 @@ function EnvironmentRow({ repo, environment }: { repo: RepoRef; environment: Env
 function NewEnvironment({ repo, onClose }: { repo: RepoRef; onClose: () => void }) {
   const patch = usePatchList<Environment>(environmentsKey(repo));
   const [name, setName] = useState('');
+  const invalid = name && !/^[a-zA-Z0-9 \-_]+$/.test(name) ? 'Use only letters A to Z, digits, spaces, hyphens and underscores.' : undefined;
   const [tier, setTier] = useState<EnvironmentTier>('Test');
   const create = useChange(
     "Couldn't create the environment",
@@ -107,9 +108,9 @@ function NewEnvironment({ repo, onClose }: { repo: RepoRef; onClose: () => void 
   );
   return (
     <FormSheet title="New environment" onClose={onClose}>
-      <TextField label="Name" value={name} onChangeText={setName} autoCorrect={false} />
+      <TextField label="Name" value={name} onChangeText={setName} autoCorrect={false} error={invalid} />
       <ChipPicker label="Type" value={tier} onChange={setTier} options={TIERS.map((value) => ({ value, label: value }))} />
-      <Button title="Create environment" disabled={!name.trim()} loading={create.isPending} onPress={() => create.mutate(undefined)} />
+      <Button title="Create environment" disabled={!name.trim() || !!invalid} loading={create.isPending} onPress={() => create.mutate(undefined)} />
     </FormSheet>
   );
 }

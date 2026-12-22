@@ -203,6 +203,14 @@ test('environments show what is deployed, and a duplicate name is explained', as
   alert.mockRestore();
 });
 
+test('an environment name Bitbucket would refuse is explained beside the field', async () => {
+  await renderApp(`${WEB}/deployments`);
+  await fireEvent.press(await screen.findByRole('button', { name: 'New environment' }));
+  await fireEvent.changeText(screen.getByLabelText('Name'), 'Größe');
+  expect(screen.getByText(/Use only letters A to Z/)).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Create environment' })).toBeDisabled();
+});
+
 test('an environment can be deleted from its own screen, after confirming', async () => {
   await renderApp(`${WEB}/deployments`);
   await wait(1500);

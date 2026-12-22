@@ -950,9 +950,11 @@ export function registerPipelines(server: MockServer, db: MockDb) {
     const slug = String(name).toLowerCase().replace(/[^a-z0-9]+/g, '-');
     const invalid = !type?.name
       ? { 'environment.environment_type': 'Property environment_type is required' }
-      : state.environments.some((e) => e.slug === slug)
-        ? { 'environment.slug.unique': 'The slug generated from the name of the environment is not unique.' }
-        : null;
+      : !/^[a-zA-Z0-9 \-_]+$/.test(name)
+        ? { 'environment.name': 'Illegal characters in environment name. Environment names must conform to regex ^[a-zA-Z0-9 \\-_]+$' }
+        : state.environments.some((e) => e.slug === slug)
+          ? { 'environment.slug.unique': 'The slug generated from the name of the environment is not unique.' }
+          : null;
     if (invalid) {
       // The deployments service sends no `error` wrapper.
       return new MockResponse(
