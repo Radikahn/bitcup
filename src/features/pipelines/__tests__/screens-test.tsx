@@ -165,3 +165,15 @@ test('environments show what is deployed, and a duplicate name is explained', as
   await waitFor(() => expect(alert).toHaveBeenCalledWith("Couldn't create the environment", expect.stringContaining('not unique')));
   alert.mockRestore();
 });
+
+test('an environment can be deleted from its own screen, after confirming', async () => {
+  await renderApp(`${WEB}/deployments`);
+  await wait(1500);
+  await fireEvent.press(screen.getByRole('link', { name: /^Test,/ }));
+  await wait(1000);
+  confirmNext();
+  await fireEvent.press(screen.getByRole('button', { name: 'Delete environment' }));
+  await wait(2000);
+  expect(screen.queryByRole('link', { name: /^Test,/ })).toBeNull();
+  expect(screen.getByRole('link', { name: /^Staging,/ })).toBeTruthy();
+});

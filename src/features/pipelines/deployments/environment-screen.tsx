@@ -5,7 +5,7 @@ import { path } from '@/api/client';
 import { useApiQuery } from '@/api/hooks';
 import { shortHash } from '@/lib/format';
 import { links, type RepoRef } from '@/lib/links';
-import { Button, confirm, PagedList, Row, Section, space, Text } from '@/ui';
+import { Button, confirm, PagedList, Row, Section, space, Text, useColors } from '@/ui';
 import { useChange } from '../actions';
 import { repoKey, usePatchList, useRepoRef } from '../api';
 import { explainEnvironmentChange } from '../errors';
@@ -86,23 +86,12 @@ export function EnvironmentScreen() {
               </View>
             ) : null}
             <Section>
-              <Row
-                leading="key"
-                title="Variables"
-                href={routes.environmentVariables(repo, uuid)}
-              />
+              <Row leading="key" title="Variables" href={routes.environmentVariables(repo, uuid)} />
             </Section>
+            <Button kind="danger" title="Delete environment" icon="delete" loading={remove.isPending} onPress={() => void onDelete()} />
             <Text variant="heading" accessibilityRole="header">
               History
             </Text>
-          </View>
-        }
-        ListFooterComponent={
-          <View style={styles.header}>
-            {deployments.hasNextPage ? (
-              <Button kind="plain" title="Load older deployments" loading={deployments.isFetchingNextPage} onPress={() => void deployments.fetchNextPage()} />
-            ) : null}
-            <Button kind="danger" title="Delete environment" icon="delete" loading={remove.isPending} onPress={() => void onDelete()} />
           </View>
         }
         renderItem={(d) => <DeploymentRow repo={repo} deployment={d} />}
@@ -114,10 +103,11 @@ export function EnvironmentScreen() {
 function DeploymentRow({ repo, deployment }: { repo: RepoRef; deployment: Deployment }) {
   const state = deploymentState(deployment);
   const status = describeStatus(state).label;
+  const colors = useColors();
   const commit = commitOf(deployment);
   const pipeline = pipelineOf(deployment);
   return (
-    <View>
+    <View style={{ backgroundColor: colors.surface }}>
       <Row
         leading={<StatusMark state={state} />}
         title={versionLine(deployment) || 'Deployment'}
