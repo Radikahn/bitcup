@@ -24,7 +24,7 @@ WORKSPACES AND SETTINGS
 • Manage permissions, branch restrictions, webhooks and keys
 
 PRIVATE BY DESIGN
-No ads, no analytics, no tracking. Your sign-in details stay in your device's keychain.
+No ads, no analytics, no tracking. Your sign-in details are kept in your device's keychain.
 
 TRY IT FIRST
 Tap "Try the demo" to explore BitCup with sample data. No account needed.
