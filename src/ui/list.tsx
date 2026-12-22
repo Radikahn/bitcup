@@ -33,6 +33,8 @@ export function Row({ title, subtitle, leading, trailing, children, href, onPres
   // At the accessibility text sizes a right-hand column leaves a title a few letters per line, so the
   // row stacks and nothing is cut off.
   const large = useWindowDimensions().fontScale > 1.5;
+  // A tick or chevron is small at every size, and reads as part of the row's edge, not its text.
+  const mark = isValidElement(trailing) && trailing.type === Icon;
   // The visual styles sit on an inner View because Link asChild drops a Pressable's style function.
   const content = (pressed: boolean) => (
     <View style={[styles.row, { backgroundColor: pressed ? colors.surfaceRaised : colors.surface }]}>
@@ -63,11 +65,12 @@ export function Row({ title, subtitle, leading, trailing, children, href, onPres
           <Text variant="caption" color="textMuted">
             {trailing}
           </Text>
-        ) : trailing ? (
+        ) : trailing && !mark ? (
           // Pills align themselves to the top of their parent; the wrapper lets the row centre them.
           <View>{trailing}</View>
         ) : null}
       </View>
+      {mark ? trailing : null}
       {href ? <Icon name="chevron" size={13} /> : null}
     </View>
   );
