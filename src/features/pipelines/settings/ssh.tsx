@@ -169,7 +169,8 @@ function HostForm({ url, onClose, onSaved }: { url: string; onClose: () => void;
   const match = /(?:^|\s)(ssh-\S+|ecdsa-\S+)\s+(AAAA[A-Za-z0-9+/=]+)/.exec(line);
   const save = useChange(
     "Couldn't add the host",
-    (client) => client.post<KnownHost>(url, { hostname: hostname.trim(), public_key: { key_type: match![1], key: match![2] } }),
+    // The parts are passed in: under the React Compiler, `match![1]` in here is read while rendering.
+    (client, [, keyType, key]: RegExpExecArray) => client.post<KnownHost>(url, { hostname: hostname.trim(), public_key: { key_type: keyType, key } }),
     (host) => {
       onSaved(host);
       onClose();
@@ -188,7 +189,7 @@ function HostForm({ url, onClose, onSaved }: { url: string; onClose: () => void;
         hint="Paste the line ssh-keyscan prints for the host."
         error={line && !match ? 'That doesn’t look like an SSH public key.' : undefined}
       />
-      <Button title="Add host" disabled={!hostname.trim() || !match} loading={save.isPending} onPress={() => save.mutate(undefined)} />
+      <Button title="Add host" disabled={!hostname.trim() || !match} loading={save.isPending} onPress={() => save.mutate(match!)} />
     </FormSheet>
   );
 }
