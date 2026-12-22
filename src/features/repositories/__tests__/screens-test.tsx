@@ -119,6 +119,16 @@ test('unsaved edits are protected, and a branch that moved is explained', async 
   expect(await served(demo.getText('/repositories/northwind/storefront-web/src'))).toContain('other.txt');
 });
 
+test('a commit to a branch shows on its open pull request underneath', async () => {
+  await renderApp(`${REPO}/pull-requests/6`);
+  const files = (await screen.findByText(/^\d+ files?, \+/)).props.children as string;
+  await act(() => router.push(`${REPO}/edit-file?ref=fix%2Fcurrency-rounding&new=NOTES.md`));
+  await type('Contents', 'Rounding notes\n');
+  await press('Commit changes');
+  await waitFor(() => expect(screen).toHavePathname(`${REPO}/pull-requests/6`));
+  expect(await screen.findByText(new RegExp(`^${parseInt(files, 10) + 1} files`))).toBeTruthy();
+});
+
 test('names that look like escapes open the right file', async () => {
   await renderApp(REPO);
   const files = { 'docs/50%25 off.md': '# The right one\n', 'docs/50% off.md': '# The wrong one\n' };

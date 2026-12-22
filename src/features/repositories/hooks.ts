@@ -51,6 +51,9 @@ export function useInvalidateRepository(r: RepoRef) {
     Promise.all([
       queryClient.invalidateQueries({ queryKey: repoKey(r) }),
       queryClient.invalidateQueries({ queryKey: ['repositories'] }),
+      // A commit to a branch moves its pull requests too, and one may be open further down the stack.
+      queryClient.invalidateQueries({ queryKey: ['pull-request', r.workspace, r.repo] }),
+      queryClient.invalidateQueries({ queryKey: ['pull-request-draft', r.workspace, r.repo] }),
     ]);
 }
 
