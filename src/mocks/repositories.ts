@@ -128,11 +128,6 @@ export function registerRepositories(server: MockServer, db: MockDb) {
     return noContent();
   });
 
-  // The create and edit forms need the list. Remove if the workspaces module registers it too.
-  server.on('GET', '/workspaces/{workspace}/projects', (request) =>
-    paginate(db.projects.get(db.workspace(request.params.workspace).slug) ?? [], request),
-  );
-
   // ---- Forks and watchers ----
 
   const fork = (source: MockRepo, workspace: string, slug: string, fields: Partial<Repository>) => {

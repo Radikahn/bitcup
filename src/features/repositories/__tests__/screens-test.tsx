@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import { Alert } from 'react-native';
 
 import { BitbucketClient } from '@/api/client';
+import type { Repository } from '@/api/models';
 import { demoTransport } from '@/mocks/demo';
 import { renderApp } from '@/test-utils';
 
@@ -174,6 +175,22 @@ test('a repository is created with a project and a README', async () => {
   await press('Create repository');
   await waitFor(() => expect(screen).toHavePathname('/repo/northwind/gift-cards'));
   expect(await screen.findByText('Add README')).toBeTruthy();
+});
+
+test('publishing a private repository asks first, and cancelling keeps it private', async () => {
+  await served(demo.put('/workspaces/northwind/projects/PLAT', { name: 'Platform', key: 'PLAT', is_private: false }));
+  await renderApp('/repo/northwind/payments-api/edit');
+  const visibility = async () => (await served(demo.get<Repository>('/repositories/northwind/payments-api'))).is_private;
+  const toggle = await screen.findByRole('switch', { name: 'Private' });
+  await waitFor(() => expect(toggle).toBeEnabled());
+  await fireEvent(toggle, 'valueChange', false);
+  await press('Save changes');
+  await answer('Make payments-api public?', 'Cancel');
+  expect(await visibility()).toBe(true);
+  await press('Save changes');
+  await answer('Make payments-api public?', 'Make public');
+  await served(Promise.resolve()); // let the save finish
+  expect(await visibility()).toBe(false);
 });
 
 test('deleting a repository requires typing its name', async () => {

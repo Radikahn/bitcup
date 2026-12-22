@@ -7,7 +7,7 @@ import { repoCoords, type Repository } from '@/api/models';
 import { useClient } from '@/auth/session-provider';
 import { timeAgo } from '@/lib/format';
 import { links, type RepoRef } from '@/lib/links';
-import { Button, hapticSuccess, PagedList, Row, Screen, showError, space, SwitchField, Text, TextField } from '@/ui';
+import { Button, confirm, hapticSuccess, PagedList, Row, Screen, showError, space, SwitchField, Text, TextField } from '@/ui';
 import { useCurrentWorkspace } from '@/workspace/current-workspace';
 import { repoKey, repoPath } from '../api';
 import { SelectField } from '../components/select-field';
@@ -66,6 +66,15 @@ function ForkForm({ id, source, onDone }: { id: RepoRef; source: Repository; onD
   const clashes = workspace === id.workspace && slug === id.repo;
 
   const submit = async () => {
+    if (source.is_private && !isPrivate && !mustBePrivate) {
+      const ok = await confirm({
+        title: 'Create a public fork?',
+        message: `${source.full_name} is private. Anyone on the internet will be able to read the fork, including its full history.`,
+        action: 'Create public fork',
+        destructive: true,
+      });
+      if (!ok) return;
+    }
     setSaving(true);
     try {
       const fork = await client.post<Repository>(`${repoPath(id)}/forks`, {

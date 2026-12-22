@@ -75,6 +75,15 @@ function Form({ id, repo }: { id: RepoRef; repo: Repository }) {
       });
       if (!ok) return;
     }
+    if (initial.is_private && !isPrivate && !mustBePrivate) {
+      const ok = await confirm({
+        title: `Make ${id.repo} public?`,
+        message: "Anyone on the internet will be able to read its code, history and pull requests. Copies made while it's public can't be taken back.",
+        action: 'Make public',
+        destructive: true,
+      });
+      if (!ok) return;
+    }
     setBusy('save');
     setFieldErrors({});
     try {
