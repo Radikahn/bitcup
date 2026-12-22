@@ -202,3 +202,8 @@ test('CodeView shows lines and handles empty files', async () => {
   await show(<CodeView code="" path="a.ts" />);
   expect(screen.getByText('Empty file')).toBeTruthy();
 });
+
+test('the size counts bytes, as Bitbucket does, not characters', async () => {
+  await show(<CodeView code="日本 🎉" path="a.txt" />);
+  expect(screen.getByText('1 line · 11 B')).toBeTruthy();
+});

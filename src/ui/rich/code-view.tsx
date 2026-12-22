@@ -73,7 +73,7 @@ export function CodeView({ code, path, highlightLine }: CodeViewProps) {
           ListHeaderComponent={
             <View style={styles.toolbar}>
               <Text variant="caption" color="textMuted" style={window.fontScale > 1.5 ? styles.summaryAlone : styles.fill}>
-                {[plural(lines.length, 'line'), fileSize(code.length), language && languageLabel(language)].filter(Boolean).join(' · ')}
+                {[plural(lines.length, 'line'), fileSize(new TextEncoder().encode(code).length), language && languageLabel(language)].filter(Boolean).join(' · ')}
               </Text>
               <WrapButton />
               <IconButton icon="copy" label="Copy file" onPress={() => void copyText(code)} />
