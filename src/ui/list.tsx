@@ -1,6 +1,6 @@
 import { FlashList, type FlashListProps } from '@shopify/flash-list';
 import { Link, type Href } from 'expo-router';
-import { useState, type ReactElement, type ReactNode } from 'react';
+import { isValidElement, useState, type ReactElement, type ReactNode } from 'react';
 import { Pressable, RefreshControl, StyleSheet, View } from 'react-native';
 
 import type { PagedResult } from '@/api/hooks';
@@ -116,7 +116,7 @@ interface PagedListProps<T> extends Omit<FlashListProps<T>, 'data' | 'renderItem
   empty: { title: string; message?: string; icon?: IconName };
 }
 /** Full-screen list over usePagedQuery: loading, empty, error, pull to refresh and paging included. */
-export function PagedList<T>({ result, renderItem, empty, ...props }: PagedListProps<T>) {
+export function PagedList<T>({ result, renderItem, empty, ListFooterComponent: Footer, ...props }: PagedListProps<T>) {
   const colors = useColors();
   // Only for pulls: iOS leaves the spinner stuck if a background refetch toggles it while the list is off screen.
   const [refreshing, setRefreshing] = useState(false);
@@ -144,11 +144,14 @@ export function PagedList<T>({ result, renderItem, empty, ...props }: PagedListP
         result.isPending ? <Loading /> : result.isError ? <ErrorState error={result.error} onRetry={() => void result.refetch()} /> : <EmptyState {...empty} />
       }
       ListFooterComponent={
-        result.isFetchingNextPage ? (
-          <Loading />
-        ) : result.isError && result.items.length ? (
-          <InlineError error={result.error} onRetry={() => void (result.isFetchNextPageError ? result.fetchNextPage() : result.refetch())} />
-        ) : null
+        <>
+          {result.isFetchingNextPage ? (
+            <Loading />
+          ) : result.isError && result.items.length ? (
+            <InlineError error={result.error} onRetry={() => void (result.isFetchNextPageError ? result.fetchNextPage() : result.refetch())} />
+          ) : null}
+          {!Footer || isValidElement(Footer) ? Footer : <Footer />}
+        </>
       }
     />
   );
