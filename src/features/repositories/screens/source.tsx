@@ -145,5 +145,5 @@ const styles = StyleSheet.create({
   header: { paddingHorizontal: space.lg, paddingTop: space.sm, gap: space.xs },
   toolbar: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: space.sm },
   crumbs: { alignItems: 'center', gap: space.xs },
-  crumb: { minHeight: 44, minWidth: 32, justifyContent: 'center' },
+  crumb: { minHeight: 44, minWidth: 44, alignItems: 'center', justifyContent: 'center' },
 });
