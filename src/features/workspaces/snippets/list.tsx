@@ -9,6 +9,7 @@ import { timeAgo } from '@/lib/format';
 import { links } from '@/lib/links';
 import { Button, ChipPicker, PagedList, Pill, Row, space } from '@/ui';
 import type { Snippet } from './api';
+import { stillLooking } from '../api';
 import { routes } from '../routes';
 
 type Owner = 'mine' | 'shared';
@@ -31,7 +32,7 @@ export function SnippetList() {
     <>
       <Stack.Screen options={{ title: 'Snippets' }} />
       <PagedList
-        result={{ ...result, items }}
+        result={stillLooking(result, items)}
         keyExtractor={(s) => s.id}
         ListHeaderComponent={
           <View style={styles.header}>

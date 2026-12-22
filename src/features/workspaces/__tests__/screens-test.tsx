@@ -2,6 +2,7 @@ import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { Storage } from 'expo-sqlite/kv-store';
 import { Alert } from 'react-native';
 
+import * as demo from '@/mocks/demo';
 import { renderApp } from '@/test-utils';
 
 /** Presses the named button of the next alert. */
@@ -115,4 +116,27 @@ test('opening a result goes to it and remembers the search', async () => {
   await fireEvent.press(await screen.findByText('PLAT'));
   await waitFor(() => expect(screen).toHavePathname('/workspace/northwind/projects/PLAT'));
   expect(Storage.getItemSync('search.recent.demo')).toBe('["platform","older"]');
+});
+
+test.each([
+  ['/workspace/northwind/snippets', '/snippets/northwind', 'No snippets of yours'],
+  ['/search', '/workspaces/northwind/members', 'No matching members'],
+])('%s does not say there is nothing while pages are still loading', async (screenPath, api, nothing) => {
+  const real = demo.demoTransport;
+  const spy = jest.spyOn(demo, 'demoTransport').mockImplementation((url, init) => {
+    const [address] = url.split('?');
+    if (!address.endsWith(api)) return real(url, init);
+    if (url.includes('page=2')) return new Promise(() => {});
+    const body = JSON.stringify({ values: [], next: `${address}?page=2` });
+    return Promise.resolve({ status: 200, headers: { get: () => null }, text: async () => body });
+  });
+  Storage.setItemSync('search.recent.demo', JSON.stringify(['priya']));
+  await renderApp(screenPath);
+  if (screenPath === '/search') {
+    await fireEvent.press(await screen.findByRole('radio', { name: 'Members' }));
+    await fireEvent.press(await screen.findByLabelText('Search for priya'));
+  }
+  await waitFor(() => expect(spy.mock.calls.some(([url]) => url.includes('page=2'))).toBe(true), { timeout: 3000 });
+  expect(screen.queryByText(nothing)).toBeNull();
+  spy.mockRestore();
 });

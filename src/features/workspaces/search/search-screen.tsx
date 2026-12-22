@@ -12,7 +12,7 @@ import { links } from '@/lib/links';
 import { useDebounced } from '@/lib/use-debounced';
 import { Avatar, Button, ChipPicker, confirm, EmptyState, ErrorState, Loading, PagedList, Row, Screen, Section, space, Text, TextField, useColors } from '@/ui';
 import { useCurrentWorkspace, WorkspaceMenu } from '@/workspace/current-workspace';
-import { useMembers } from '../api';
+import { stillLooking, useMembers } from '../api';
 import { CodeResult } from './code-results';
 import { NO_FILTERS, useCodeSearch, type CodeSearchFilters } from './code-search';
 import { findAll, Highlighted } from './highlight';
@@ -262,7 +262,7 @@ function MemberSearch({ workspace, term, header, onOpen }: ResultsProps) {
   }, [hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage]);
   return (
     <PagedList
-      result={{ ...members, items }}
+      result={stillLooking(members, items)}
       keyboardDismissMode="on-drag"
       ListHeaderComponent={listHeader(header)}
       keyExtractor={(m) => m.user.uuid}

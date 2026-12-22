@@ -1,5 +1,5 @@
 import { path } from '@/api/client';
-import { useApiQuery, usePagedQuery } from '@/api/hooks';
+import { useApiQuery, usePagedQuery, type PagedResult } from '@/api/hooks';
 import type { Account, Project, Repository, Workspace } from '@/api/models';
 import { quote } from '@/api/query-string';
 
@@ -41,3 +41,7 @@ export function useProjectRepositories(workspace: string, key: string) {
 export function useMembers(workspace: string) {
   return usePagedQuery<Membership>(['members', workspace], path`/workspaces/${workspace}/members`, { pagelen: 100 });
 }
+
+/** For lists filtered here as every page arrives: until the last one is in, "nothing found" isn't known. */
+export const stillLooking = <T>(result: PagedResult<T>, items: T[]) =>
+  ({ ...result, items, isPending: result.isPending || (result.hasNextPage && !result.isError) }) as PagedResult<T>;
