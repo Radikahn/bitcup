@@ -19,6 +19,9 @@ export function useScreenActive(): boolean {
 const SLOW_AFTER = 2 * 60_000;
 const SLOWER = 3;
 
+/** How often to refresh a paged list. Every loaded page is asked for again, so more pages means less often. */
+export const listInterval = ({ data }: { data?: unknown[] }) => 5000 * Math.max(1, data?.length ?? 1);
+
 /**
  * Calls `refresh` every `ms` while there is something to wait for and someone is looking, and less
  * often once that has gone on for a while. Coming back to the screen refreshes once, whatever

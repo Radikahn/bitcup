@@ -11,7 +11,7 @@ const wait = (ms: number) => act(() => jest.advanceTimersByTimeAsync(ms));
 const press = (name: string | RegExp) => fireEvent.press(screen.getByRole('button', { name }));
 const reply = (status: number, body: unknown) => ({ status, headers: { get: () => null }, text: async () => JSON.stringify(body) });
 
-let alerts: { title: string; message?: string }[];
+let alerts: { title?: string | null; message?: string | null }[];
 let requests: { method: string; url: string; body?: any }[];
 /** Answers instead of the sample server when it returns something. */
 let intercept: (method: string, url: string, body: any) => ReturnType<Transport> | undefined;

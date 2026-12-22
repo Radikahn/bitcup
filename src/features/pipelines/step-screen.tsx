@@ -53,7 +53,7 @@ export function StepScreen() {
   const step = steps.data?.find((s) => s.uuid === stepUuid);
   const status = describeStatus(step?.state);
   const running = !!step && status.active;
-  usePolling(running || status.key === 'paused', () => steps.refetch({ cancelRefetch: false }));
+  usePolling((running || status.key === 'paused') && steps.error?.kind !== 'rate-limited', () => steps.refetch({ cancelRefetch: false }));
 
   const log = useStepLog(repo, uuid, step, running);
   const stepPath = `${repoPath(repo)}${path`/pipelines/${uuid}/steps/${stepUuid}`}`;

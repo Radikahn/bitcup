@@ -9,7 +9,7 @@ import { Button, confirm, PagedList, Row, Section, space, Text, useColors } from
 import { useChange } from '../actions';
 import { repoKey, usePatchList, useRepoRef } from '../api';
 import { explainEnvironmentChange } from '../errors';
-import { usePolling } from '../polling';
+import { listInterval, usePolling } from '../polling';
 import { routes } from '../routes';
 import { describeStatus } from '../status';
 import { StatusMark } from '../status-pill';
@@ -29,7 +29,11 @@ export function EnvironmentScreen() {
   const { environment: uuid } = useLocalSearchParams<{ environment: string }>();
   const environment = useEnvironment(repo, uuid);
   const deployments = useDeployments(repo, uuid);
-  usePolling(deployments.items.some((d) => d.state?.name === 'IN_PROGRESS'), () => deployments.refetch({ cancelRefetch: false }));
+  usePolling(
+    deployments.items.some((d) => d.state?.name === 'IN_PROGRESS') && deployments.error?.kind !== 'rate-limited',
+    () => deployments.refetch({ cancelRefetch: false }),
+    listInterval(deployments),
+  );
   const patch = usePatchList<Environment>(environmentsKey(repo));
 
   const remove = useChange(

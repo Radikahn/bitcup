@@ -37,7 +37,8 @@ function PipelineDetail({ repo, uuid }: { repo: RepoRef; uuid: string }) {
 
   const waiting = [...(steps.data ?? []), ...(pipeline.data ? [pipeline.data] : [])].some(isActive);
   const refresh = () => Promise.all([pipeline.refetch({ cancelRefetch: false }), steps.refetch({ cancelRefetch: false })]);
-  usePolling(waiting && pipeline.error?.kind !== 'rate-limited', refresh);
+  const limited = [pipeline.error, steps.error].some((error) => error?.kind === 'rate-limited');
+  usePolling(waiting && !limited, refresh);
 
   return (
     <>

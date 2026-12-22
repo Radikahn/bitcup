@@ -7,7 +7,7 @@ import { Button, ChipPicker, PagedList, Pill, Row, space, Text, TextField } from
 import { useChange } from '../actions';
 import { usePatchList, useRepoRef } from '../api';
 import { explainEnvironmentChange } from '../errors';
-import { usePolling } from '../polling';
+import { listInterval, usePolling } from '../polling';
 import { routes } from '../routes';
 import { FormSheet } from '../settings/form-sheet';
 import type { Environment, EnvironmentTier } from '../types';
@@ -55,7 +55,11 @@ export function EnvironmentsScreen() {
 
 function EnvironmentRow({ repo, environment }: { repo: RepoRef; environment: Environment }) {
   const deployments = useDeployments(repo, environment.uuid);
-  usePolling(deployments.items.some((d) => d.state?.name === 'IN_PROGRESS'), () => deployments.refetch({ cancelRefetch: false }));
+  usePolling(
+    deployments.items.some((d) => d.state?.name === 'IN_PROGRESS') && deployments.error?.kind !== 'rate-limited',
+    () => deployments.refetch({ cancelRefetch: false }),
+    listInterval(deployments),
+  );
   const current = currentDeployment(deployments.items);
   const version = deployments.isPending
     ? 'Loading'

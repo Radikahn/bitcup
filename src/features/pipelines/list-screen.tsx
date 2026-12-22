@@ -6,7 +6,7 @@ import { links } from '@/lib/links';
 import { Button, ButtonRow, ChipPicker, PagedList, sfSymbol, space, Text } from '@/ui';
 import { isActive, usePipelines, usePipelinesSetup, useRepoRef } from './api';
 import { PipelineRow } from './pipeline-row';
-import { usePolling } from './polling';
+import { listInterval, usePolling } from './polling';
 import { RefPicker } from './ref-picker';
 import { SetupNotice } from './setup-notice';
 
@@ -30,7 +30,7 @@ export function PipelineListScreen() {
   const pipelines = usePipelines(repo, { status: status || undefined, branch });
 
   const refresh = () => void pipelines.refetch({ cancelRefetch: false });
-  usePolling(pipelines.items.some(isActive) && pipelines.error?.kind !== 'rate-limited', refresh);
+  usePolling(pipelines.items.some(isActive) && pipelines.error?.kind !== 'rate-limited', refresh, listInterval(pipelines));
 
   // Only a pull should show the spinner; background refreshes must not move the list.
   const shown = {
