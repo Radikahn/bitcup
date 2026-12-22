@@ -71,6 +71,9 @@
   "jest": {
     "preset": "jest-expo",
     "resolver": "react-native-reanimated/jest/resolver.js",
+    "transform": {
+      "\\.[jt]sx?$": ["babel-jest", { "presets": ["expo/internal/babel-preset"], "caller": { "name": "metro", "bundler": "jest", "platform": "ios", "supportsReactCompiler": true } }]
+    },
     "setupFiles": [
       "./jest.setup.ts"
     ],

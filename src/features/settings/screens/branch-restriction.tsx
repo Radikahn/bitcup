@@ -56,7 +56,7 @@ function Form({ scope, rule }: { scope: Scope; rule?: Restriction }) {
     keys,
     () => router.back(),
   );
-  const remove = useAction("Couldn't delete the restriction", (client) => client.delete(`${url}/${rule!.id}`), keys, () => router.back());
+  const remove = useAction("Couldn't delete the restriction", (client, id: number) => client.delete(`${url}/${id}`), keys, () => router.back());
 
   if (!kind) {
     return (
@@ -95,14 +95,14 @@ function Form({ scope, rule }: { scope: Scope; rule?: Restriction }) {
       ...(info.input === 'people' ? { users: users.map((uuid) => ({ uuid })), groups: groups.map(({ slug }) => ({ slug })) } : {}),
     });
   };
-  const destroy = async () => {
+  const destroy = async (id: number) => {
     const ok = await confirm({
       title: `Delete “${info.title}”?`,
       message: `Removes this restriction from ${branches} in ${scopeName(scope)}.`,
       action: 'Delete restriction',
       destructive: true,
     });
-    if (ok) remove.mutate();
+    if (ok) remove.mutate(id);
   };
 
   return (
@@ -175,7 +175,7 @@ function Form({ scope, rule }: { scope: Scope; rule?: Restriction }) {
       ) : null}
 
       <Button title={rule ? 'Save' : 'Add restriction'} disabled={!valid} loading={save.isPending} onPress={() => void submit()} />
-      {rule ? <Button kind="danger" title="Delete restriction" icon="delete" loading={remove.isPending} onPress={() => void destroy()} /> : null}
+      {rule ? <Button kind="danger" title="Delete restriction" icon="delete" loading={remove.isPending} onPress={() => void destroy(rule.id)} /> : null}
     </>
   );
 }

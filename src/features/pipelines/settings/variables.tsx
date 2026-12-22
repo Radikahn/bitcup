@@ -128,14 +128,15 @@ function VariableSheet({ scope, variable, onClose }: { scope: VariableScope; var
   const { save, remove } = useVariableChanges(scope, onClose);
 
   const invalid = variableNameError(name);
-  const onDelete = async () => {
+  // The row is passed in: under the React Compiler, `variable!.key` in here is read while rendering.
+  const onDelete = async (saved: Variable) => {
     const ok = await confirm({
-      title: `Delete ${variable!.key}?`,
+      title: `Delete ${saved.key}?`,
       message: 'Builds that use it will no longer get a value.',
       action: 'Delete',
       destructive: true,
     });
-    if (ok) remove.mutate(variable!.uuid);
+    if (ok) remove.mutate(saved.uuid);
   };
 
   return (
@@ -163,7 +164,7 @@ function VariableSheet({ scope, variable, onClose }: { scope: VariableScope; var
           disabled={!name || !!invalid || !value}
           onPress={() => save.mutate({ uuid: variable?.uuid, key: name, value, secured })}
         />
-        {variable ? <Button kind="danger" title="Delete variable" icon="delete" loading={remove.isPending} onPress={() => void onDelete()} /> : null}
+        {variable ? <Button kind="danger" title="Delete variable" icon="delete" loading={remove.isPending} onPress={() => void onDelete(variable)} /> : null}
       </View>
     </FormSheet>
   );
