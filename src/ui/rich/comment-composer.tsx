@@ -1,8 +1,15 @@
-import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { usePreventRemove } from 'expo-router';
+import { useRef, useState, type ComponentRef } from 'react';
+import { ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { KeyboardExtender } from 'react-native-keyboard-controller';
 
-import { Button, TextField } from '../controls';
-import { space } from '../theme';
+import { Button, ChipPicker, confirm, IconButton, showError } from '../controls';
+import type { IconName } from '../icon';
+import { Text } from '../text';
+import { radius, space, useColors } from '../theme';
+import { getDraft, setDraft } from './composer/drafts';
+import { block, link, list, wrap, type Edited, type Selection } from './composer/format';
+import { Markdown, type MarkdownProps } from './markdown';
 
 export interface CommentComposerProps {
   initialValue?: string;
@@ -12,26 +19,145 @@ export interface CommentComposerProps {
   onSubmit: (markdown: string) => Promise<unknown>;
   onCancel?: () => void;
   autoFocus?: boolean;
+  /** Keeps unsent text under this name if the composer unmounts, e.g. `pr-12-reply-34`. */
+  draftKey?: string;
+  /** The code being commented on, which a new suggestion starts from. Null hides the suggestion button. */
+  suggestion?: string | null;
+  /** Resolves links in the preview. */
+  repo?: MarkdownProps['repo'];
 }
-/** Contract only: the code-rendering feature replaces this body (preview, formatting bar, drafts). */
-export function CommentComposer({ initialValue = '', placeholder = 'Write a comment', submitTitle = 'Comment', onSubmit, onCancel, autoFocus }: CommentComposerProps) {
-  const [value, setValue] = useState(initialValue);
+
+/** Markdown editor with a formatting bar on the keyboard and a preview. */
+export function CommentComposer({
+  initialValue = '',
+  placeholder = 'Write a comment',
+  submitTitle = 'Comment',
+  onSubmit,
+  onCancel,
+  autoFocus,
+  draftKey,
+  suggestion = '',
+  repo,
+}: CommentComposerProps) {
+  const colors = useColors();
+  const input = useRef<ComponentRef<typeof TextInput>>(null);
+  const [value, setValue] = useState(() => getDraft(draftKey) ?? initialValue);
+  const [mode, setMode] = useState<'write' | 'preview'>('write');
   const [busy, setBusy] = useState(false);
+  const [focused, setFocused] = useState(false);
+  const [selection, setSelection] = useState<Selection>({ start: value.length, end: value.length });
+  // Set only to move the cursor after formatting; otherwise the native field owns it.
+  const [moveTo, setMoveTo] = useState<Selection>();
+  const dirty = value !== initialValue && value.trim() !== '';
+
+  const change = (text: string) => {
+    setValue(text);
+    setDraft(draftKey, text === initialValue ? undefined : text);
+  };
+  const discard = () => confirm({ title: 'Discard your text?', message: "It hasn't been sent.", action: 'Discard', destructive: true });
+
+  // Not while sending: a successful submit often closes the screen itself.
+  usePreventRemove(dirty && !busy, ({ repeat }) => {
+    void discard().then((yes) => {
+      if (!yes) return;
+      change(initialValue);
+      repeat();
+    });
+  });
+
   const submit = async () => {
     setBusy(true);
     try {
-      await onSubmit(value);
-      setValue('');
+      await onSubmit(value.trim());
+      change('');
+      setDraft(draftKey, undefined);
+      setMode('write');
+    } catch (error) {
+      showError("Couldn't send", error);
     } finally {
       setBusy(false);
     }
   };
+  const cancel = async () => {
+    if (dirty && !(await discard())) return;
+    change(initialValue);
+    onCancel?.();
+  };
+  const apply = ({ text, selection: next }: Edited) => {
+    change(text);
+    setSelection(next);
+    setMoveTo(next);
+    input.current?.focus();
+  };
+
+  const tools: { icon: IconName; label: string; run: () => Edited }[] = [
+    { icon: 'bold', label: 'Bold', run: () => wrap(value, selection, '**') },
+    { icon: 'italic', label: 'Italic', run: () => wrap(value, selection, '_') },
+    { icon: 'code', label: 'Code', run: () => wrap(value, selection, '`') },
+    { icon: 'codeBlock', label: 'Code block', run: () => block(value, selection) },
+    { icon: 'link', label: 'Link', run: () => link(value, selection) },
+    { icon: 'list', label: 'List', run: () => list(value, selection) },
+  ];
+  if (suggestion !== null) tools.push({ icon: 'suggestion', label: 'Suggest a change', run: () => block(value, selection, 'suggestion', suggestion) });
+
   return (
-    <View style={styles.box}>
-      <TextField label={placeholder} value={value} onChangeText={setValue} multiline autoFocus={autoFocus} />
-      <Button title={submitTitle} onPress={() => void submit()} loading={busy} disabled={!value.trim()} />
-      {onCancel ? <Button title="Cancel" kind="plain" onPress={onCancel} /> : null}
+    <View style={styles.composer}>
+      <View style={styles.bar}>
+        <ChipPicker
+          label="Composer mode"
+          value={mode}
+          onChange={setMode}
+          options={[
+            { value: 'write', label: 'Write' },
+            { value: 'preview', label: 'Preview' },
+          ]}
+        />
+        <View style={styles.actions}>
+          {onCancel ? <Button title="Cancel" kind="plain" disabled={busy} onPress={() => void cancel()} /> : null}
+          <Button title={submitTitle} loading={busy} disabled={!value.trim() || (initialValue !== '' && !dirty)} onPress={() => void submit()} />
+        </View>
+      </View>
+      {mode === 'write' ? (
+        <TextInput
+          ref={input}
+          accessibilityLabel={placeholder}
+          placeholder={placeholder}
+          placeholderTextColor={colors.textMuted}
+          multiline
+          // It grows with its text and the page scrolls, so there is never a scroller in a scroller.
+          scrollEnabled={false}
+          autoFocus={autoFocus}
+          editable={!busy}
+          value={value}
+          selection={moveTo}
+          onChangeText={change}
+          onSelectionChange={(e) => {
+            setSelection(e.nativeEvent.selection);
+            setMoveTo(undefined);
+          }}
+          onFocus={() => setFocused(true)}
+          onBlur={() => setFocused(false)}
+          style={[styles.input, { color: colors.text, backgroundColor: colors.surface, borderColor: focused ? colors.accent : colors.border, opacity: busy ? 0.6 : 1 }]}
+        />
+      ) : (
+        <View style={[styles.preview, { borderColor: colors.border }]}>{value.trim() ? <Markdown content={value} repo={repo} /> : <Text color="textMuted">Nothing to preview</Text>}</View>
+      )}
+      <KeyboardExtender enabled={focused && mode === 'write'}>
+        <ScrollView horizontal keyboardShouldPersistTaps="always" showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tools}>
+          {tools.map((tool) => (
+            <IconButton key={tool.label} icon={tool.icon} label={tool.label} color="text" onPress={() => apply(tool.run())} />
+          ))}
+        </ScrollView>
+      </KeyboardExtender>
     </View>
   );
 }
-const styles = StyleSheet.create({ box: { gap: space.sm } });
+
+const styles = StyleSheet.create({
+  composer: { gap: space.sm },
+  bar: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: space.sm },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' },
+  input: { minHeight: 96, fontSize: 16, borderWidth: 1, borderRadius: radius.md, borderCurve: 'continuous', padding: space.md, textAlignVertical: 'top' },
+  preview: { minHeight: 96, borderWidth: 1, borderStyle: 'dashed', borderRadius: radius.md, borderCurve: 'continuous', padding: space.md },
+  tools: { flexGrow: 1, justifyContent: 'space-evenly', paddingHorizontal: space.xl },
+});

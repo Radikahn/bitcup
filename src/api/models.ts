@@ -170,7 +170,17 @@ export interface Comment {
   deleted?: boolean;
   parent?: { id: number };
   /** `from` is a line in the old file, `to` in the new one; both null means the whole file. */
-  inline?: { path: string; from?: number | null; to?: number | null; start_from?: number | null; start_to?: number | null };
+  inline?: {
+    path: string;
+    from?: number | null;
+    to?: number | null;
+    start_from?: number | null;
+    start_to?: number | null;
+    /** The commented line has changed since. */
+    outdated?: boolean;
+    /** The lines around the comment when it was written, as a small diff. */
+    context_lines?: string;
+  };
   resolution?: { user: Account; created_on: string } | null;
   pending?: boolean;
 }

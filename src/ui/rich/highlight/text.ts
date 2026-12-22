@@ -1,6 +1,5 @@
 const TAB = 4;
 // Characters that reorder or hide code without being visible (the "Trojan Source" attack).
-// eslint-disable-next-line no-control-regex
 const INVISIBLE = /[\u0000-\u0008\u000b-\u001f\u200b\u200e\u200f\u2028\u2029\u202a-\u202e\u2066-\u2069\ufeff]/g;
 
 /**
