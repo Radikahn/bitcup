@@ -13,6 +13,7 @@ import {
 
 import { errorMessage } from '@/api/errors';
 import { Icon, type IconName } from './icon';
+import { straighten } from './smart-punctuation';
 import { Text } from './text';
 import { radius, space, useColors, type ColorToken } from './theme';
 
@@ -73,6 +74,7 @@ interface TextFieldProps extends TextInputProps {
 export function TextField({ label, error, hint, style, multiline, ...props }: TextFieldProps) {
   const colors = useColors();
   const [focused, setFocused] = useState(false);
+  const { value, autoCorrect, onChangeText } = props;
   return (
     <View style={styles.field}>
       <Text variant="caption" color="textMuted">
@@ -84,6 +86,8 @@ export function TextField({ label, error, hint, style, multiline, ...props }: Te
         placeholderTextColor={colors.textMuted}
         multiline={multiline}
         {...props}
+        // Fields that turn off correction hold code, names or paths, where smart punctuation does harm.
+        onChangeText={autoCorrect === false && value !== undefined ? (text) => onChangeText?.(straighten(value, text)) : onChangeText}
         onFocus={(e) => (setFocused(true), props.onFocus?.(e))}
         onBlur={(e) => (setFocused(false), props.onBlur?.(e))}
         style={[

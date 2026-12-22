@@ -5,6 +5,7 @@ import { KeyboardExtender } from 'react-native-keyboard-controller';
 
 import { Button, ChipPicker, confirm, IconButton, showError } from '../controls';
 import type { IconName } from '../icon';
+import { straighten } from '../smart-punctuation';
 import { Text } from '../text';
 import { radius, space, useColors } from '../theme';
 import { getDraft, setDraft } from './composer/drafts';
@@ -140,7 +141,8 @@ export function CommentComposer({
           editable={!busy}
           value={value}
           selection={moveTo}
-          onChangeText={change}
+          // Comments carry code and suggestions, which are applied as they are.
+          onChangeText={(text) => change(straighten(value, text))}
           onSelectionChange={(e) => {
             setSelection(e.nativeEvent.selection);
             setMoveTo(undefined);
