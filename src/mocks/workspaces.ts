@@ -1,7 +1,7 @@
 import type { Account, Comment, Project, Workspace } from '@/api/models';
 import { daysAgo, hoursAgo } from './clock';
 import type { MockDb, MockRepo } from './db';
-import { created, fail, noContent, paginate, text, type MockRequest, type MockServer } from './server';
+import { created, fail, MockResponse, noContent, paginate, text, type MockRequest, type MockServer } from './server';
 
 const API = 'https://api.bitbucket.org/2.0';
 const WEB = 'https://bitbucket.org';
@@ -374,8 +374,14 @@ function registerSnippets(server: MockServer, db: MockDb) {
     for (const part of parts) if (part.name === 'file' && part.filename) next[part.filename] = part.value;
     return next;
   };
+  // The personal workspace is on a Free plan: creating answers 402 in plain text, and the list
+  // has that sentence where a snippet should be.
+  const FREE = 'sam-rivera';
+  const FREE_MESSAGE = 'A workspace on a Free plan does not support snippets. Upgrade to a Standard or Premium plan.';
+
   const create = ({ params, body }: MockRequest) => {
     const { slug } = db.workspace(params.workspace);
+    if (slug === FREE) throw new MockResponse(402, FREE_MESSAGE, { 'content-type': 'text/html' });
     const now = new Date().toISOString();
     const snippet = add(slug, `n${hash().slice(0, 7)}`, '', db.me, now, {});
     snippet.revisions[0].files = apply(snippet, body, {});
@@ -385,6 +391,7 @@ function registerSnippets(server: MockServer, db: MockDb) {
 
   server.on('GET', '/snippets/{workspace}', (request) => {
     const { slug } = db.workspace(request.params.workspace);
+    if (slug === FREE) return { values: [FREE_MESSAGE], pagelen: 10, page: 1, size: 1 };
     // Like Bitbucket, lists omit the creator unless asked, and ignore `q`.
     const withCreator = request.query.fields?.includes('values.creator');
     const items = snippets

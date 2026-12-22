@@ -20,7 +20,9 @@ export function SnippetList() {
   const [owner, setOwner] = useState<Owner>('mine');
   const result = usePagedQuery<Snippet>(['snippets', workspace], path`/snippets/${workspace}`, { fields: '+values.creator', pagelen: 50 });
   // Bitbucket ignores `q` here, so ownership is filtered as pages arrive.
-  const items = result.items
+  // On a Free plan the list holds one value: a sentence, not a snippet.
+  const excluded = result.items.some((s) => typeof s === 'string');
+  const items = (excluded ? [] : result.items)
     .filter((s) => (s.creator?.uuid === me) === (owner === 'mine'))
     .sort((a, b) => b.updated_on.localeCompare(a.updated_on));
   const { hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage } = result;
@@ -35,7 +37,7 @@ export function SnippetList() {
         result={stillLooking(result, items)}
         keyExtractor={(s) => s.id}
         ListHeaderComponent={
-          <View style={styles.header}>
+          excluded ? null : <View style={styles.header}>
             <ChipPicker<Owner>
               label="Show"
               options={[
@@ -58,7 +60,9 @@ export function SnippetList() {
           />
         )}
         empty={
-          owner === 'mine'
+          excluded
+            ? { icon: 'snippet', title: 'Snippets need a paid plan', message: "This workspace's Bitbucket plan doesn't include them." }
+            : owner === 'mine'
             ? { icon: 'snippet', title: 'No snippets of yours', message: 'Snippets are small files you can share.' }
             : { icon: 'snippet', title: 'Nothing shared yet' }
         }

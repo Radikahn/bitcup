@@ -49,10 +49,13 @@ const FALLBACK: Record<ApiErrorKind, string> = {
   server: 'Bitbucket had a problem. Try again in a moment.',
 };
 
+/** 402 comes as plain text, for features the workspace's plan leaves out, such as snippets on Free. */
+export const PLAN_MESSAGE = "This workspace's Bitbucket plan doesn't include this.";
+
 /** Parses `{type:"error", error:{message, detail, fields}}`; tolerates HTML and empty bodies. */
 export function errorFromResponse(status: number, body: string, retryAfter?: string | null): ApiError {
   const kind = kindForStatus(status);
-  let message = FALLBACK[kind];
+  let message = status === 402 ? PLAN_MESSAGE : FALLBACK[kind];
   let fields: Record<string, string[]> = {};
   let requiredScopes: string[] = [];
   let code: string | undefined;

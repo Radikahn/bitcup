@@ -63,6 +63,22 @@ test('snippets are split into mine and shared, with visibility shown', async () 
   expect(screen.getAllByText('Private').length).toBeGreaterThan(0);
 });
 
+test('a workspace whose plan has no snippets says so', async () => {
+  await renderApp('/workspace/sam-rivera/snippets');
+  expect(await screen.findByText('Snippets need a paid plan')).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'New snippet' })).toBeNull();
+});
+
+test('creating a snippet the plan refuses explains why', async () => {
+  await renderApp('/workspace/sam-rivera/snippets/new');
+  await fireEvent.changeText(await screen.findByLabelText('File 1 name'), 'a.txt');
+  await fireEvent.changeText(screen.getByLabelText('File 1 contents'), 'hello');
+  const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+  await fireEvent.press(screen.getByRole('button', { name: 'Create private snippet' }));
+  await waitFor(() => expect(alert.mock.calls[0]?.[1]).toMatch(/plan doesn't include/));
+  alert.mockRestore();
+});
+
 test('publishing a public snippet asks first, and cancelling creates nothing', async () => {
   await renderApp('/workspace/northwind/snippets/new');
   await fireEvent.press(await screen.findByRole('radio', { name: 'Public' }));
