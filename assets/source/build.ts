@@ -1,4 +1,4 @@
-// Renders every icon and splash asset from cup.svg and bit.svg: `bun assets/source/build.ts`.
+// Renders every icon and splash asset from the SVG layers beside it: `bun assets/source/build.ts`.
 // Rasterizes with macOS's `sips` so no image package is needed.
 import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -8,23 +8,42 @@ import { crc32, deflateSync } from 'node:zlib';
 const assets = join(import.meta.dir, '..');
 const work = mkdtempSync(join(tmpdir(), 'bitcup-icons-'));
 
-// Palette from src/ui/theme.ts.
-const accent = '#A8420C';
-const accentDark = '#F59A62';
-const background = '#F6F5F3';
+// Every layer is drawn in this colour in its source file; icon.json and the palettes below recolour it.
+const ink = '#A8420C';
+const background = '#F8F1E3';
 
-const art = ['cup', 'bit']
-  .map((name) => readFileSync(join(import.meta.dir, `${name}.svg`), 'utf8'))
-  .map((svg) => svg.slice(svg.indexOf('>') + 1, svg.lastIndexOf('</svg>')))
-  .join('');
+// Back to front, as in icon.json.
+const layers = ['handle', 'mouth', 'liquid-light', 'liquid', 'cup', 'bits-light', 'bits-mid', 'bits'] as const;
+type Palette = Partial<Record<(typeof layers)[number], string>>;
+const shades = (full: string, mid: string, pale: string): Palette => ({
+  handle: full,
+  cup: full,
+  bits: full,
+  'bits-mid': mid,
+  'bits-light': pale,
+  liquid: mid,
+  'liquid-light': pale,
+});
+const light: Palette = { ...shades(ink, '#C9652B', '#E9A070'), mouth: '#FDF1E2' };
+const dark: Palette = { ...shades('#F59A62', '#C5763F', '#8A4E2C'), mouth: '#3A1D0C' };
+// Android tints this by its alpha alone, so the mouth stays a hole.
+const mono = shades('#FFFFFF', '#FFFFFF', '#FFFFFF');
 
-type Options = { color: string; fill?: string; scale?: number; viewBox?: string };
+const art = Object.fromEntries(
+  layers.map((name) => {
+    const svg = readFileSync(join(import.meta.dir, `${name}.svg`), 'utf8');
+    return [name, svg.slice(svg.indexOf('>') + 1, svg.lastIndexOf('</svg>'))];
+  }),
+);
 
-function compose({ color, fill, scale = 1, viewBox = '0 0 1024 1024' }: Options) {
+type Options = { palette: Palette; fill?: string; scale?: number; viewBox?: string };
+
+function compose({ palette, fill, scale = 1, viewBox = '0 0 1024 1024' }: Options) {
   const offset = 512 * (1 - scale);
+  const drawing = layers.map((name) => (palette[name] ? art[name].replaceAll(ink, palette[name]) : '')).join('');
   return `<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="${viewBox}">${
     fill ? `<rect width="1024" height="1024" fill="${fill}"/>` : ''
-  }<g transform="translate(${offset} ${offset}) scale(${scale})">${art.replaceAll(accent, color)}</g></svg>`;
+  }<g transform="translate(${offset} ${offset}) scale(${scale})">${drawing}</g></svg>`;
 }
 
 function rasterize(svg: string) {
@@ -82,17 +101,17 @@ function emit(name: string, options: Options, alpha = true) {
   console.log(`assets/images/${name}`);
 }
 
-emit('icon.png', { color: accent, fill: background }, false);
+emit('icon.png', { palette: light, fill: background }, false);
 // Android masks adaptive icons to a circle of about 61% of the canvas.
-emit('android-icon-foreground.png', { color: accent, scale: 0.72 });
-emit('android-icon-monochrome.png', { color: '#FFFFFF', scale: 0.72 });
+emit('android-icon-foreground.png', { palette: light, scale: 0.68 });
+emit('android-icon-monochrome.png', { palette: mono, scale: 0.68 });
 // Cropped to the artwork so `imageWidth` in app.json means the size you see.
-const splash = { viewBox: '199 184 644 644' };
-emit('splash-icon.png', { ...splash, color: accent });
-emit('splash-icon-dark.png', { ...splash, color: accentDark });
+const splash = { viewBox: '98 91 800 800' };
+emit('splash-icon.png', { ...splash, palette: light });
+emit('splash-icon-dark.png', { ...splash, palette: dark });
 
 mkdirSync(join(assets, 'BitCup.icon', 'Assets'), { recursive: true });
-for (const name of ['cup.svg', 'bit.svg']) {
-  copyFileSync(join(import.meta.dir, name), join(assets, 'BitCup.icon', 'Assets', name));
+for (const name of layers) {
+  copyFileSync(join(import.meta.dir, `${name}.svg`), join(assets, 'BitCup.icon', 'Assets', `${name}.svg`));
 }
 rmSync(work, { recursive: true, force: true });

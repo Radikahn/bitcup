@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <!-- The last blocks to scatter, like ░. -->
+  <rect fill="#A8420C" x="312" y="722" width="48" height="48" rx="8"/>
+  <rect fill="#A8420C" x="256" y="778" width="48" height="48" rx="8"/>
+  <rect fill="#A8420C" x="200" y="834" width="48" height="48" rx="8"/>
+  <rect fill="#A8420C" x="368" y="834" width="48" height="48" rx="8"/>
+</svg>
