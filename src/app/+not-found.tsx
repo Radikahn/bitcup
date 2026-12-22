@@ -6,7 +6,7 @@ import { EmptyState, Screen } from '@/ui';
 export default function NotFound() {
   return (
     <Screen>
-      <Stack.Screen options={{ headerShown: true, title: 'Not found' }} />
+      <Stack.Screen options={{ headerShown: true, title: 'Not found', headerBackTitle: 'Home', headerBackButtonDisplayMode: 'minimal' }} />
       <EmptyState icon="link" title="Not found" message="BitCup can’t open this link." action={{ title: 'Go to Home', onPress: () => router.replace('/') }} />
     </Screen>
   );
