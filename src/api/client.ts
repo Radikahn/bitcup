@@ -19,6 +19,8 @@ export type QueryValue = string | number | boolean | undefined | null | (string 
 export interface RequestOptions {
   query?: Record<string, QueryValue>;
   signal?: AbortSignal;
+  /** Send no credentials, for public endpoints that reject API tokens (/hook_events). */
+  anonymous?: boolean;
 }
 
 export interface Page<T> {
@@ -112,7 +114,7 @@ export class BitbucketClient {
     const url = buildUrl(p, options?.query);
     const attempt = async (): Promise<TransportResponse> => {
       const requestHeaders: Record<string, string> = { Accept: 'application/json', ...headers };
-      const authorization = await this.credentials.getAuthorization();
+      const authorization = options?.anonymous ? null : await this.credentials.getAuthorization();
       if (authorization) requestHeaders.Authorization = authorization;
       let payload: string | FormData | undefined;
       if (body instanceof FormData) {
