@@ -163,7 +163,7 @@ function EmptyRepository({
       <Row
         title="Add a README"
         leading="add"
-        onPress={() => router.push({ pathname: '/repo/[workspace]/[repo]/edit-file', params: { ...id, path: '', dir: '', new: 'README.md' } })}
+        onPress={() => router.push({ pathname: '/repo/[workspace]/[repo]/edit-file', params: { ...id, ref: branch, new: 'README.md' } })}
       />
     </Section>
   );

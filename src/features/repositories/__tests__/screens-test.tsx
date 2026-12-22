@@ -52,6 +52,18 @@ test('an empty repository explains how to push', async () => {
   expect(screen.getByText(/git remote add origin git@ssh.bitbucket.org:sam-rivera\/recipe-box.git/)).toBeTruthy();
 });
 
+test('a repository without a main branch can be started with a README', async () => {
+  const get = BitbucketClient.prototype.get;
+  const spy = jest.spyOn(BitbucketClient.prototype, 'get').mockImplementation(async function (this: BitbucketClient, url, ...rest) {
+    const data = await get.call(this, url, ...rest);
+    return (url === '/repositories/sam-rivera/recipe-box' ? { ...(data as object), mainbranch: null } : data) as never;
+  });
+  await renderApp('/repo/sam-rivera/recipe-box');
+  await fireEvent.press(await screen.findByText('Add a README'));
+  expect((await screen.findByLabelText('File path')).props.value).toBe('README.md');
+  spy.mockRestore();
+});
+
 test('a fork links to its parent, and back returns to the fork', async () => {
   await renderApp('/repo/sam-rivera/storefront-web');
   await fireEvent.press(await screen.findByText('Forked from'));
