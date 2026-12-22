@@ -22,6 +22,7 @@ bun run test src/features/x         # one area
 bunx expo start --dev-client --port 8082   # Metro; use a free port, others are running
 bun scripts/spec.ts --tag Pipelines  # or a path fragment, or --schema pipeline_step
 bun scripts/live.ts GET '/repositories/{ws}'   # real API, locked to the test workspace
+bun scripts/licences.ts             # after changing dependencies; a test checks the list
 ./scripts/build-dev-client.sh       # only when native dependencies or app.json change
 ```
 
