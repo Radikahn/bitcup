@@ -1,4 +1,5 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
+import * as DocumentPicker from 'expo-document-picker';
 import { router } from 'expo-router';
 import { Alert } from 'react-native';
 
@@ -6,6 +7,7 @@ import { BitbucketClient } from '@/api/client';
 import type { Repository } from '@/api/models';
 import { demoTransport } from '@/mocks/demo';
 import { renderApp } from '@/test-utils';
+import { multipartFile } from '../upload';
 
 // Each step waits on the sample server's simulated latency.
 jest.setTimeout(30_000);
@@ -166,6 +168,21 @@ test('forks, watchers, downloads and history list their contents', async () => {
   await waitFor(() => expect(screen.queryByText('brand-kit.zip')).toBeNull());
   await act(() => router.push(`${REPO}/file-history?path=src%2Fcart%2Fcart.ts`));
   expect(await screen.findByText('Add cart reducer')).toBeTruthy();
+});
+
+test('uploading asks before replacing a download added since the list loaded', async () => {
+  await renderApp(`${REPO}/downloads`);
+  await screen.findByRole('button', { name: 'Upload file' });
+  const send = (name: string, text: string) => {
+    const { body, contentType } = multipartFile('files', name, new TextEncoder().encode(text));
+    return demo.send('POST', '/repositories/northwind/storefront-web/downloads', body, undefined, { 'Content-Type': contentType });
+  };
+  await served(send('notes #2 100%.txt', 'theirs'));
+
+  jest.spyOn(DocumentPicker, 'getDocumentAsync').mockResolvedValue({ canceled: false, assets: [{ name: 'notes #2 100%.txt', uri: 'file:///picked.txt', lastModified: 0 }] });
+  await press('Upload file');
+  await answer('Replace notes_2_100.txt?', 'Cancel');
+  expect(await served(demo.getText('/repositories/northwind/storefront-web/downloads/notes_2_100.txt'))).toBe('theirs');
 });
 
 test('a repository is created with a project and a README', async () => {

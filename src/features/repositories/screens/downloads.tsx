@@ -12,7 +12,7 @@ import { repoKey, repoPath } from '../api';
 import { shareDownload } from '../export-file';
 import { useInvalidateRepository, useRepoRoute } from '../hooks';
 import type { Download } from '../types';
-import { multipartFile } from '../upload';
+import { multipartFile, storedName } from '../upload';
 
 /** Files are read into memory to be sent, so very large ones are better uploaded from a computer. */
 const MAX_UPLOAD_BYTES = 100_000_000;
@@ -44,9 +44,11 @@ export function DownloadsScreen() {
       const file = new File(asset.uri);
       try {
         if (file.size > MAX_UPLOAD_BYTES) throw new Error(`Files over ${fileSize(MAX_UPLOAD_BYTES)} can't be uploaded from BitCup.`);
-        // Bitbucket stores spaces as underscores, and silently replaces a file of the same name.
-        const stored = asset.name.replace(/\s+/g, '_');
-        if (downloads.items.some((d) => d.name === asset.name || d.name === stored)) {
+        // Bitbucket silently replaces a file of the same name. The list on screen can be old, and
+        // holds only the first pages.
+        const stored = storedName(asset.name);
+        const existing = await client.getAll<Pick<Download, 'name'>>(base, { query: { pagelen: 100, fields: 'values.name,next' } }, Infinity);
+        if (existing.some((d) => d.name === asset.name || d.name === stored)) {
           const ok = await confirm({
             title: `Replace ${stored}?`,
             message: 'A download with this name already exists.',
