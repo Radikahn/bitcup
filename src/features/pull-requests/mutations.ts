@@ -11,12 +11,23 @@ import type { ReviewQueue } from './to-review';
 import type { PullRequestRef, ReviewVerdict, Task } from './types';
 
 /** After anything that changes what lists show about this pull request. */
-export function afterChange(queryClient: QueryClient, ref: PullRequestRef, options: { stillWaiting: boolean }) {
-  if (!options.stillWaiting) {
-    const isThis = (pr: PullRequest) => pr.id === ref.id && pr.destination.repository?.full_name === `${ref.workspace}/${ref.repo}`;
-    queryClient.setQueryData<ReviewQueue>(keys.toReview(ref.workspace), (data) => data && { ...data, pullRequests: data.pullRequests.filter((pr) => !isThis(pr)) });
-  }
-  return Promise.all([queryClient.invalidateQueries({ queryKey: keys.detail(ref) }), refreshLists(queryClient, ref.workspace)]);
+export async function afterChange(queryClient: QueryClient, ref: PullRequestRef, options: { stillWaiting: boolean }) {
+  // Too expensive to ask for again, so its copy of this pull request is changed in place.
+  const patchToReview = (change: (pr: PullRequest) => PullRequest[]) =>
+    queryClient.setQueryData<ReviewQueue>(
+      keys.toReview(ref.workspace),
+      (data) =>
+        data && {
+          ...data,
+          pullRequests: data.pullRequests.flatMap((pr) =>
+            pr.id === ref.id && pr.destination.repository?.full_name === `${ref.workspace}/${ref.repo}` ? change(pr) : [pr],
+          ),
+        },
+    );
+  if (!options.stillWaiting) patchToReview(() => []);
+  await Promise.all([queryClient.invalidateQueries({ queryKey: keys.detail(ref) }), refreshLists(queryClient, ref.workspace)]);
+  const latest = queryClient.getQueryData<PullRequest>(keys.detail(ref));
+  if (latest) patchToReview((pr) => (latest.state !== 'OPEN' || latest.draft || latest.queued ? [] : [{ ...pr, ...latest }]));
 }
 
 /**
@@ -93,7 +104,7 @@ export function useCommentActions(ref: PullRequestRef) {
   const key = keys.part(ref, 'comments');
   const base = `${pullRequestPath(ref)}/comments`;
   const patch = (change: (comments: Comment[]) => Comment[]) => queryClient.setQueryData<Comment[]>(key, (comments) => comments && change(comments));
-  const refresh = () => queryClient.invalidateQueries({ queryKey: keys.detail(ref) });
+  const refresh = () => afterChange(queryClient, ref, { stillWaiting: true });
   const replace = (next: Comment) => patch((comments) => comments.map((c) => (c.id === next.id ? { ...c, ...next } : c)));
 
   const add = async (markdown: string, extra: { inline?: DiffAnchor; parent?: { id: number } } = {}) => {

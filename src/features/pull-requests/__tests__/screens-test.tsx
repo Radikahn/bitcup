@@ -236,3 +236,25 @@ test('a task being written survives closing its sheet', async () => {
   await fireEvent.press(screen.getByRole('button', { name: 'Add' }));
   expect(await screen.findByLabelText('What needs doing?')).toHaveProp('value', 'Update the docs');
 });
+
+test('lists count a new comment, and drop what stops waiting for review', async () => {
+  await renderApp('/pull-requests');
+  const title = 'Apply discounts when totalling the cart';
+  const before = (await fetchIt(5)).comment_count!;
+  expect(await screen.findAllByLabelText(`${before} comments`, {}, slow)).toBeTruthy();
+  await act(async () => router.push(`${web}/5`));
+  await fireEvent.changeText(await screen.findByLabelText('Write a comment', {}, slow), 'One more thing');
+  await fireEvent.press(screen.getByRole('button', { name: 'Comment' }));
+  await screen.findByText('One more thing', {}, slow);
+  await act(() => jest.advanceTimersByTimeAsync(1000));
+  await act(async () => router.back());
+  expect(await screen.findAllByLabelText(`${before + 1} comments`, {}, slow)).toBeTruthy();
+  expect(screen.getAllByText(title)).toHaveLength(2);
+
+  await act(async () => router.push(`${web}/5`));
+  await served(teammate.put('/repositories/northwind/storefront-web/pullrequests/5', { draft: true }));
+  await fireEvent.press(await screen.findByRole('checkbox', { name: 'Add a test for two percentage discounts' }, slow));
+  await act(() => jest.advanceTimersByTimeAsync(1000));
+  await act(async () => router.back());
+  await waitFor(() => expect(screen.queryByText(title)).toBeNull(), slow);
+});
