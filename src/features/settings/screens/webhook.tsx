@@ -139,7 +139,8 @@ function Events({ scope, selected, onChange }: { scope: Scope; selected: string[
         action={
           <Button
             kind="plain"
-            title={all ? `Clear ${category.toLowerCase()}` : `All ${category.toLowerCase()}`}
+            title={all ? 'Clear all' : 'Select all'}
+            accessibilityHint={`${category} events`}
             onPress={() => onChange(all ? selected.filter((id) => !ids.includes(id)) : [...new Set([...selected, ...ids])])}
           />
         }>
