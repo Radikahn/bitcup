@@ -11,3 +11,4 @@ export function setDraft(key: string | undefined, text: string | undefined) {
   if (text === undefined) drafts.delete(key);
   else drafts.set(key, text);
 }
+export const clearDrafts = () => drafts.clear();

@@ -87,6 +87,16 @@ test('a snippet shows its files and comments, and opens a file', async () => {
   expect(await screen.findByText(/export async function retry/)).toBeTruthy();
 });
 
+test('deleting a snippet comment asks once', async () => {
+  await renderApp('/workspace/northwind/snippets/Kp7xQd');
+  await screen.findByText('Good call, I will add it.');
+  const agree = answerAlerts('Delete');
+  await fireEvent.press(screen.getAllByRole('button', { name: 'Delete' }).at(-1)!);
+  await waitFor(() => expect(screen.queryByText('Good call, I will add it.')).toBeNull());
+  expect(agree.titles).toEqual(['Delete this comment?']);
+  agree.restore();
+});
+
 test('a recent search runs again, finds code and lists members', async () => {
   Storage.setItemSync('search.recent.demo', JSON.stringify(['cartReducer']));
   await renderApp('/search');

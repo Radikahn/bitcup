@@ -38,7 +38,7 @@ import { PullRequestThread } from '../components/threads';
 import { findQueue } from '../merge';
 import { useCommentActions, usePullRequestActions, useSetVerdict } from '../mutations';
 import { keys, useBuilds, useComments, useDiffStat, useMergeChecks, usePullRequest, useQueueEntry } from '../queries';
-import { screenHref, usePullRequestRoute } from '../route';
+import { draftKeyFor, screenHref, usePullRequestRoute } from '../route';
 import type { PullRequestRef, ReviewVerdict } from '../types';
 
 export function PullRequestDetail() {
@@ -320,7 +320,7 @@ function Conversation({ pullRequest, pr }: { pullRequest: PullRequestRef; pr: Pu
           </View>
         </View>
       ))}
-      <CommentComposer onSubmit={(markdown) => add(markdown)} />
+      <CommentComposer draftKey={draftKeyFor(pullRequest)} suggestion={null} repo={{ ...pullRequest, ref: pr.source.commit?.hash }} onSubmit={(markdown) => add(markdown)} />
     </View>
   );
 }

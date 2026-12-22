@@ -187,7 +187,7 @@ function Readme({ id, hash, branch }: { id: RepoRef; hash: string; branch: strin
         <Row title="Too large to show here" subtitle="Open the file" leading="file" href={links.file(id, path, branch)} />
       ) : (
         <View style={styles.readme}>
-          {isMarkdown(path) ? <Markdown content={content} repo={{ ...id, ref: branch }} /> : <Text selectable>{content}</Text>}
+          {isMarkdown(path) ? <Markdown content={content} repo={{ ...id, ref: branch, path }} /> : <Text selectable>{content}</Text>}
         </View>
       )}
     </Section>

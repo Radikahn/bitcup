@@ -34,8 +34,7 @@ function RepoImage({ run, image }: { run: ImageRun; image: Extract<ImageTarget, 
   const commit = slashed ? branch.data?.target.hash : ref;
   const source = useMediaSource(commit && imagePath(image, commit));
   if (branch.isError || source === 'failed') return <Fallback run={run} />;
-  // Private code must not end up in the image cache on disk.
-  return source ? <Picture run={run} source={source} cachePolicy="memory" /> : null;
+  return source ? <Picture run={run} source={source} /> : null;
 }
 
 function useMediaSource(apiPath: string | undefined) {
@@ -55,7 +54,7 @@ function useMediaSource(apiPath: string | undefined) {
   return source;
 }
 
-function Picture({ run, source, cachePolicy = 'disk' }: { run: ImageRun; source: { uri: string; headers?: Record<string, string> }; cachePolicy?: 'disk' | 'memory' }) {
+function Picture({ run, source }: { run: ImageRun; source: { uri: string; headers?: Record<string, string> } }) {
   const [size, setSize] = useState<{ width: number; height: number }>();
   const [failed, setFailed] = useState(false);
   if (failed) return <Fallback run={run} />;
@@ -63,7 +62,8 @@ function Picture({ run, source, cachePolicy = 'disk' }: { run: ImageRun; source:
     <View style={size ? { width: size.width, maxWidth: '100%' } : styles.loading}>
       <Image
         source={source}
-        cachePolicy={cachePolicy}
+        // Private code, and what private comments link to, must not end up on disk.
+        cachePolicy="memory"
         accessible={!run.link}
         accessibilityRole="image"
         accessibilityLabel={run.alt || 'Image'}

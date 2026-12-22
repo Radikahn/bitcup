@@ -130,7 +130,7 @@ function Comparison({ id, from, to, headBranch, pickers }: { id: RepoRef; from: 
     </View>
   );
 
-  return <DiffView diff={diff.data ?? ''} header={header} />;
+  return <DiffView diff={diff.data} header={header} />;
 }
 
 const styles = StyleSheet.create({

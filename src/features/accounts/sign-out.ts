@@ -4,6 +4,7 @@ import { Image } from 'expo-image';
 import type { Session } from '@/auth/session';
 import { sessionStore } from '@/auth/session-store';
 import { confirm, showError } from '@/ui';
+import { clearDrafts } from '@/ui/rich';
 
 const WHAT_IS_REMOVED: Record<Session['kind'], string> = {
   demo: 'This closes the sample data. You can open it again at any time.',
@@ -31,6 +32,7 @@ export async function confirmSignOut(session: Session) {
   }
   // Preferences saved per account, such as the chosen workspace, use keys ending in the session id.
   for (const key of Storage.getAllKeysSync()) if (key.endsWith(`.${session.id}`)) Storage.removeItemSync(key);
+  clearDrafts();
   // Pictures are cached for all accounts together; the others' load again.
   void Image.clearMemoryCache();
   void Image.clearDiskCache();

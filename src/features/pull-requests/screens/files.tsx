@@ -12,7 +12,7 @@ import { ComposerSheet } from '../components/sheet';
 import { PullRequestThread } from '../components/threads';
 import { useCommentActions } from '../mutations';
 import { useComments, useDiff, useDiffStat, usePullRequest } from '../queries';
-import { usePullRequestRoute } from '../route';
+import { draftKeyFor, usePullRequestRoute } from '../route';
 
 /** Past this, the whole diff is slow to fetch and draw, so files open one at a time. */
 const MAX_LINES = 6000;
@@ -97,6 +97,8 @@ export function PullRequestFiles() {
         visible={!!writing}
         title={line ? `Comment on line ${line}` : 'Comment on file'}
         context={writing?.path}
+        draftKey={writing ? `${draftKeyFor(ref)}-${writing.path}:${writing.from ?? ''}:${writing.to ?? ''}` : undefined}
+        repo={{ ...ref, ref: pr?.source.commit?.hash }}
         onSubmit={(markdown) => add(markdown, { inline: writing! })}
         onClose={() => setWriting(null)}
       />

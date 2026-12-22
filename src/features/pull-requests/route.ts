@@ -16,3 +16,6 @@ export const screenHref = ({ workspace, repo, id }: PullRequestRef, screen: 'mer
   pathname: `/repo/[workspace]/[repo]/pull-requests/[id]/${screen}` as const,
   params: { workspace, repo, id: String(id) },
 });
+
+/** Names an unsent comment, so closing the screen or sheet it is in doesn't lose it. */
+export const draftKeyFor = ({ workspace, repo, id }: PullRequestRef) => `pr-${workspace}/${repo}-${id}`;

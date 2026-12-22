@@ -32,6 +32,8 @@ export function PullRequestThread({ pullRequest, thread, revision }: { pullReque
         context={taskFor?.content.raw}
         placeholder="What needs doing?"
         submitTitle="Add task"
+        draftKey={`task-${taskFor?.id}`}
+        suggestion={null}
         onSubmit={(text) => tasks.add(text, taskFor!)}
         onClose={() => setTaskFor(null)}
       />

@@ -134,15 +134,10 @@ function Comments({ workspace, id }: { workspace: string; id: string }) {
   const url = `${snippetPath(workspace, id)}/comments`;
   const comments = usePagedQuery<Comment>(['snippet', workspace, id, 'comments'], url, { pagelen: 100 });
 
-  /** Rejections propagate so the composer keeps the draft. */
-  const change = async (title: string, run: () => Promise<unknown>) => {
-    try {
-      await run();
-      await comments.refetch();
-    } catch (error) {
-      showError(title, error);
-      throw error;
-    }
+  /** The thread and the composer show what goes wrong, and keep the draft. */
+  const change = async (request: Promise<unknown>) => {
+    await request;
+    await comments.refetch();
   };
 
   return (
@@ -160,17 +155,14 @@ function Comments({ workspace, id }: { workspace: string; id: string }) {
             key={thread[0].id}
             thread={thread}
             currentUserUuid={me}
-            onReply={(parent, raw) => change("Couldn't reply", () => client.post(url, { content: { raw }, parent: { id: parent.id } }))}
-            onEdit={(comment, raw) => change("Couldn't save the comment", () => client.put(`${url}/${comment.id}`, { content: { raw } }))}
-            onDelete={async (comment) => {
-              if (await confirm({ title: 'Delete this comment?', action: 'Delete', destructive: true }))
-                await change("Couldn't delete the comment", () => client.delete(`${url}/${comment.id}`));
-            }}
+            onReply={(parent, raw) => change(client.post(url, { content: { raw }, parent: { id: parent.id } }))}
+            onEdit={(comment, raw) => change(client.put(`${url}/${comment.id}`, { content: { raw } }))}
+            onDelete={(comment) => change(client.delete(`${url}/${comment.id}`))}
           />
         ))
       )}
       {comments.hasNextPage ? <Button kind="plain" title="Load more comments" loading={comments.isFetchingNextPage} onPress={() => void comments.fetchNextPage()} /> : null}
-      <CommentComposer onSubmit={(raw) => change("Couldn't comment", () => client.post(url, { content: { raw } }))} />
+      <CommentComposer draftKey={`snippet-${workspace}/${id}`} suggestion={null} onSubmit={(raw) => change(client.post(url, { content: { raw } }))} />
     </View>
   );
 }

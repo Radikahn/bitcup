@@ -170,7 +170,7 @@ function File({ id, gitRef, file, line }: { id: RepoRef; gitRef: ResolvedRef; fi
     if (kind === 'markdown' && mode === 'rendered') {
       return (
         <ScrollView contentContainerStyle={styles.markdown}>
-          <Markdown content={text} repo={{ ...id, ref: gitRef.name }} />
+          <Markdown content={text} repo={{ ...id, ref: gitRef.name, path: file.path }} />
         </ScrollView>
       );
     }

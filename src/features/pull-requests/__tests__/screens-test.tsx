@@ -117,3 +117,18 @@ test('conflicts name the file and how to fix it', async () => {
   expect(file).toBeTruthy();
   expect(screen.getByText(/git switch 'docs\/contributing'/)).toBeTruthy();
 });
+
+test('a comment on a line survives closing its sheet, and appears under the line once sent', async () => {
+  await renderApp(`${web}/5/files`);
+  const line = /^Added 4: /;
+  await fireEvent.press((await screen.findAllByRole('button', { name: line }, slow))[0]);
+  await fireEvent.changeText(await screen.findByLabelText('Write a comment'), 'Could this be a constant?');
+  await fireEvent.press(screen.getByRole('button', { name: 'Close' }));
+  await waitFor(() => expect(screen.queryByLabelText('Write a comment')).toBeNull());
+
+  await fireEvent.press(screen.getAllByRole('button', { name: line })[0]);
+  expect(await screen.findByLabelText('Write a comment')).toHaveProp('value', 'Could this be a constant?');
+  await fireEvent.press(screen.getByRole('button', { name: 'Comment' }));
+  expect(await screen.findByText('Could this be a constant?', {}, slow)).toBeTruthy();
+  expect(screen.queryByLabelText('Write a comment')).toBeNull();
+});

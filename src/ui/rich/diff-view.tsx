@@ -32,8 +32,8 @@ export interface DiffAnchor {
   to?: number;
 }
 export interface DiffViewProps {
-  /** Raw unified diff, as returned by the diff endpoints. May contain many files. */
-  diff: string;
+  /** Raw unified diff, as returned by the diff endpoints. May contain many files. Until there is one, only the header shows. */
+  diff: string | undefined;
   /** Rendered above the files and scrolls with them. */
   header?: ReactElement;
   /** Scroll to this file once loaded. */
@@ -56,7 +56,7 @@ export function DiffView({ diff, header, initialPath, comments, renderThread, on
   const metrics = useCodeMetrics();
   const insets = useSafeAreaInsets();
   const width = useWindowDimensions().width - insets.left - insets.right;
-  const files = useParsedDiff(diff);
+  const files = useParsedDiff(diff ?? '');
   const [wrap] = useWrapLines();
   const [prefersSideBySide] = useSideBySide();
   const wide = width >= SIDE_BY_SIDE_WIDTH;
@@ -263,7 +263,7 @@ export function DiffView({ diff, header, initialPath, comments, renderThread, on
               ) : null}
             </>
           }
-          ListEmptyComponent={files ? <EmptyState title="No changes" icon="file" /> : <Loading label="Loading changes" />}
+          ListEmptyComponent={diff === undefined ? null : files ? <EmptyState title="No changes" icon="file" /> : <Loading label="Loading changes" />}
           ListFooterComponent={<View style={{ height: selection ? 160 : space.xxl }} />}
           renderItem={({ item, index, target }) => renderRow(item, index, target === 'StickyHeader')}
         />,

@@ -96,12 +96,14 @@ function CommitDetail({ id, commit, file }: { id: RepoRef; commit: Commit; file?
   const all = toThreads(comments.query.data ?? []);
   const inline = all.filter((t) => t[0].inline && (!file || t[0].inline.path === file));
   const general = all.filter((t) => !t[0].inline);
+  const repo = { ...id, ref: hash };
+  const draftKey = `commit-${id.workspace}/${id.repo}-${hash}`;
   const thread = (t: Comment[]) => (
     <CommentThread
       key={t[0].id}
       thread={t}
       currentUserUuid={me}
-      repo={{ ...id, ref: hash }}
+      repo={repo}
       onReply={(parent, markdown) => comments.add(markdown, { parent: { id: parent.id } })}
       onEdit={comments.edit}
       onDelete={comments.remove}
@@ -131,7 +133,7 @@ function CommitDetail({ id, commit, file }: { id: RepoRef; commit: Commit; file?
             </Text>
             {comments.query.error ? <InlineError error={comments.query.error} onRetry={() => void comments.query.refetch()} /> : null}
             {comments.query.isPending ? <Loading /> : general.map(thread)}
-            <CommentComposer placeholder="Comment on this commit" onSubmit={(markdown) => comments.add(markdown)} />
+            <CommentComposer placeholder="Comment on this commit" draftKey={draftKey} suggestion={null} repo={repo} onSubmit={(markdown) => comments.add(markdown)} />
           </View>
         </>
       )}
@@ -151,7 +153,7 @@ function CommitDetail({ id, commit, file }: { id: RepoRef; commit: Commit; file?
   return (
     <>
       <DiffView
-        diff={diff.data ?? ''}
+        diff={diff.data}
         header={header}
         comments={inline.flat()}
         renderThread={thread}
@@ -166,6 +168,8 @@ function CommitDetail({ id, commit, file }: { id: RepoRef; commit: Commit; file?
             </Text>
             <CommentComposer
               autoFocus
+              draftKey={`${draftKey}-${anchor.path}:${anchor.from ?? ''}:${anchor.to ?? ''}`}
+              repo={repo}
               onSubmit={async (markdown) => {
                 await comments.add(markdown, { inline: anchor });
                 setAnchor(null);

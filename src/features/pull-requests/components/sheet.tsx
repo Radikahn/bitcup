@@ -25,7 +25,7 @@ export function Sheet({ visible, title, swipeToClose = true, onClose, children }
   );
 }
 
-interface ComposerSheetProps extends Pick<CommentComposerProps, 'initialValue' | 'placeholder' | 'submitTitle' | 'onSubmit'> {
+interface ComposerSheetProps extends Pick<CommentComposerProps, 'initialValue' | 'placeholder' | 'submitTitle' | 'onSubmit' | 'draftKey' | 'suggestion' | 'repo'> {
   visible: boolean;
   title: string;
   /** What is being answered or commented on. */

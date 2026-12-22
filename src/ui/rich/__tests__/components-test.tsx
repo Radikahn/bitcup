@@ -170,6 +170,12 @@ describe('DiffView', () => {
     expect(screen.queryByLabelText(/^Added 2: import/)).toBeNull();
   });
 
+  test('claims nothing about a diff that is still loading', async () => {
+    await show(<DiffView diff={undefined} header={<Text>Loading diff</Text>} />);
+    expect(screen.getByText('Loading diff')).toBeTruthy();
+    expect(screen.queryByText('No changes')).toBeNull();
+  });
+
   test('says when nothing changed', async () => {
     await show(<DiffView diff="" />);
     expect(await screen.findByText('No changes')).toBeTruthy();
