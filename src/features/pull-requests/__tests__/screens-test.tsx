@@ -1,4 +1,5 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
+import { router } from 'expo-router';
 import { Alert } from 'react-native';
 
 import { BitbucketClient } from '@/api/client';
@@ -82,6 +83,22 @@ test('creating again between the same branches points to the open pull request',
   await renderApp(`${web}/new?source=feature%2Fcart-discounts`);
   expect(await screen.findByText('Already open', {}, slow)).toBeTruthy();
   expect(screen.getByRole('button', { name: 'Create pull request' })).toBeDisabled();
+});
+
+test('closing an edited form asks first, and saving does not', async () => {
+  await renderApp(`${web}/7`);
+  await screen.findByRole('button', { name: 'Mark as ready' }, slow);
+  await act(async () => router.push(`${web}/7/edit`));
+  await fireEvent.changeText(await screen.findByDisplayValue('Redeem gift cards at checkout', {}, slow), 'Pay with gift cards');
+  await act(async () => router.back());
+  expect(alert.mock.lastCall![0]).toBe('Discard your changes?');
+  await answer(alert, 'Cancel');
+  expect(screen).toHavePathname(`${web}/7/edit`);
+
+  await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
+  await waitFor(() => expect(screen).toHavePathname(`${web}/7`), slow);
+  expect(alert).toHaveBeenCalledTimes(1);
+  expect(await screen.findAllByText('Pay with gift cards', {}, slow)).toBeTruthy();
 });
 
 test('tasks can be completed from the pull request', async () => {

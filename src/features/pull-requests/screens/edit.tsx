@@ -8,6 +8,7 @@ import { usePullRequestActions } from '../mutations';
 import { usePullRequest } from '../queries';
 import { usePullRequestRoute } from '../route';
 import type { PullRequestRef } from '../types';
+import { useUnsavedChanges } from '../unsaved';
 
 export function EditPullRequest() {
   const ref = usePullRequestRoute();
@@ -34,11 +35,21 @@ function EditForm({ pullRequest, pr }: { pullRequest: PullRequestRef; pr: PullRe
   const [closeSourceBranch, setCloseSourceBranch] = useState(pr.close_source_branch ?? false);
   const [saving, setSaving] = useState(false);
   const same = destination === pr.source.branch.name;
+  const original = pr.reviewers ?? [];
+  const edited =
+    title !== pr.title ||
+    description !== (pr.description ?? '') ||
+    destination !== pr.destination.branch.name ||
+    closeSourceBranch !== (pr.close_source_branch ?? false) ||
+    reviewers.length !== original.length ||
+    reviewers.some((r) => !original.some((o) => o.uuid === r.uuid));
+  const release = useUnsavedChanges(edited, 'Discard your changes?');
   const submit = async () => {
     setSaving(true);
     try {
       await save(pr, { title, description, destination, reviewers, closeSourceBranch });
       hapticSuccess();
+      release();
       router.back();
     } catch (error) {
       setSaving(false);

@@ -15,6 +15,7 @@ import { Sheet } from '../components/sheet';
 import { createPullRequest, defaultsFrom, DuplicatePullRequest, findOpenPullRequest } from '../draft';
 import { refreshLists, repoPath, useBranchCommits, useBranchDiff, useBranchDiffStat, useDefaultReviewers, type RepoCoords } from '../queries';
 import { useRepoRoute } from '../route';
+import { useUnsavedChanges } from '../unsaved';
 
 export function CreatePullRequest() {
   const repo = useRepoRoute();
@@ -77,6 +78,8 @@ function CreateForm({ repo, initialSource, initialDestination }: { repo: RepoCoo
   };
   const blocked = !ready || nothing || !!duplicate.data || !values.title.trim();
 
+  // Picking branches again is easy, so only what was written or chosen on top of that counts.
+  const release = useUnsavedChanges(title !== null || description !== null || reviewers !== null, 'Discard this pull request?');
   const openExisting = (id: number) => router.replace(links.pullRequest(repo, id));
   const submit = async () => {
     setSaving(true);
@@ -84,6 +87,7 @@ function CreateForm({ repo, initialSource, initialDestination }: { repo: RepoCoo
       const pr = await createPullRequest(client, repo, { ...values, source: source!, destination: destination!, draft, closeSourceBranch });
       void refreshLists(queryClient, repo.workspace);
       hapticSuccess();
+      release();
       openExisting(pr.id);
     } catch (error) {
       setSaving(false);
