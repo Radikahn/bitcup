@@ -10,29 +10,30 @@ import { useSession } from '@/auth/session-provider';
 import { fullDate, plural, timeAgo } from '@/lib/format';
 import { links, pipelineFromUrl } from '@/lib/links';
 import {
+  type Action,
+  ActionBar,
+  ActionButtons,
   Avatar,
   BuildStatusPill,
   Button,
-  ButtonRow,
   confirm,
   ErrorState,
   InlineError,
   Loading,
   Pill,
-  radius,
   Row,
   Screen,
   Section,
   sfSymbol,
+  Sheet,
   showError,
   space,
   Text,
   TextField,
-  useColors,
+  useActionsFloat,
 } from '@/ui';
 import { CommentComposer, Markdown, toThreads } from '@/ui/rich';
 import { StatePill } from '../components/pull-request-row';
-import { Sheet } from '../components/sheet';
 import { TaskList } from '../components/task-list';
 import { PullRequestThread } from '../components/threads';
 import { findQueue } from '../merge';
@@ -46,11 +47,14 @@ export function PullRequestDetail() {
   const queryClient = useQueryClient();
   const query = usePullRequest(ref);
   const pr = query.data;
+  const float = useActionsFloat();
   return (
     <>
       <Stack.Screen options={{ title: `#${ref.id}` }} />
       {pr ? <Menu pullRequest={ref} pr={pr} /> : null}
-      <Screen onRefresh={() => queryClient.invalidateQueries({ queryKey: keys.detail(ref) })}>
+      <Screen
+        onRefresh={() => queryClient.invalidateQueries({ queryKey: keys.detail(ref) })}
+        floating={pr?.state === 'OPEN' && float ? <Actions pullRequest={ref} pr={pr} float /> : undefined}>
         {pr ? <Body pullRequest={ref} pr={pr} /> : query.error ? <ErrorState error={query.error} onRetry={() => void query.refetch()} /> : <Loading />}
       </Screen>
     </>
@@ -59,10 +63,11 @@ export function PullRequestDetail() {
 
 function Body({ pullRequest: ref, pr }: { pullRequest: PullRequestRef; pr: PullRequest }) {
   const open = pr.state === 'OPEN';
+  const float = useActionsFloat();
   return (
     <>
       <Header pr={pr} pullRequest={ref} />
-      {open ? <Actions pullRequest={ref} pr={pr} /> : null}
+      {open && !float ? <Actions pullRequest={ref} pr={pr} /> : null}
       {open && pr.queued ? <QueueCard pullRequest={ref} /> : null}
       {pr.description ? (
         <Section title="Description">
@@ -123,7 +128,7 @@ function Closed({ pr }: { pr: PullRequest & { closed_on?: string | null } }) {
   );
 }
 
-function Actions({ pullRequest, pr }: { pullRequest: PullRequestRef; pr: PullRequest }) {
+function Actions({ pullRequest, pr, float }: { pullRequest: PullRequestRef; pr: PullRequest; float?: boolean }) {
   const router = useRouter();
   const { user } = useSession();
   const setVerdict = useSetVerdict(pullRequest);
@@ -134,44 +139,37 @@ function Actions({ pullRequest, pr }: { pullRequest: PullRequestRef; pr: PullReq
     if (!setVerdict.isPending) setVerdict.mutate({ from: verdict, to: verdict === to ? null : to });
   };
   const isAuthor = pr.author?.uuid === user.uuid;
+  const markReady = () => {
+    setSaving(true);
+    save({ draft: false })
+      .catch((error: unknown) => showError("Couldn't mark this as ready", error))
+      .finally(() => setSaving(false));
+  };
+  const approved = verdict === 'approved';
+  const refused = verdict === 'changes_requested';
+  const actions: Action[] = [];
+  if (!isAuthor) {
+    actions.push(
+      {
+        icon: approved ? 'approved' : 'approve',
+        title: approved ? 'Approved' : 'Approve',
+        accessibilityHint: approved ? 'Withdraws your approval' : undefined,
+        primary: !approved,
+        onPress: () => press('approved'),
+      },
+      {
+        icon: 'requestChanges',
+        title: refused ? 'Changes requested' : 'Request changes',
+        accessibilityHint: refused ? 'Withdraws your request' : undefined,
+        onPress: () => press('changes_requested'),
+      },
+    );
+  }
+  if (pr.draft && isAuthor) actions.push({ icon: 'check', title: 'Mark as ready', primary: true, loading: saving, onPress: markReady });
+  if (!pr.queued && !pr.draft) actions.push({ icon: 'merge', title: 'Merge', primary: isAuthor, onPress: () => router.push(screenHref(pullRequest, 'merge')) });
   // An empty row would still take up its gap.
-  if (isAuthor && pr.queued) return null;
-  return (
-    <ButtonRow>
-      {!isAuthor ? (
-        <>
-          <Button
-            kind={verdict === 'approved' ? 'secondary' : 'primary'}
-            icon={verdict === 'approved' ? 'approved' : 'approve'}
-            title={verdict === 'approved' ? 'Approved' : 'Approve'}
-            accessibilityHint={verdict === 'approved' ? 'Withdraws your approval' : undefined}
-            onPress={() => press('approved')}
-          />
-          <Button
-            kind="secondary"
-            icon="requestChanges"
-            title={verdict === 'changes_requested' ? 'Changes requested' : 'Request changes'}
-            accessibilityHint={verdict === 'changes_requested' ? 'Withdraws your request' : undefined}
-            onPress={() => press('changes_requested')}
-          />
-        </>
-      ) : null}
-      {pr.draft && isAuthor ? (
-        <Button
-          icon="check"
-          title="Mark as ready"
-          loading={saving}
-          onPress={() => {
-            setSaving(true);
-            save({ draft: false })
-              .catch((error: unknown) => showError("Couldn't mark this as ready", error))
-              .finally(() => setSaving(false));
-          }}
-        />
-      ) : null}
-      {!pr.queued && !pr.draft ? <Button kind={isAuthor ? 'primary' : 'secondary'} icon="merge" title="Merge" onPress={() => router.push(screenHref(pullRequest, 'merge'))} /> : null}
-    </ButtonRow>
-  );
+  if (!actions.length) return null;
+  return float ? <ActionBar actions={actions} /> : <ActionButtons actions={actions} />;
 }
 
 const QUEUE_STATUS: Record<string, string> = {
@@ -292,7 +290,6 @@ function Builds({ pullRequest }: { pullRequest: PullRequestRef }) {
 
 const THREADS = 20;
 function Conversation({ pullRequest, pr }: { pullRequest: PullRequestRef; pr: PullRequest }) {
-  const colors = useColors();
   const comments = useComments(pullRequest);
   const { add } = useCommentActions(pullRequest);
   const [showAll, setShowAll] = useState(false);
@@ -307,12 +304,12 @@ function Conversation({ pullRequest, pr }: { pullRequest: PullRequestRef; pr: Pu
       {comments.isError ? <InlineError error={comments.error} onRetry={() => void comments.refetch()} /> : null}
       {shown.length < threads.length ? <Button kind="plain" title={`Show ${plural(threads.length - shown.length, 'earlier thread')}`} onPress={() => setShowAll(true)} /> : null}
       {shown.map((thread) => (
-        <View key={thread[0].id} style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+        <Section key={thread[0].id}>
           {thread[0].inline ? <Where root={thread[0]} pullRequest={pullRequest} /> : null}
           <View style={styles.padded}>
             <PullRequestThread pullRequest={pullRequest} thread={thread} revision={pr.source.commit?.hash} />
           </View>
-        </View>
+        </Section>
       ))}
       <CommentComposer draftKey={draftKeyFor(pullRequest)} suggestion={null} repo={{ ...pullRequest, ref: pr.source.commit?.hash }} onSubmit={(markdown) => add(markdown)} />
     </View>
@@ -406,6 +403,5 @@ const styles = StyleSheet.create({
   wrap: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm },
   padded: { padding: space.lg },
   conversation: { gap: space.md },
-  card: { borderRadius: radius.lg, borderCurve: 'continuous', borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden' },
   form: { padding: space.lg, gap: space.lg },
 });

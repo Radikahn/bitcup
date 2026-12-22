@@ -1,8 +1,7 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { Icon, radius, Row, Screen, Section, space, Text, TextField, useColors } from '@/ui';
-import { Sheet } from './sheet';
+import { Glass, Icon, radius, Row, Screen, Section, Sheet, space, Text, TextField } from '@/ui';
 
 export interface Option {
   value: string;
@@ -24,7 +23,6 @@ export function SelectField({
   onChange: (value: string) => void;
   placeholder?: string;
 }) {
-  const colors = useColors();
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState('');
   const selected = options.find((o) => o.value === value);
@@ -40,12 +38,13 @@ export function SelectField({
         onPress={() => {
           setSearch('');
           setOpen(true);
-        }}
-        style={[styles.box, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-        <Text style={styles.flex} color={selected ? 'text' : 'textMuted'}>
-          {selected?.label ?? placeholder}
-        </Text>
-        <Icon name="chevron" size={13} />
+        }}>
+        <Glass interactive style={styles.box}>
+          <Text style={styles.flex} color={selected ? 'text' : 'textMuted'}>
+            {selected?.label ?? placeholder}
+          </Text>
+          <Icon name="chevron" size={13} />
+        </Glass>
       </Pressable>
       <Sheet visible={open} title={label} onClose={() => setOpen(false)}>
         <Screen>
@@ -75,14 +74,12 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   field: { gap: space.xs },
   box: {
-    minHeight: 46,
+    minHeight: 51,
     flexDirection: 'row',
     alignItems: 'center',
     gap: space.sm,
-    borderWidth: 1,
     borderRadius: radius.md,
-    borderCurve: 'continuous',
-    paddingHorizontal: space.md,
+    paddingHorizontal: space.lg,
     paddingVertical: space.sm,
   },
 });

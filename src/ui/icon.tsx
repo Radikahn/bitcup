@@ -46,6 +46,7 @@ const icons = {
   lock: { ios: 'lock', android: 'lock' },
   merge: { ios: 'arrow.triangle.merge', android: 'merge' },
   more: { ios: 'ellipsis', android: 'more_horiz' },
+  palette: { ios: 'paintpalette', android: 'palette' },
   pause: { ios: 'pause.circle', android: 'pause_circle' },
   people: { ios: 'person.2', android: 'group' },
   pipeline: { ios: 'bolt', android: 'bolt' },

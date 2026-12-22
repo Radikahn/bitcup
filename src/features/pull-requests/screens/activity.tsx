@@ -53,7 +53,7 @@ function Entry({ item, repo }: { item: TimelineItem; repo: RepoRef }) {
           <Text style={styles.name}>{name}</Text> {item.what}
         </Text>
         {item.quote ? (
-          <View style={[styles.quote, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+          <View style={[styles.quote, { backgroundColor: colors.pane, borderColor: colors.rim }]}>
             <Markdown content={item.comment?.content ?? item.quote} repo={repo} />
           </View>
         ) : null}

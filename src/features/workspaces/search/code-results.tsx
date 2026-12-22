@@ -22,9 +22,9 @@ export function chunkLines(chunk: MatchedChunk, term: string) {
 export function CodeResult({ workspace, file, term, onOpen }: { workspace: string; file: CodeMatch; term: string; onOpen: () => void }) {
   const colors = useColors();
   return (
-    <View style={[styles.file, { backgroundColor: colors.surface }]}>
+    <View style={styles.file}>
       <View style={styles.header} accessible accessibilityRole="header">
-        <Icon name="file" size={16} />
+        <Icon name="file" size={16} color="accent" />
         <View style={styles.flex}>
           <Text variant="label" numberOfLines={2}>
             {file.path}
@@ -43,7 +43,7 @@ export function CodeResult({ workspace, file, term, onOpen }: { workspace: strin
             accessibilityRole="link"
             accessibilityLabel={`${file.path}, line ${line}: ${lines.find((l) => l.number === line)?.text.trim() ?? ''}`}
             onPress={onOpen}>
-            <View style={[styles.chunk, { backgroundColor: colors.background, borderColor: colors.border }]}>
+            <View style={[styles.chunk, { backgroundColor: colors.surface, borderColor: colors.border }]}>
               {lines.map((l) => (
                 <View key={l.number} style={styles.line}>
                   <Text variant="mono" color="textMuted" style={styles.number}>

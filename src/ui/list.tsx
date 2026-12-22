@@ -4,6 +4,7 @@ import { isValidElement, useState, type ReactElement, type ReactNode } from 'rea
 import { Pressable, RefreshControl, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import type { PagedResult } from '@/api/hooks';
+import { Glass } from './glass';
 import { Icon, type IconName } from './icon';
 import { EmptyState, ErrorState, InlineError, Loading } from './states';
 import { Text } from './text';
@@ -37,8 +38,8 @@ export function Row({ title, subtitle, leading, trailing, children, href, onPres
   const mark = isValidElement(trailing) && trailing.type === Icon;
   // The visual styles sit on an inner View because Link asChild drops a Pressable's style function.
   const content = (pressed: boolean) => (
-    <View style={[styles.row, { backgroundColor: pressed ? colors.surfaceRaised : colors.surface }]}>
-      {typeof leading === 'string' ? <Icon name={leading} /> : leading}
+    <View style={[styles.row, pressed && { backgroundColor: colors.accentSoft }]}>
+      {typeof leading === 'string' ? <Icon name={leading} color={leading === 'error' ? 'warning' : 'accent'} /> : leading}
       <View style={large ? styles.stacked : styles.inline}>
         {/* A plain row reads its text as one element and leaves any buttons beside it reachable. */}
         <View
@@ -110,13 +111,15 @@ export function Section({ title, footer, action, children }: { title?: string; f
           {action}
         </View>
       ) : null}
-      <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-        {items.map((child, i) => (
-          <View key={i} style={i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border }}>
-            {child}
-          </View>
-        ))}
-      </View>
+      <Glass>
+        <View style={styles.card}>
+          {items.map((child, i) => (
+            <View key={i} style={i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border }}>
+              {child}
+            </View>
+          ))}
+        </View>
+      </Glass>
       {footer ? (
         <Text variant="caption" color="textMuted" style={styles.footer}>
           {footer}
@@ -149,8 +152,12 @@ export function PagedList<T>({ result, renderItem, empty, ListFooterComponent: F
       ListHeaderComponent={isValidElement(header) ? <View style={styles.column}>{header}</View> : header}
       // On wide displays rows keep to the same column as `Screen`. Each is bounded on its own, so the
       // whole width still scrolls, and sheets narrower than the window come out right.
-      renderItem={({ item }) => <View style={styles.column}>{renderItem(item)}</View>}
-      ItemSeparatorComponent={ColumnSeparator}
+      renderItem={({ item, index }) => (
+        <ListPane first={index === 0} last={index === result.items.length - 1}>
+          {renderItem(item)}
+        </ListPane>
+      )}
+      ItemSeparatorComponent={PaneSeparator}
       onEndReached={() => {
         if (result.hasNextPage && !result.isFetchingNextPage && !result.isFetchNextPageError) void result.fetchNextPage();
       }}
@@ -185,16 +192,35 @@ export function Separator() {
   return <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: colors.border }} />;
 }
 
-const ColumnSeparator = () => (
-  <View style={styles.column}>
+/**
+ * One row's share of the pane that a long list sits on. Rows are recycled, so they can't share one sheet
+ * of glass, and a sheet each is slow to scroll. Over a flat page glass has nothing to bend, so a flat
+ * pane in its colour looks the same.
+ */
+export function ListPane({ first, last, children }: { first: boolean; last: boolean; children: ReactNode }) {
+  const colors = useColors();
+  return (
+    <View style={styles.gutter}>
+      <View style={[styles.pane, { backgroundColor: colors.pane, borderColor: colors.rim }, first && styles.first, last && styles.last]}>{children}</View>
+    </View>
+  );
+}
+
+export const PaneSeparator = () => (
+  <View style={styles.gutter}>
     <Separator />
   </View>
 );
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  column: { width: '100%', maxWidth: MAX_CONTENT_WIDTH, alignSelf: 'center' },
-  row: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.lg, paddingVertical: space.md, minHeight: 52 },
+  // Room for the margins too, which rows and headers add inside, so panes line up with the cards of a `Screen`.
+  column: { width: '100%', maxWidth: MAX_CONTENT_WIDTH + 2 * space.lg, alignSelf: 'center' },
+  gutter: { width: '100%', maxWidth: MAX_CONTENT_WIDTH + 2 * space.lg, alignSelf: 'center', paddingHorizontal: space.lg },
+  pane: { overflow: 'hidden', borderCurve: 'continuous', borderLeftWidth: StyleSheet.hairlineWidth, borderRightWidth: StyleSheet.hairlineWidth },
+  first: { borderTopWidth: StyleSheet.hairlineWidth, borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg },
+  last: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomLeftRadius: radius.lg, borderBottomRightRadius: radius.lg },
+  row: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.lg, paddingVertical: space.md, minHeight: 56 },
   inline: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.md },
   stacked: { flex: 1, alignItems: 'flex-start', gap: space.xs },
   rowText: { flex: 1, gap: 2 },
@@ -202,6 +228,7 @@ const styles = StyleSheet.create({
   section: { gap: space.sm },
   sectionHeader: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: space.xs, minHeight: 28 },
   sectionHeaderStacked: { flexDirection: 'column', alignItems: 'flex-start' },
-  card: { borderRadius: radius.lg, borderCurve: 'continuous', borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden' },
+  // Clips pressed rows to the glass, which can't clip its own content.
+  card: { borderRadius: radius.lg, borderCurve: 'continuous', overflow: 'hidden' },
   footer: { paddingHorizontal: space.xs },
 });

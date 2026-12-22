@@ -11,7 +11,7 @@ import type { TreeEntry } from '@/api/models';
 import { useClient, useSession } from '@/auth/session-provider';
 import { fileSize, shortHash } from '@/lib/format';
 import { links, type RepoRef } from '@/lib/links';
-import { ChipPicker, EmptyState, ErrorState, IconButton, Loading, MAX_CONTENT_WIDTH, Screen, showError, space, Text, useColors, type IconName } from '@/ui';
+import { ChipPicker, EmptyState, ErrorState, Glass, IconButton, type IconName, Loading, MAX_CONTENT_WIDTH, radius, Screen, showError, space, Text, useColors } from '@/ui';
 import { CodeView, Markdown } from '@/ui/rich';
 import { repoKey, srcPath } from '../api';
 import { RefPicker } from '../components/ref-picker';
@@ -183,18 +183,18 @@ function File({ id, gitRef, file, line }: { id: RepoRef; gitRef: ResolvedRef; fi
   return (
     // The navigation bar is translucent, and this toolbar doesn't scroll, so start below the bar.
     <SafeAreaView edges={['left', 'right']} style={[styles.fill, { backgroundColor: colors.background, paddingTop: headerHeight }]}>
-      <View style={[styles.header, { borderBottomColor: colors.border }]}>
+      <View style={styles.header}>
         <Text variant="caption" color="textMuted" numberOfLines={2}>
           {[dirname(file.path), fileSize(file.size ?? 0)].filter(Boolean).join(' · ')}
           {file.attributes?.includes('executable') ? ' · Executable' : ''}
         </Text>
         <View style={styles.actions}>
           <RefPicker repo={id} value={gitRef.name} onSelect={(ref) => router.setParams({ ref, line: undefined })} />
-          <View style={styles.icons}>
+          <Glass style={styles.icons}>
             {actions.map((action) => (
               <IconButton key={action.label} {...action} />
             ))}
-          </View>
+          </Glass>
         </View>
         {copied || sharing ? (
           <Text variant="caption" color="success" accessibilityLiveRegion="polite">
@@ -218,7 +218,7 @@ function File({ id, gitRef, file, line }: { id: RepoRef; gitRef: ResolvedRef; fi
           </Text>
         ) : null}
       </View>
-      <View style={styles.fill}>{body()}</View>
+      <View style={styles.sheet}>{body()}</View>
     </SafeAreaView>
   );
 }
@@ -254,9 +254,10 @@ function RepoImage({ id, hash, file }: { id: RepoRef; hash: string; file: FileMe
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  header: { paddingHorizontal: space.lg, paddingVertical: space.sm, gap: space.sm, borderBottomWidth: StyleSheet.hairlineWidth },
+  sheet: { flex: 1, overflow: 'hidden', borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, borderCurve: 'continuous' },
+  header: { paddingHorizontal: space.lg, paddingVertical: space.sm, gap: space.sm },
   actions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: space.sm },
-  icons: { flexDirection: 'row', flexWrap: 'wrap' },
+  icons: { flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: space.xs, borderRadius: radius.lg },
   markdown: { width: '100%', maxWidth: MAX_CONTENT_WIDTH, alignSelf: 'center', padding: space.lg },
   image: { flex: 1, margin: space.lg },
 });

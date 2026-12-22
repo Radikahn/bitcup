@@ -21,6 +21,7 @@ import {
   Pill,
   Row,
   Screen,
+  Sheet,
   showError,
   space,
   Text,
@@ -29,7 +30,6 @@ import {
 import { refPath, repoKey, repoPath, resolveRef } from '../api';
 import { authorName } from '../components/commit-row';
 import { RefPicker } from '../components/ref-picker';
-import { Sheet } from '../components/sheet';
 import { checkoutCommand } from '../files';
 import { useCopy, useInvalidateRepository, useRepoRoute, useRepository } from '../hooks';
 

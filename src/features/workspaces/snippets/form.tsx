@@ -129,9 +129,7 @@ function SnippetForm({ workspace, snippet, originals = [] }: { workspace: string
           value={isPrivate ? 'private' : 'public'}
           onChange={(v) => setPrivate(v === 'private')}
         />
-        <View
-          accessibilityLiveRegion="polite"
-          style={[styles.notice, { backgroundColor: isPrivate ? colors.surfaceRaised : colors.warningSoft }]}>
+        <View accessibilityLiveRegion="polite" style={[styles.notice, { backgroundColor: isPrivate ? colors.surfaceRaised : colors.warningSoft }]}>
           <Text variant="caption" color={isPrivate ? 'textMuted' : 'warning'}>
             {isPrivate ? 'Only workspace members can see it.' : 'Public: anyone on the internet can see it.'}
           </Text>
@@ -194,7 +192,7 @@ function SnippetForm({ workspace, snippet, originals = [] }: { workspace: string
 
 const styles = StyleSheet.create({
   group: { gap: space.sm },
-  notice: { padding: space.md, borderRadius: radius.md },
+  notice: { paddingHorizontal: space.lg, paddingVertical: space.md, borderRadius: radius.md, borderCurve: 'continuous' },
   file: { gap: space.sm, borderTopWidth: StyleSheet.hairlineWidth, paddingTop: space.lg },
   code: { fontFamily: 'Menlo', fontSize: 14 },
 });

@@ -1,5 +1,7 @@
 import { Stack } from 'expo-router';
 
+import { stackOptions } from '@/ui';
+
 export const unstable_settings = { anchor: '(tabs)' };
 
 /**
@@ -9,7 +11,7 @@ export const unstable_settings = { anchor: '(tabs)' };
  */
 export default function AppLayout() {
   return (
-    <Stack screenOptions={{ headerBackButtonDisplayMode: 'minimal' }}>
+    <Stack screenOptions={stackOptions}>
       <Stack.Screen name="(tabs)" options={{ headerShown: false, title: 'Home' }} />
       {/* Presentation has to be known before a screen opens, so sheets are listed here. */}
       <Stack.Screen name="repo/[workspace]/[repo]/pull-requests/new" options={{ presentation: 'modal' }} />

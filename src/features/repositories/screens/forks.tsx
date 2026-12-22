@@ -7,11 +7,10 @@ import { repoCoords, type Repository } from '@/api/models';
 import { useClient } from '@/auth/session-provider';
 import { timeAgo } from '@/lib/format';
 import { links, type RepoRef } from '@/lib/links';
-import { Button, confirm, hapticSuccess, PagedList, Row, Screen, showError, space, SwitchField, Text, TextField } from '@/ui';
+import { Button, confirm, hapticSuccess, PagedList, Row, Screen, Sheet, showError, space, SwitchField, Text, TextField } from '@/ui';
 import { useCurrentWorkspace } from '@/workspace/current-workspace';
 import { repoKey, repoPath, waitForFork } from '../api';
 import { SelectField } from '../components/select-field';
-import { Sheet } from '../components/sheet';
 import { NAME_NEEDS_LATIN, slugify } from '../files';
 import { useInvalidateRepository, useProjects, useRepoRoute, useRepository } from '../hooks';
 

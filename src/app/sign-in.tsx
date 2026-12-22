@@ -40,7 +40,7 @@ export default function SignIn() {
             onPress={() => router.push('/sign-in-token')}
           />
           <View style={styles.demo}>
-            <Button kind="plain" title="Try the demo" onPress={() => void completeSignIn(demoSession())} />
+            <Button kind="secondary" icon="play" title="Try the demo" onPress={() => void completeSignIn(demoSession())} />
             <Text variant="caption" color="textMuted" style={styles.centered}>
               Made-up repositories and pull requests to explore. No account needed, and nothing leaves this device.
             </Text>
@@ -68,6 +68,6 @@ const styles = StyleSheet.create({
   name: { fontSize: 32, lineHeight: 40, textAlign: 'center' },
   centered: { textAlign: 'center' },
   actions: { gap: space.md },
-  demo: { gap: space.xs },
+  demo: { gap: space.sm },
   legal: { alignItems: 'center' },
 });

@@ -7,9 +7,8 @@ import { and, quote } from '@/api/query-string';
 import { shortHash, timeAgo } from '@/lib/format';
 import type { RepoRef } from '@/lib/links';
 import { useDebounced } from '@/lib/use-debounced';
-import { Button, ChipPicker, Icon, PagedList, radius, Row, space, Text, TextField, useColors } from '@/ui';
+import { Button, ChipPicker, Glass, Icon, PagedList, radius, Row, Section, Sheet, space, Text, TextField } from '@/ui';
 import { repoKey, repoPath } from '../api';
-import { Sheet } from './sheet';
 
 export interface PickedRef {
   type: 'branch' | 'tag' | 'commit';
@@ -31,7 +30,6 @@ interface ButtonProps {
 
 /** A button showing the current choice that opens a searchable list of branches and tags. */
 export function RefPicker({ repo, value, onSelect, label = 'Branch or tag', branchesOnly }: ButtonProps) {
-  const colors = useColors();
   const [open, setOpen] = useState(false);
   const shown = value && /^[0-9a-f]{40}$/i.test(value) ? shortHash(value) : (value ?? 'Choose');
   return (
@@ -41,12 +39,14 @@ export function RefPicker({ repo, value, onSelect, label = 'Branch or tag', bran
         accessibilityLabel={`${label}: ${shown}`}
         accessibilityHint={branchesOnly ? 'Opens the list of branches' : 'Opens the list of branches and tags'}
         onPress={() => setOpen(true)}
-        style={[styles.button, { backgroundColor: colors.surfaceRaised }]}>
-        <Icon name="branch" size={16} color="text" />
-        <Text variant="label" numberOfLines={2} ellipsizeMode="middle" style={styles.name}>
-          {shown}
-        </Text>
-        <Icon name="chevron" size={12} />
+        style={styles.place}>
+        <Glass interactive style={styles.button}>
+          <Icon name="branch" size={16} color="accent" />
+          <Text variant="label" numberOfLines={2} ellipsizeMode="middle" style={styles.name}>
+            {shown}
+          </Text>
+          <Icon name="arrowDown" size={12} />
+        </Glass>
       </Pressable>
       <RefSheet
         repo={repo}
@@ -125,7 +125,11 @@ function RefList({ repo, value, offer, anyLabel, onPick }: Pick<SheetProps, 'rep
               ]}
             />
           )}
-          {hash ? <Row title={`Use commit ${shortHash(hash)}`} leading="commit" onPress={() => onPick({ type: 'commit', name: hash, hash })} /> : null}
+          {hash ? (
+            <Section>
+              <Row title={`Use commit ${shortHash(hash)}`} leading="commit" onPress={() => onPick({ type: 'commit', name: hash, hash })} />
+            </Section>
+          ) : null}
           {anyLabel ? <Button kind="secondary" title={anyLabel} onPress={() => onPick(null)} /> : null}
         </View>
       }
@@ -144,17 +148,15 @@ function RefList({ repo, value, offer, anyLabel, onPick }: Pick<SheetProps, 'rep
 }
 
 const styles = StyleSheet.create({
+  place: { alignSelf: 'flex-start', maxWidth: '100%' },
   button: {
     flexDirection: 'row',
     alignItems: 'center',
-    alignSelf: 'flex-start',
     gap: space.sm,
     minHeight: 44,
-    maxWidth: '100%',
-    paddingHorizontal: space.md,
+    paddingHorizontal: space.lg,
     paddingVertical: space.sm,
-    borderRadius: radius.md,
-    borderCurve: 'continuous',
+    borderRadius: radius.full,
   },
   name: { flexShrink: 1 },
   header: { padding: space.lg, gap: space.md },

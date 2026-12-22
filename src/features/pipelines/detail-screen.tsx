@@ -6,7 +6,7 @@ import { useApiQuery } from '@/api/hooks';
 import type { Commit } from '@/api/models';
 import { duration, firstLine, fullDate, shortHash } from '@/lib/format';
 import { links, type RepoRef } from '@/lib/links';
-import { Button, ButtonRow, confirm, InlineError, Loading, Pill, QueryScreen, Row, Section, space, Text, useColors } from '@/ui';
+import { Button, ButtonRow, confirm, Glass, InlineError, Loading, Pill, QueryScreen, Row, Section, space, Text, useColors } from '@/ui';
 import { sameTarget, useRunPipeline, useStartStep, useStopPipeline } from './actions';
 import { isActive, repoKey, repoPath, usePipeline, usePipelineByNumber, useRepoRef, useSteps } from './api';
 import { definitionLabel, elapsed, refKind, refLabel, triggerLabel } from './describe';
@@ -86,11 +86,11 @@ function Summary({ repo, pipeline }: { repo: RepoRef; pipeline: Pipeline }) {
         </Text>
       </View>
       {problem ? (
-        <View style={[styles.problem, { backgroundColor: colors.dangerSoft }]}>
+        <Glass tint={colors.dangerSoft} style={styles.problem}>
           <Text variant="caption" color="danger">
             {isOutOfMinutes(problem) ? OUT_OF_MINUTES_MESSAGE : problem}
           </Text>
-        </View>
+        </Glass>
       ) : null}
       <Section>
         <Fact label={refKind(target)} value={refLabel(target)} />
@@ -246,7 +246,7 @@ export function ReportResultPill({ result }: { result: NonNullable<Report['resul
 
 const styles = StyleSheet.create({
   summary: { gap: space.sm },
-  problem: { padding: space.md, borderRadius: 10 },
+  problem: { padding: space.lg },
   fact: { flexDirection: 'row', alignItems: 'center', gap: space.lg, paddingHorizontal: space.lg, paddingVertical: space.md, minHeight: 48, flexWrap: 'wrap' },
   factStacked: { flexDirection: 'column', alignItems: 'flex-start', gap: space.xs },
   factValue: { flex: 1, textAlign: 'right' },

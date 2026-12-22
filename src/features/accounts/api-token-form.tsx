@@ -7,7 +7,7 @@ import { KeyboardController } from 'react-native-keyboard-controller';
 import { errorMessage } from '@/api/errors';
 import { API_TOKENS_URL, SignInError, verifyApiToken } from '@/auth/api-token';
 import type { Session } from '@/auth/session';
-import { Avatar, Button, Icon, radius, Section, showError, space, Text, TextField, useColors } from '@/ui';
+import { Avatar, Button, Glass, Icon, Section, showError, space, Text, TextField, useColors } from '@/ui';
 import { completeSignIn } from './complete-sign-in';
 import { gapsFor, scopeGroups, worthWarning, type ScopeGap } from './scopes';
 
@@ -129,8 +129,8 @@ export function ApiTokenForm({ initialEmail = '', onSignedIn }: Props) {
             key={`${dark} ${scale}`}
             acceptedContentTypes={['plain-text']}
             displayMode="iconAndLabel"
-            cornerStyle="medium"
-            backgroundColor={colors.surfaceRaised}
+            cornerStyle="capsule"
+            backgroundColor={colors.pane}
             foregroundColor={colors.text}
             style={[styles.paste, { height: 44 * scale, width: 120 * scale }]}
             onPress={(data) => {
@@ -167,10 +167,9 @@ const LEVELS: { level: (typeof scopeGroups)[number]['level']; title: string }[] 
 ];
 
 function ScopeList() {
-  const colors = useColors();
   const [open, setOpen] = useState(false);
   return (
-    <View style={[styles.scopes, { borderColor: colors.border, backgroundColor: colors.surface }]}>
+    <Glass>
       <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} onPress={() => setOpen(!open)} style={styles.scopesToggle}>
         <Text variant="label" color="accent" style={styles.flex}>
           {open ? 'Hide scopes' : 'Show scopes and what they’re for'}
@@ -200,7 +199,7 @@ function ScopeList() {
             </View>
           ))
         : null}
-    </View>
+    </Glass>
   );
 }
 
@@ -248,9 +247,8 @@ const styles = StyleSheet.create({
   step: { flexDirection: 'row', gap: space.md },
   number: { fontWeight: '700', minWidth: 18, fontVariant: ['tabular-nums'] },
   stepBody: { flex: 1, gap: space.md },
-  scopes: { borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.md, borderCurve: 'continuous' },
-  scopesToggle: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 44, paddingHorizontal: space.md, paddingVertical: space.sm },
-  level: { gap: space.md, padding: space.md, paddingTop: space.sm },
+  scopesToggle: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 52, paddingHorizontal: space.lg, paddingVertical: space.sm },
+  level: { gap: space.md, padding: space.lg, paddingTop: space.sm },
   scope: { gap: 2 },
   paste: { maxWidth: '100%', marginTop: -space.sm },
   person: { flexDirection: 'row', alignItems: 'center', gap: space.md },
