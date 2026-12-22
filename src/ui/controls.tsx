@@ -1,15 +1,6 @@
 import * as Haptics from 'expo-haptics';
 import { useState, type ReactNode } from 'react';
-import {
-  ActivityIndicator,
-  Alert,
-  Pressable,
-  StyleSheet,
-  Switch,
-  TextInput,
-  View,
-  type TextInputProps,
-} from 'react-native';
+import { ActivityIndicator, Alert, Pressable, StyleSheet, Switch, TextInput, type TextInputProps, useWindowDimensions, View } from 'react-native';
 
 import { errorMessage } from '@/api/errors';
 import { Icon, type IconName } from './icon';
@@ -36,6 +27,8 @@ export function Button({ title, onPress, kind = 'primary', icon, loading, disabl
   };
   const { bg, fg } = look[kind];
   const inactive = disabled || loading;
+  // At the accessibility text sizes the icon's room decides whether a long word breaks in two.
+  const roomForIcon = useWindowDimensions().fontScale <= 1.5;
   return (
     <Pressable
       accessibilityRole="button"
@@ -45,7 +38,7 @@ export function Button({ title, onPress, kind = 'primary', icon, loading, disabl
       disabled={inactive}
       onPress={onPress}
       style={({ pressed }) => [styles.button, { backgroundColor: bg, opacity: disabled ? 0.45 : pressed ? 0.75 : 1 }]}>
-      {loading ? <ActivityIndicator color={colors[fg]} /> : icon ? <Icon name={icon} color={fg} size={18} /> : null}
+      {loading ? <ActivityIndicator color={colors[fg]} /> : icon && roomForIcon ? <Icon name={icon} color={fg} size={18} /> : null}
       <Text variant="label" color={fg} style={styles.buttonText}>
         {title}
       </Text>
