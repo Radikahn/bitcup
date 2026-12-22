@@ -1,5 +1,5 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { path } from '@/api/client';
 import { useApiQuery } from '@/api/hooks';
@@ -109,12 +109,14 @@ function Summary({ repo, pipeline }: { repo: RepoRef; pipeline: Pipeline }) {
 }
 
 function Fact({ label, value }: { label: string; value: string }) {
+  // Beside its label, a date or branch name gets a few letters per line at the accessibility text sizes.
+  const stacked = useWindowDimensions().fontScale > 1.5;
   return (
-    <View style={styles.fact} accessible accessibilityLabel={`${label}: ${value}`}>
+    <View style={[styles.fact, stacked && styles.factStacked]} accessible accessibilityLabel={`${label}: ${value}`}>
       <Text variant="caption" color="textMuted">
         {label}
       </Text>
-      <Text variant="label" style={styles.factValue}>
+      <Text variant="label" style={!stacked && styles.factValue}>
         {value}
       </Text>
     </View>
@@ -246,6 +248,7 @@ const styles = StyleSheet.create({
   summary: { gap: space.sm },
   problem: { padding: space.md, borderRadius: 10 },
   fact: { flexDirection: 'row', alignItems: 'center', gap: space.lg, paddingHorizontal: space.lg, paddingVertical: space.md, minHeight: 48, flexWrap: 'wrap' },
+  factStacked: { flexDirection: 'column', alignItems: 'flex-start', gap: space.xs },
   factValue: { flex: 1, textAlign: 'right' },
   start: { paddingHorizontal: space.lg, paddingBottom: space.md },
 });
