@@ -4,6 +4,7 @@ import { Platform, ScrollView, StyleSheet, TextInput, View } from 'react-native'
 import { KeyboardExtender } from 'react-native-keyboard-controller';
 
 import { Button, ChipPicker, confirm, IconButton, showError } from '../controls';
+import { Glass } from '../glass';
 import type { IconName } from '../icon';
 import { straighten } from '../smart-punctuation';
 import { Text } from '../text';
@@ -130,36 +131,39 @@ export function CommentComposer({
         </View>
       </View>
       {mode === 'write' ? (
-        <TextInput
-          ref={input}
-          accessibilityLabel={placeholder}
-          placeholder={placeholder}
-          placeholderTextColor={colors.textMuted}
-          multiline
-          // It grows with its text and the page scrolls, so there is never a scroller in a scroller.
-          scrollEnabled={false}
-          autoFocus={autoFocus}
-          editable={!busy}
-          value={value}
-          selection={moveTo}
-          // Comments carry code and suggestions, which are applied as they are.
-          onChangeText={(text) => change(straighten(value, text))}
-          onSelectionChange={(e) => {
-            setSelection(e.nativeEvent.selection);
-            setMoveTo(undefined);
-          }}
-          onTouchStart={() => setBarReady(true)}
-          onTouchCancel={() => setBarReady(focused)}
-          onFocus={() => {
-            setFocused(true);
-            setBarReady(true);
-          }}
-          onBlur={() => {
-            setFocused(false);
-            setBarReady(false);
-          }}
-          style={[styles.input, { color: colors.text, backgroundColor: colors.surface, borderColor: focused ? colors.accent : colors.border, opacity: busy ? 0.6 : 1 }]}
-        />
+        <Glass style={[styles.field, { borderColor: focused ? colors.accent : 'transparent' }]}>
+          <TextInput
+            ref={input}
+            accessibilityLabel={placeholder}
+            placeholder={placeholder}
+            placeholderTextColor={colors.textMuted}
+            multiline
+            // It grows with its text and the page scrolls, so there is never a scroller in a scroller.
+            scrollEnabled={false}
+            autoFocus={autoFocus}
+            editable={!busy}
+            value={value}
+            selection={moveTo}
+            // Comments carry code and suggestions, which are applied as they are.
+            onChangeText={(text) => change(straighten(value, text))}
+            onSelectionChange={(e) => {
+              setSelection(e.nativeEvent.selection);
+              setMoveTo(undefined);
+            }}
+            onTouchStart={() => setBarReady(true)}
+            onTouchCancel={() => setBarReady(focused)}
+            onFocus={() => {
+              setFocused(true);
+              setBarReady(true);
+            }}
+            onBlur={() => {
+              setFocused(false);
+              setBarReady(false);
+            }}
+            selectionColor={colors.accent}
+            style={[styles.input, { color: busy ? colors.textMuted : colors.text }]}
+          />
+        </Glass>
       ) : (
         <View style={[styles.preview, { borderColor: colors.border }]}>{value.trim() ? <Markdown content={value} repo={repo} /> : <Text color="textMuted">Nothing to preview</Text>}</View>
       )}
@@ -179,8 +183,9 @@ const styles = StyleSheet.create({
   composer: { gap: space.sm },
   bar: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: space.sm },
   actions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' },
-  input: { minHeight: 96, fontSize: 16, borderWidth: 1, borderRadius: radius.md, borderCurve: 'continuous', padding: space.md, textAlignVertical: 'top' },
-  preview: { minHeight: 96, borderWidth: 1, borderStyle: 'dashed', borderRadius: radius.md, borderCurve: 'continuous', padding: space.md },
+  field: { borderWidth: 1.5, borderRadius: radius.md },
+  input: { minHeight: 96, fontSize: 16, padding: space.lg, paddingTop: space.md, textAlignVertical: 'top' },
+  preview: { minHeight: 96, borderWidth: 1, borderStyle: 'dashed', borderRadius: radius.md, borderCurve: 'continuous', padding: space.lg },
   host: { position: 'absolute', left: 0, right: 0, bottom: 0 },
   tools: { flexGrow: 1, justifyContent: 'space-evenly', paddingHorizontal: space.xl },
 });

@@ -9,7 +9,7 @@ import type { Comment, DiffStat, PullRequest } from '@/api/models';
 import { useClient } from '@/auth/session-provider';
 import { plural } from '@/lib/format';
 import { useQueryParams } from '@/lib/query-params';
-import { Button, EmptyState, ErrorState, InlineError, Loading, Row, Separator, sfSymbol, space, Text, TextField, useColors, type IconName } from '@/ui';
+import { Button, EmptyState, ErrorState, type IconName, InlineError, ListPane, Loading, PaneSeparator, Row, sfSymbol, space, Text, TextField, useColors } from '@/ui';
 import { DiffView, toThreads, type DiffAnchor } from '@/ui/rich';
 import { ComposerSheet } from '../components/sheet';
 import { PullRequestThread } from '../components/threads';
@@ -152,7 +152,7 @@ export function FileList({ files, comments = [], note, onSelect }: { files: Diff
       contentInsetAdjustmentBehavior="automatic"
       keyboardShouldPersistTaps="handled"
       keyExtractor={filePath}
-      ItemSeparatorComponent={Separator}
+      ItemSeparatorComponent={PaneSeparator}
       ListEmptyComponent={<EmptyState title="No files found" icon="file" />}
       ListHeaderComponent={
         <View style={styles.header}>
@@ -160,19 +160,21 @@ export function FileList({ files, comments = [], note, onSelect }: { files: Diff
           {files.length > 8 ? <TextField label="Find a file" value={text} onChangeText={setText} autoCapitalize="none" autoCorrect={false} /> : null}
         </View>
       }
-      renderItem={({ item }) => {
+      renderItem={({ item, index }) => {
         const path = filePath(item);
         const { icon, label } = CHANGE[item.status] ?? { icon: 'error', label: item.status.replace(/_/g, ' ') };
         const count = comments.filter((c) => c.inline?.path === path && !c.deleted).length;
         const moved = item.status === 'renamed' ? ` from ${item.old?.path}` : '';
         return (
-          <Row
-            leading={icon}
-            title={path}
-            titleLines={3}
-            subtitle={`${label}${moved}, +${item.lines_added} −${item.lines_removed}${count ? `, ${plural(count, 'comment')}` : ''}`}
-            onPress={onSelect && (() => onSelect(path))}
-          />
+          <ListPane first={index === 0} last={index === shown.length - 1}>
+            <Row
+              leading={icon}
+              title={path}
+              titleLines={3}
+              subtitle={`${label}${moved}, +${item.lines_added} −${item.lines_removed}${count ? `, ${plural(count, 'comment')}` : ''}`}
+              onPress={onSelect && (() => onSelect(path))}
+            />
+          </ListPane>
         );
       }}
     />

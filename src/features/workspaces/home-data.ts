@@ -8,3 +8,6 @@ export function useRecentRepositories(workspace: string) {
     return page.values;
   });
 }
+
+/** A count for a tile. Only what has been read can be counted, so "25+" says there is more. */
+export const countOf = (read: unknown[], more: boolean) => `${read.length.toLocaleString()}${more ? '+' : ''}`;

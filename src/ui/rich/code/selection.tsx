@@ -1,11 +1,13 @@
 import * as Clipboard from 'expo-clipboard';
 import * as Haptics from 'expo-haptics';
 import { useState } from 'react';
-import { Modal, StyleSheet, TextInput, View } from 'react-native';
+import { StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { plural } from '@/lib/format';
 import { Button, hapticSuccess, IconButton } from '../../controls';
+import { Glass } from '../../glass';
+import { Sheet } from '../../sheet';
 import { Text } from '../../text';
 import { space, useColors } from '../../theme';
 import { MONO, useCodeMetrics } from './metrics';
@@ -42,11 +44,10 @@ export async function copyText(text: string) {
 
 /** Bar shown over the bottom of the list while lines are selected. */
 export function SelectionBar({ count, getText, onDone }: { count: number; getText: () => string; onDone: () => void }) {
-  const colors = useColors();
   const insets = useSafeAreaInsets();
   const [text, setText] = useState<string>();
   return (
-    <View style={[styles.bar, { backgroundColor: colors.surface, borderTopColor: colors.border, paddingBottom: Math.max(insets.bottom, space.sm) }]}>
+    <Glass style={[styles.bar, { bottom: Math.max(insets.bottom, space.md) }]}>
       <View style={styles.summary}>
         <Text variant="label" accessibilityLiveRegion="polite" style={styles.fill}>
           {plural(count, 'line')} selected
@@ -58,7 +59,7 @@ export function SelectionBar({ count, getText, onDone }: { count: number; getTex
         <Button title="Select text" kind="secondary" onPress={() => setText(getText())} />
       </View>
       <TextSheet text={text} onClose={() => setText(undefined)} />
-    </View>
+    </Glass>
   );
 }
 
@@ -66,33 +67,24 @@ function TextSheet({ text, onClose }: { text: string | undefined; onClose: () =>
   const colors = useColors();
   const metrics = useCodeMetrics();
   return (
-    <Modal visible={text !== undefined} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
-      <View style={[styles.fill, { backgroundColor: colors.surface }]}>
-        <View style={styles.sheetHeader}>
-          <Text variant="heading" accessibilityRole="header" style={styles.fill}>
-            Select text
-          </Text>
-          <Button title="Done" kind="plain" onPress={onClose} />
-        </View>
-        <TextInput
-          accessibilityLabel="Selected code"
-          editable={false}
-          multiline
-          scrollEnabled
-          allowFontScaling={false}
-          value={text?.slice(0, MAX_EDITABLE)}
-          style={[styles.fill, styles.sheetText, { color: colors.text, fontFamily: MONO, fontSize: metrics.fontSize, lineHeight: metrics.lineHeight }]}
-        />
-      </View>
-    </Modal>
+    <Sheet visible={text !== undefined} title="Select text" onClose={onClose}>
+      <TextInput
+        accessibilityLabel="Selected code"
+        editable={false}
+        multiline
+        scrollEnabled
+        allowFontScaling={false}
+        value={text?.slice(0, MAX_EDITABLE)}
+        style={[styles.fill, styles.sheetText, { color: colors.text, backgroundColor: colors.surface, fontFamily: MONO, fontSize: metrics.fontSize, lineHeight: metrics.lineHeight }]}
+      />
+    </Sheet>
   );
 }
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  bar: { position: 'absolute', left: 0, right: 0, bottom: 0, borderTopWidth: StyleSheet.hairlineWidth, paddingHorizontal: space.lg, paddingTop: space.xs, gap: space.sm },
+  bar: { position: 'absolute', left: space.md, right: space.md, paddingLeft: space.lg, paddingRight: space.sm, paddingTop: space.xs, paddingBottom: space.md, gap: space.xs },
   summary: { flexDirection: 'row', alignItems: 'center' },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
-  sheetHeader: { flexDirection: 'row', alignItems: 'center', paddingLeft: space.lg, paddingTop: space.sm },
-  sheetText: { paddingHorizontal: space.lg, textAlignVertical: 'top' },
+  sheetText: { marginTop: space.md, padding: space.lg, textAlignVertical: 'top' },
 });

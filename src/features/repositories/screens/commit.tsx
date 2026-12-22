@@ -20,17 +20,16 @@ import {
   Row,
   Screen,
   Section,
+  Sheet,
   showError,
   space,
   Text,
-  useColors,
 } from '@/ui';
 import { CommentComposer, CommentThread, DiffView, toThreads, type DiffAnchor } from '@/ui/rich';
 import { repoKey, repoPath } from '../api';
 import { authorName } from '../components/commit-row';
 import { CopyRow } from '../components/copy-row';
 import { DiffFiles, isLargeDiff } from '../components/diff-files';
-import { Sheet } from '../components/sheet';
 import { useCopy, useInvalidateRepository, useRepoRoute } from '../hooks';
 
 export function CommitScreen() {
@@ -194,7 +193,7 @@ function Summary({ id, commit }: { id: RepoRef; commit: Commit }) {
   return (
     <>
       <View style={styles.summary}>
-        <Text variant="heading" accessibilityRole="header" selectable>
+        <Text variant="title" accessibilityRole="header" selectable>
           {title}
         </Text>
         {body ? <Text selectable>{body}</Text> : null}
@@ -292,7 +291,6 @@ function Builds({ id, hash }: { id: RepoRef; hash: string }) {
 }
 
 function PullRequests({ id, hash }: { id: RepoRef; hash: string }) {
-  const colors = useColors();
   const pullRequests = useApiQuery([...repoKey(id), 'commit', hash, 'pull-requests'], async (client, signal) => {
     try {
       // 202 means Bitbucket is still building its index of commits.
@@ -313,7 +311,7 @@ function PullRequests({ id, hash }: { id: RepoRef; hash: string }) {
         <Row key={pr.id} title={pr.title} subtitle={`#${pr.id} · ${pr.state.toLowerCase()}`} leading="pullRequest" href={links.pullRequest(id, pr.id)} />
       ))}
       {data.indexing && !data.values.length ? (
-        <Text color="textMuted" style={[styles.summary, { backgroundColor: colors.surface }]}>
+        <Text color="textMuted" style={styles.empty}>
           Not ready yet
         </Text>
       ) : null}
@@ -325,6 +323,7 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   header: { padding: space.lg, gap: space.xl },
   summary: { gap: space.sm },
+  empty: { padding: space.lg },
   author: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   comments: { gap: space.md },
 });

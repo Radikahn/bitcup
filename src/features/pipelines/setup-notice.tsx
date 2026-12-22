@@ -1,9 +1,9 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet } from 'react-native';
 
 import { useClient } from '@/auth/session-provider';
 import type { RepoRef } from '@/lib/links';
-import { Button, hapticSuccess, radius, showError, space, Text, useColors } from '@/ui';
+import { Button, Glass, hapticSuccess, showError, space, Text, useColors } from '@/ui';
 import { repoKey, repoPath, type PipelinesSetup } from './api';
 import { explain } from './errors';
 
@@ -27,7 +27,7 @@ export function SetupNotice({ repo, setup }: { repo: RepoRef; setup: PipelinesSe
   if (!setup || setup === 'enabled') return null;
   const never = setup === 'never-configured';
   return (
-    <View style={[styles.notice, { backgroundColor: colors.warningSoft }]}>
+    <Glass tint={colors.warningSoft} style={styles.notice}>
       <Text variant="heading">{never ? "Pipelines isn't set up" : 'Pipelines is turned off'}</Text>
       <Text variant="caption">
         {never
@@ -35,8 +35,8 @@ export function SetupNotice({ repo, setup }: { repo: RepoRef; setup: PipelinesSe
           : 'Nothing runs while Pipelines is off. Past runs are kept.'}
       </Text>
       <Button title="Turn on Pipelines" loading={enable.isPending} onPress={() => enable.mutate(true)} />
-    </View>
+    </Glass>
   );
 }
 
-const styles = StyleSheet.create({ notice: { borderRadius: radius.lg, padding: space.lg, gap: space.sm } });
+const styles = StyleSheet.create({ notice: { padding: space.lg, gap: space.sm } });

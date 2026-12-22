@@ -7,10 +7,10 @@ import { PipelineRow, useRecentPipelines } from '@/features/pipelines';
 import { coverage, PullRequestRow, useMyPullRequests, usePullRequestsToReview } from '@/features/pull-requests';
 import { plural } from '@/lib/format';
 import { links } from '@/lib/links';
-import { EmptyState, ErrorState, InlineError, Loading, Row, Screen, Section, type IconName } from '@/ui';
+import { EmptyState, ErrorState, type IconName, InlineError, Loading, Row, Screen, Section, Tiles } from '@/ui';
 import { useCurrentWorkspace, WorkspaceMenu } from '@/workspace/current-workspace';
 import { useWorkspaceDetails } from './api';
-import { useRecentRepositories } from './home-data';
+import { countOf, useRecentRepositories } from './home-data';
 import { RepositoryRow } from './rows';
 
 /** Rows per section. The Pull requests tab has the rest. */
@@ -61,6 +61,14 @@ function Dashboard({ workspace }: { workspace: string }) {
       <Section>
         <Row leading="workspace" title={details.data?.name ?? workspace} subtitle="Projects, members and snippets" href={links.workspace(workspace)} />
       </Section>
+
+      <Tiles
+        columns={2}
+        tiles={[
+          { icon: 'approve', title: 'To review', value: reviews.data && countOf(reviews.data.pullRequests, reviews.data.more || reviews.data.failed > 0), href: '/pull-requests?show=review' },
+          { icon: 'pullRequest', title: 'Created by you', value: mine.data && countOf(mine.items, mine.hasNextPage), href: '/pull-requests?show=mine' },
+        ]}
+      />
 
       <HomeSection
         title="Waiting for your review"

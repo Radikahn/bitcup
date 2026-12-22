@@ -2,7 +2,8 @@ import { grammarFor, languageForName, languageForPath, LineHighlighter, toSegmen
 import { languageNames } from '../highlight/languages';
 import { INITIAL, tokenizeLine } from '../highlight/tokenizer';
 import { syntax } from '../highlight/palette';
-import { palettes } from '../../theme';
+import { contrast, hsvToHex } from '../../color';
+import { paletteFor } from '../../palette';
 
 /** "kind:text" for every coloured token, across lines. */
 function colours(language: string, source: string): string[] {
@@ -152,22 +153,17 @@ test('display text expands tabs and exposes characters that reorder code', () =>
 });
 
 test('syntax colours are readable on every background they appear on', () => {
-  const luminance = (hex: string) => {
-    const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
-    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-  };
-  const contrast = (a: string, b: string) => {
-    const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
-    return (hi + 0.05) / (lo + 0.05);
-  };
-  const failures: string[] = [];
+  const accents = Array.from({ length: 24 }, (_, i) => hsvToHex({ h: i * 15, s: 1, v: 0.9 }));
+  const failures = new Set<string>();
   for (const scheme of ['light', 'dark'] as const) {
     for (const background of ['surface', 'surfaceRaised', 'accentSoft', 'diffAdd', 'diffRemove', 'diffAddStrong', 'diffRemoveStrong'] as const) {
       for (const [kind, colour] of Object.entries(syntax[scheme])) {
-        const ratio = contrast(colour, palettes[scheme][background]);
-        if (ratio < 4.5) failures.push(`${scheme} ${kind} on ${background}: ${ratio.toFixed(2)}`);
+        for (const accent of accents) {
+          const ratio = contrast(colour, paletteFor(accent, scheme)[background]);
+          if (ratio < 4.5) failures.add(`${scheme} ${kind} on ${background}: ${ratio.toFixed(2)}`);
+        }
       }
     }
   }
-  expect(failures).toEqual([]);
+  expect([...failures]).toEqual([]);
 });

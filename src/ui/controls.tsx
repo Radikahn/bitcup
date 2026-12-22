@@ -3,6 +3,7 @@ import { useState, type ReactNode } from 'react';
 import { ActivityIndicator, Alert, Pressable, StyleSheet, Switch, TextInput, type TextInputProps, useWindowDimensions, View } from 'react-native';
 
 import { errorMessage } from '@/api/errors';
+import { Glass } from './glass';
 import { Icon, type IconName } from './icon';
 import { straighten } from './smart-punctuation';
 import { Text } from './text';
@@ -19,16 +20,25 @@ interface ButtonProps {
 }
 export function Button({ title, onPress, kind = 'primary', icon, loading, disabled, accessibilityHint }: ButtonProps) {
   const colors = useColors();
-  const look: Record<NonNullable<ButtonProps['kind']>, { bg: string; fg: ColorToken }> = {
-    primary: { bg: colors.accent, fg: 'onAccent' },
-    secondary: { bg: colors.surfaceRaised, fg: 'text' },
-    danger: { bg: colors.dangerSoft, fg: 'danger' },
-    plain: { bg: 'transparent', fg: 'accent' },
+  const look: Record<NonNullable<ButtonProps['kind']>, { tint?: string; fg: ColorToken }> = {
+    primary: { tint: colors.accentFill, fg: 'onAccent' },
+    secondary: { fg: 'text' },
+    danger: { tint: colors.dangerSoft, fg: 'danger' },
+    plain: { fg: 'accent' },
   };
-  const { bg, fg } = look[kind];
+  const { tint, fg } = look[kind];
   const inactive = disabled || loading;
   // At the accessibility text sizes the icon's room decides whether a long word breaks in two.
   const roomForIcon = useWindowDimensions().fontScale <= 1.5;
+  const content = (pressed: boolean) => (
+    // Glass can't be faded, so a disabled button fades its label and loses its tint.
+    <View style={[styles.button, kind === 'plain' && styles.plain, { opacity: disabled ? 0.4 : pressed && kind === 'plain' ? 0.6 : 1 }]}>
+      {loading ? <ActivityIndicator color={colors[fg]} /> : icon && roomForIcon ? <Icon name={icon} color={disabled ? 'text' : fg} size={18} /> : null}
+      <Text variant="label" color={disabled ? 'text' : fg} style={styles.buttonText}>
+        {title}
+      </Text>
+    </View>
+  );
   return (
     <Pressable
       accessibilityRole="button"
@@ -36,24 +46,41 @@ export function Button({ title, onPress, kind = 'primary', icon, loading, disabl
       accessibilityHint={accessibilityHint}
       accessibilityState={{ disabled: !!inactive, busy: !!loading }}
       disabled={inactive}
-      onPress={onPress}
-      style={({ pressed }) => [styles.button, { backgroundColor: bg, opacity: disabled ? 0.45 : pressed ? 0.75 : 1 }]}>
-      {loading ? <ActivityIndicator color={colors[fg]} /> : icon && roomForIcon ? <Icon name={icon} color={fg} size={18} /> : null}
-      <Text variant="label" color={fg} style={styles.buttonText}>
-        {title}
-      </Text>
+      onPress={onPress}>
+      {({ pressed }) =>
+        kind === 'plain' ? (
+          content(pressed)
+        ) : (
+          <Glass interactive={!inactive} tint={disabled ? undefined : tint} style={styles.capsule}>
+            {content(pressed)}
+          </Glass>
+        )
+      }
     </Pressable>
   );
 }
 
-export function IconButton({ icon, label, onPress, color = 'accent' }: { icon: IconName; label: string; onPress: () => void; color?: ColorToken }) {
+interface IconButtonProps {
+  icon: IconName;
+  label: string;
+  onPress: () => void;
+  color?: ColorToken;
+  /** Puts it on its own disc of glass, for a button that floats instead of sitting in a row. */
+  glass?: boolean;
+}
+export function IconButton({ icon, label, onPress, color = 'accent', glass }: IconButtonProps) {
+  const symbol = <Icon name={icon} color={color} size={glass ? 18 : 22} />;
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      onPress={onPress}
-      style={({ pressed }) => [styles.iconButton, { opacity: pressed ? 0.5 : 1 }]}>
-      <Icon name={icon} color={color} size={22} />
+    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress}>
+      {({ pressed }) =>
+        glass ? (
+          <Glass interactive style={[styles.iconButton, styles.capsule]}>
+            {symbol}
+          </Glass>
+        ) : (
+          <View style={[styles.iconButton, { opacity: pressed ? 0.5 : 1 }]}>{symbol}</View>
+        )
+      }
     </Pressable>
   );
 }
@@ -73,27 +100,21 @@ export function TextField({ label, error, hint, style, multiline, ...props }: Te
       <Text variant="caption" color="textMuted">
         {label}
       </Text>
-      <TextInput
-        accessibilityLabel={label}
-        accessibilityHint={error ?? hint}
-        placeholderTextColor={colors.textMuted}
-        multiline={multiline}
-        {...props}
-        // Fields that turn off correction hold code, names or paths, where smart punctuation does harm.
-        onChangeText={autoCorrect === false && value !== undefined ? (text) => onChangeText?.(straighten(value, text)) : onChangeText}
-        onFocus={(e) => (setFocused(true), props.onFocus?.(e))}
-        onBlur={(e) => (setFocused(false), props.onBlur?.(e))}
-        style={[
-          styles.input,
-          multiline && styles.multiline,
-          {
-            color: colors.text,
-            backgroundColor: colors.surface,
-            borderColor: error ? colors.danger : focused ? colors.accent : colors.border,
-          },
-          style,
-        ]}
-      />
+      <Glass style={[styles.inputGlass, { borderColor: error ? colors.danger : focused ? colors.accent : 'transparent' }]}>
+        <TextInput
+          accessibilityLabel={label}
+          accessibilityHint={error ?? hint}
+          placeholderTextColor={colors.textMuted}
+          selectionColor={colors.accent}
+          multiline={multiline}
+          {...props}
+          // Fields that turn off correction hold code, names or paths, where smart punctuation does harm.
+          onChangeText={autoCorrect === false && value !== undefined ? (text) => onChangeText?.(straighten(value, text)) : onChangeText}
+          onFocus={(e) => (setFocused(true), props.onFocus?.(e))}
+          onBlur={(e) => (setFocused(false), props.onBlur?.(e))}
+          style={[styles.input, multiline && styles.multiline, { color: colors.text }, style]}
+        />
+      </Glass>
       {error || hint ? (
         <Text variant="caption" color={error ? 'danger' : 'textMuted'}>
           {error ?? hint}
@@ -116,7 +137,7 @@ export function SwitchField({ label, hint, value, onValueChange, disabled }: { l
         ) : null}
       </View>
       {/* React Native pins a switch to the top of its row unless told otherwise. */}
-      <Switch accessibilityLabel={label} value={value} onValueChange={onValueChange} disabled={disabled} trackColor={{ true: colors.accent }} style={styles.switch} />
+      <Switch accessibilityLabel={label} value={value} onValueChange={onValueChange} disabled={disabled} trackColor={{ true: colors.accentTrack }} style={styles.switch} />
     </View>
   );
 }
@@ -133,15 +154,16 @@ export function ChipPicker<T extends string>({ options, value, onChange, label }
             key={option.value}
             accessibilityRole="radio"
             accessibilityState={{ checked: selected }}
-            hitSlop={{ top: 6, bottom: 6 }}
+            hitSlop={{ top: 4, bottom: 4 }}
             onPress={() => {
               void Haptics.selectionAsync();
               onChange(option.value);
-            }}
-            style={[styles.chip, { backgroundColor: selected ? colors.accent : colors.surfaceRaised }]}>
-            <Text variant="caption" color={selected ? 'onAccent' : 'text'} style={styles.chipText}>
-              {option.label}
-            </Text>
+            }}>
+            <Glass interactive tint={selected ? colors.accentFill : undefined} style={styles.chip}>
+              <Text variant="caption" color={selected ? 'onAccent' : 'text'} style={styles.chipText}>
+                {option.label}
+              </Text>
+            </Glass>
           </Pressable>
         );
       })}
@@ -209,19 +231,20 @@ const styles = StyleSheet.create({
     gap: space.sm,
     paddingHorizontal: space.lg,
     paddingVertical: space.md,
-    borderRadius: radius.md,
-    borderCurve: 'continuous',
   },
+  capsule: { borderRadius: radius.full },
+  plain: { paddingHorizontal: space.md },
   buttonText: { fontWeight: '600', textAlign: 'center', flexShrink: 1 },
   buttonRow: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   iconButton: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   field: { gap: space.xs },
-  input: { minHeight: 46, fontSize: 16, borderWidth: 1, borderRadius: radius.md, borderCurve: 'continuous', paddingHorizontal: space.md, paddingVertical: space.sm },
+  inputGlass: { borderRadius: radius.md, borderWidth: 1.5 },
+  input: { minHeight: 48, fontSize: 16, paddingHorizontal: space.lg, paddingVertical: space.sm },
   multiline: { minHeight: 120, textAlignVertical: 'top', paddingTop: space.md },
   switchField: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 48 },
   switch: { alignSelf: 'center' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
-  chip: { paddingHorizontal: space.md, paddingVertical: 7, borderRadius: radius.full },
+  chip: { paddingHorizontal: 14, paddingVertical: 9, borderRadius: radius.full },
   chipText: { fontWeight: '600' },
   pill: { flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start', paddingHorizontal: space.sm, paddingVertical: 2, borderRadius: radius.full },
 });

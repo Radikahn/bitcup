@@ -1,3 +1,4 @@
+import { countOf } from '../home-data';
 import { suggestKey } from '../projects';
 import { buildFilters, NO_FILTERS } from '../search/code-search';
 import { chunkLines } from '../search/code-results';
@@ -15,6 +16,12 @@ test('search filters use wildcards only when the value has one', () => {
       { attribute: 'language', eq: 'go' },
     ],
   });
+});
+
+test('a count admits when there is more than was read', () => {
+  expect(countOf([], false)).toBe('0');
+  expect(countOf(new Array(25), false)).toBe('25');
+  expect(countOf(new Array(25), true)).toBe('25+');
 });
 
 test('chunks are numbered, and matches Bitbucket left unmarked are still found', () => {

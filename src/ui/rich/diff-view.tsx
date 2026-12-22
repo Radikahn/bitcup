@@ -191,7 +191,7 @@ export function DiffView({ diff, header, initialPath, comments, renderThread, on
         return (
           <View style={[styles.thread, { backgroundColor: colors.background }]}>
             {/* Keyed because list rows are reused, and a reply being written must not jump threads. */}
-            <View key={row.key} style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+            <View key={row.key} style={[styles.card, { backgroundColor: colors.pane, borderColor: colors.rim }]}>
               {row.note ? (
                 <Text variant="caption" color="textMuted">
                   {row.note}

@@ -1,8 +1,10 @@
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import type { PagedResult } from '@/api/hooks';
 import type { PullRequest, PullRequestState } from '@/api/models';
+import { useQueryParams } from '@/lib/query-params';
 import { ChipPicker, ErrorState, PagedList, Screen, space, Text } from '@/ui';
 import { useCurrentWorkspace, WorkspaceMenu } from '@/workspace/current-workspace';
 import { PullRequestRow } from '../components/pull-request-row';
@@ -23,7 +25,9 @@ export const STATES: { value: PullRequestState; label: string }[] = [
 
 export function MyPullRequests() {
   const { workspace, query } = useCurrentWorkspace();
-  const [scope, setScope] = useState<Scope>('review');
+  // In the address, so that Home can open either list even when this tab is already loaded.
+  const { show } = useQueryParams<'show'>();
+  const scope: Scope = show === 'mine' ? 'mine' : 'review';
   const [state, setState] = useState<PullRequestState>('OPEN');
   const mine = useMyPullRequests(workspace, state);
   const toReview = usePullRequestsToReview(workspace);
@@ -51,7 +55,7 @@ export function MyPullRequests() {
         empty={empty}
         ListHeaderComponent={
           <View style={styles.header}>
-            <ChipPicker label="Show" options={SCOPES} value={scope} onChange={setScope} />
+            <ChipPicker label="Show" options={SCOPES} value={scope} onChange={(next) => router.setParams({ show: next })} />
             {scope === 'mine' ? <ChipPicker label="State" options={STATES} value={state} onChange={setState} /> : null}
             {scope === 'review' && toReview.data ? (
               <Text variant="caption" color="textMuted">

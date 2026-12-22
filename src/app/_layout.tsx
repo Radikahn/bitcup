@@ -5,20 +5,20 @@ import { KeyboardProvider } from 'react-native-keyboard-controller';
 
 import { SessionProvider, useSessionState } from '@/auth/session-provider';
 import { applyStoredAppearance } from '@/features/accounts/appearance';
-import { palettes } from '@/ui';
+import { useColors } from '@/ui';
 
 void SplashScreen.preventAutoHideAsync();
 applyStoredAppearance();
 
 export default function RootLayout() {
   const dark = useColorScheme() === 'dark';
-  const colors = palettes[dark ? 'dark' : 'light'];
+  const colors = useColors();
   const base = dark ? DarkTheme : DefaultTheme;
   return (
     <ThemeProvider
       value={{
         ...base,
-        colors: { ...base.colors, primary: colors.accent, background: colors.background, card: colors.surface, text: colors.text, border: colors.border },
+        colors: { ...base.colors, primary: colors.accent, background: colors.background, card: colors.background, text: colors.text, border: colors.border },
       }}>
       <KeyboardProvider>
         <SessionProvider>

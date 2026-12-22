@@ -6,7 +6,7 @@ import { KeyboardAvoidingView, Pressable, StyleSheet, TextInput, useColorScheme,
 
 import { plural } from '@/lib/format';
 import { shareFile } from '@/lib/share-file';
-import { hapticSuccess, Icon, IconButton, radius, showError, space, Text, useColors, type ColorToken, type ThemeColors } from '@/ui';
+import { type ColorToken, Glass, hapticSuccess, Icon, IconButton, radius, showError, space, Text, type ThemeColors, useColors } from '@/ui';
 import type { AnsiColor, AnsiStyle, Span } from './ansi';
 import { logText, type LogLine, type SectionName } from './log-buffer';
 
@@ -134,26 +134,29 @@ export function LogView({ lines, running, name, header }: { lines: LogLine[]; ru
   return (
     // Shrinks the list above the keyboard, so a match is never scrolled to behind it.
     <KeyboardAvoidingView behavior="padding" keyboardVerticalOffset={headerHeight} style={styles.flex}>
-      <View style={[styles.bar, { borderColor: colors.border, backgroundColor: colors.background }]}>
+      <View style={[styles.bar, { backgroundColor: colors.background }]}>
         {header}
         <View style={styles.tools}>
-          <TextInput
-            accessibilityLabel="Search log"
-            placeholder="Search log"
-            placeholderTextColor={colors.textMuted}
-            value={query}
-            onChangeText={(text) => {
-              setQuery(text);
-              setCurrent(0);
-              if (text) setFollow(false);
-            }}
-            onSubmitEditing={() => matches.length && show(at)}
-            returnKeyType="search"
-            autoCapitalize="none"
-            autoCorrect={false}
-            clearButtonMode="while-editing"
-            style={[styles.search, { color: colors.text, backgroundColor: colors.surface, borderColor: colors.border }]}
-          />
+          <Glass style={styles.search}>
+            <Icon name="search" size={16} />
+            <TextInput
+              accessibilityLabel="Search log"
+              placeholder="Search log"
+              placeholderTextColor={colors.textMuted}
+              value={query}
+              onChangeText={(text) => {
+                setQuery(text);
+                setCurrent(0);
+                if (text) setFollow(false);
+              }}
+              onSubmitEditing={() => matches.length && show(at)}
+              returnKeyType="search"
+              autoCapitalize="none"
+              autoCorrect={false}
+              clearButtonMode="while-editing"
+              style={[styles.input, { color: colors.text }]}
+            />
+          </Glass>
           {needle ? (
             <>
               <Text variant="caption" color="textMuted" accessibilityLiveRegion="polite">
@@ -191,7 +194,7 @@ export function LogView({ lines, running, name, header }: { lines: LogLine[]; ru
         ref={list}
         data={items}
         extraData={`${needle} ${at}`}
-        style={{ backgroundColor: colors.surface }}
+        style={[styles.sheet, { backgroundColor: colors.surface }]}
         contentContainerStyle={styles.content}
         keyExtractor={(item) => ('section' in item ? item.section : String(item.index))}
         getItemType={(item) => ('section' in item ? 'section' : 'line')}
@@ -239,10 +242,12 @@ export function LogView({ lines, running, name, header }: { lines: LogLine[]; ru
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   bold: { fontWeight: '700' },
-  bar: { paddingHorizontal: space.md, paddingVertical: space.sm, gap: space.sm, borderBottomWidth: StyleSheet.hairlineWidth },
+  bar: { paddingHorizontal: space.md, paddingVertical: space.sm, gap: space.sm },
   tools: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
   status: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.xs },
-  search: { flex: 1, minHeight: 44, fontSize: 16, borderWidth: 1, borderRadius: radius.md, paddingHorizontal: space.md },
+  search: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.md, borderRadius: radius.full },
+  input: { flex: 1, minHeight: 44, fontSize: 16 },
+  sheet: { borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, borderCurve: 'continuous' },
   content: { paddingVertical: space.sm, paddingBottom: space.xxl },
   section: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 44, paddingHorizontal: space.md, marginVertical: space.xs },
   line: { paddingHorizontal: space.md },

@@ -4,7 +4,7 @@ import { Alert, StyleSheet, View } from 'react-native';
 import type { PagedResult } from '@/api/hooks';
 import { useMembers } from '@/api/members';
 import type { Account } from '@/api/models';
-import { Avatar, Button, IconButton, InlineError, Loading, PagedList, Row, space, Text, TextField, useColors, type IconName } from '@/ui';
+import { Avatar, Button, IconButton, type IconName, InlineError, Loading, PagedList, Row, space, Text, TextField } from '@/ui';
 import { isRoleDenied, NeedsAdmin } from './gate';
 import { isPrivateKey, PRIVATE_KEY_WARNING } from './public-keys';
 import type { Scope } from './scope';
@@ -40,9 +40,8 @@ export function AdminList<T>({
 
 /** Puts a delete button beside a row. VoiceOver treats a row as one element, so a button inside it can't be reached. */
 export function Deletable({ label, onDelete, children }: { label: string; onDelete: () => void; children: React.ReactNode }) {
-  const colors = useColors();
   return (
-    <View style={[styles.deletable, { backgroundColor: colors.surface }]}>
+    <View style={styles.deletable}>
       <View style={styles.flex}>{children}</View>
       <IconButton icon="delete" color="danger" label={label} onPress={onDelete} />
     </View>

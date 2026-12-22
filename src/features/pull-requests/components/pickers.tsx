@@ -3,8 +3,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { useMembers } from '@/api/members';
 import type { Account } from '@/api/models';
-import { Avatar, Icon, PagedList, Row, space, TextField } from '@/ui';
-import { Sheet } from './sheet';
+import { Avatar, Icon, PagedList, Row, Sheet, space, TextField } from '@/ui';
 
 function SearchField({ label, value, onChange }: { label: string; value: string; onChange: (text: string) => void }) {
   return (

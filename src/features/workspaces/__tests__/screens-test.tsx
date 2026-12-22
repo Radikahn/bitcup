@@ -24,6 +24,13 @@ test('home shows the workspace and its recently updated repositories', async () 
   expect(await screen.findByText('Round half to even when converting currencies')).toBeTruthy();
 });
 
+test('home counts pull requests and opens the matching list', async () => {
+  await renderApp('/');
+  await fireEvent.press(await screen.findByRole('link', { name: 'Created by you, 3' }));
+  await waitFor(() => expect(screen).toHavePathname('/pull-requests'));
+  expect(await screen.findByRole('radio', { name: 'Created by me' })).toBeChecked();
+});
+
 test('the workspace overview links onwards and switches workspace', async () => {
   await renderApp('/workspace/northwind');
   expect(await screen.findByText('Workspace settings')).toBeTruthy();

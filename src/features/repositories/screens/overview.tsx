@@ -6,7 +6,7 @@ import { useApiQuery } from '@/api/hooks';
 import { repoCoords, type Commit, type CommitStatus, type Link, type Repository, type TreeEntry } from '@/api/models';
 import { fileSize } from '@/lib/format';
 import { links, type RepoRef } from '@/lib/links';
-import { BuildStatusPill, ErrorState, InlineError, Loading, overallBuildState, Pill, Row, Screen, Section, showError, space, Text } from '@/ui';
+import { BuildStatusPill, ErrorState, InlineError, Loading, overallBuildState, Pill, Row, Screen, Section, showError, space, Text, Tiles } from '@/ui';
 import { Markdown } from '@/ui/rich';
 import { directoryPath, getBranch, repoKey, repoPath, srcPath } from '../api';
 import { CommitRow } from '../components/commit-row';
@@ -61,15 +61,16 @@ function Overview({ id, repo }: { id: RepoRef; repo: Repository }) {
         </View>
       </View>
 
-      <Section>
-        {repo.parent ? (
-          <Row title="Forked from" subtitle={repo.parent.full_name} leading="fork" href={links.repo(repoCoords(repo.parent))} />
-        ) : null}
-        {repo.project ? (
-          <Row title="Project" subtitle={repo.project.name} leading="project" href={links.project(id.workspace, repo.project.key)} />
-        ) : null}
-        <Row title="Main branch" subtitle={main} leading="branch" href={empty ? undefined : links.branches(id)} />
-      </Section>
+      <Tiles
+        tiles={[
+          ...(empty ? [] : [{ icon: 'code' as const, title: 'Source', href: links.source(id) }]),
+          { icon: 'pullRequest', title: 'Pull requests', href: links.pullRequests(id) },
+          { icon: 'pipeline', title: 'Pipelines', href: links.pipelines(id) },
+          ...(empty ? [] : [{ icon: 'commit' as const, title: 'Commits', href: links.commits(id) }]),
+          { icon: 'branch', title: 'Branches', href: links.branches(id) },
+          { icon: 'deploy', title: 'Deployments', href: links.deployments(id) },
+        ]}
+      />
 
       {empty ? (
         <EmptyRepository id={id} url={ssh ?? https ?? ''} branch={main} copied={copied} copy={copy} />
@@ -86,17 +87,15 @@ function Overview({ id, repo }: { id: RepoRef; repo: Repository }) {
       )}
 
       <Section>
-        {empty ? null : <Row title="Source" leading="code" href={links.source(id)} />}
-        {empty ? null : <Row title="Commits" leading="commit" href={links.commits(id)} />}
-        <Row title="Branches" leading="branch" href={links.branches(id)} />
+        {repo.parent ? (
+          <Row title="Forked from" subtitle={repo.parent.full_name} leading="fork" href={links.repo(repoCoords(repo.parent))} />
+        ) : null}
+        {repo.project ? (
+          <Row title="Project" subtitle={repo.project.name} leading="project" href={links.project(id.workspace, repo.project.key)} />
+        ) : null}
+        <Row title="Main branch" subtitle={main} leading="branch" href={empty ? undefined : links.branches(id)} />
         <Row title="Tags" leading="tag" href={links.tags(id)} />
         <Row title="Downloads" leading="download" href={links.downloads(id)} />
-      </Section>
-
-      <Section>
-        <Row title="Pull requests" leading="pullRequest" href={links.pullRequests(id)} />
-        <Row title="Pipelines" leading="pipeline" href={links.pipelines(id)} />
-        <Row title="Deployments" leading="deploy" href={links.deployments(id)} />
       </Section>
 
       {head.data ? <Readme id={id} hash={head.data.target.hash} branch={main} /> : null}
