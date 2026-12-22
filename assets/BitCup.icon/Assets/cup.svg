@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <!-- Straight walls and a handle keep this a mug: a tapered, rimmed shape would read as a bucket. -->
+  <path fill="#A8420C" d="M217 412H677V642C677 736 601 812 507 812H387C293 812 217 736 217 642Z"/>
+  <path fill="none" stroke="#A8420C" stroke-width="68" stroke-linecap="round" d="M677 474H690C749 474 791 516 791 570C791 624 749 666 690 666H660"/>
+</svg>
