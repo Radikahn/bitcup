@@ -1,9 +1,10 @@
 import { FlashList, type FlashListRef } from '@shopify/flash-list';
 import * as Clipboard from 'expo-clipboard';
 import { File, Paths } from 'expo-file-system';
+import { useHeaderHeight } from 'expo-router/react-navigation';
 import * as Sharing from 'expo-sharing';
-import { useEffect, useRef, useState } from 'react';
-import { Pressable, StyleSheet, TextInput, useColorScheme, View } from 'react-native';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
+import { KeyboardAvoidingView, Pressable, StyleSheet, TextInput, useColorScheme, View } from 'react-native';
 
 import { plural } from '@/lib/format';
 import { hapticSuccess, Icon, IconButton, radius, showError, space, Text, useColors, type ColorToken, type ThemeColors } from '@/ui';
@@ -77,6 +78,7 @@ export function markMatches(spans: Span[], needle: string): (Span & { match?: bo
 
 export function LogView({ lines, running, name, header }: { lines: LogLine[]; running: boolean; name: string; header?: React.ReactNode }) {
   const colors = useColors();
+  const headerHeight = useHeaderHeight();
   const dark = useColorScheme() === 'dark';
   const list = useRef<FlashListRef<Item>>(null);
   const [query, setQuery] = useState('');
@@ -94,10 +96,19 @@ export function LogView({ lines, running, name, header }: { lines: LogLine[]; ru
     if (follow && !needle) list.current?.scrollToEnd({ animated: false });
   }, [follow, needle, items.length]);
 
+  const reveal = (match: number) => void list.current?.scrollToIndex({ index: matches[match], viewPosition: 0.3, animated: false });
+  const revealFirst = useEffectEvent(() => {
+    if (matches.length) reveal(0);
+  });
+  // Each new search goes to its first match, which may be far from what is on screen.
+  useEffect(() => {
+    if (needle) revealFirst();
+  }, [needle]);
+
   const show = (match: number) => {
     setCurrent(match);
     setFollow(false);
-    void list.current?.scrollToIndex({ index: matches[match], viewPosition: 0.3, animated: false });
+    reveal(match);
   };
   const step = (by: number) => matches.length && show((at + by + matches.length) % matches.length);
 
@@ -125,7 +136,8 @@ export function LogView({ lines, running, name, header }: { lines: LogLine[]; ru
   };
 
   return (
-    <View style={styles.flex}>
+    // Shrinks the list above the keyboard, so a match is never scrolled to behind it.
+    <KeyboardAvoidingView behavior="padding" keyboardVerticalOffset={headerHeight} style={styles.flex}>
       <View style={[styles.bar, { borderColor: colors.border, backgroundColor: colors.background }]}>
         {header}
         <View style={styles.tools}>
@@ -137,6 +149,7 @@ export function LogView({ lines, running, name, header }: { lines: LogLine[]; ru
             onChangeText={(text) => {
               setQuery(text);
               setCurrent(0);
+              if (text) setFollow(false);
             }}
             onSubmitEditing={() => matches.length && show(at)}
             returnKeyType="search"
@@ -223,7 +236,7 @@ export function LogView({ lines, running, name, header }: { lines: LogLine[]; ru
           )
         }
       />
-    </View>
+    </KeyboardAvoidingView>
   );
 }
 

@@ -8,7 +8,7 @@ import { ApiError } from '@/api/errors';
 import { useApiQuery } from '@/api/hooks';
 import { useClient } from '@/auth/session-provider';
 import type { RepoRef } from '@/lib/links';
-import { ChipPicker, EmptyState, ErrorState, Loading, Screen, space } from '@/ui';
+import { ChipPicker, EmptyState, ErrorState, Loading, Screen, useColors } from '@/ui';
 import { repoKey, repoPath, useRepoRef, useSteps } from './api';
 import { explain } from './errors';
 import { fetchLog, noLog, type LogData } from './log/fetch-log';
@@ -47,6 +47,7 @@ function useStepLog(repo: RepoRef, pipeline: string, step: Step | undefined, run
 
 export function StepScreen() {
   const repo = useRepoRef();
+  const colors = useColors();
   const { uuid, step: stepUuid } = useLocalSearchParams<{ uuid: string; step: string }>();
   const steps = useSteps(repo, uuid);
   const step = steps.data?.find((s) => s.uuid === stepUuid);
@@ -130,8 +131,9 @@ export function StepScreen() {
   }
 
   return (
-    <View style={styles.flex}>
-      {title}
+    <View style={[styles.flex, { backgroundColor: colors.background }]}>
+      {/* The log's toolbar doesn't scroll, so it can't sit under a see-through header. */}
+      <Stack.Screen options={{ title: step.name ?? 'Step', headerTransparent: false, headerLargeTitle: false }} />
       <LogView lines={logLines(data)} running={running} name={`${repo.repo}-${step.name ?? 'step'}`} header={tabs} />
     </View>
   );
@@ -144,4 +146,4 @@ function noLogMessage(status: ReturnType<typeof describeStatus>['key']) {
   return { title: 'No log', message: 'Bitbucket has no log for this step. Old logs are deleted after a while.' };
 }
 
-const styles = StyleSheet.create({ flex: { flex: 1, paddingTop: space.xs } });
+const styles = StyleSheet.create({ flex: { flex: 1 } });
