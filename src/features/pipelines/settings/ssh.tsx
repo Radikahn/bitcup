@@ -100,7 +100,12 @@ export function SshScreen() {
           <ActionRow
             key={host.uuid}
             title={host.hostname}
-            subtitle={`${host.public_key.key_type} ${host.public_key.sha256_fingerprint ?? host.public_key.md5_fingerprint ?? ''}`}
+            // A node isn't cut off after two lines, and a fingerprint is only any use whole.
+            subtitle={
+              <Text variant="caption" color="textMuted">
+                {`${host.public_key.key_type} ${host.public_key.sha256_fingerprint ?? host.public_key.md5_fingerprint ?? ''}`}
+              </Text>
+            }
             label={`Remove ${host.hostname}`}
             onPress={() => void onDeleteHost(host)}
           />

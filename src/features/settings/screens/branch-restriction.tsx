@@ -62,7 +62,7 @@ function Form({ scope, rule }: { scope: Scope; rule?: Restriction }) {
     return (
       <Section title="What should be restricted?">
         {RESTRICTION_KINDS.map((k) => (
-          <Row key={k.kind} title={k.premium ? `${k.title} (Premium)` : k.title} subtitle={k.effect} onPress={() => setKind(k.kind)} />
+          <Row key={k.kind} title={k.premium ? `${k.title} (Premium)` : k.title} subtitle={<Text variant="caption" color="textMuted">{k.effect}</Text>} onPress={() => setKind(k.kind)} />
         ))}
       </Section>
     );
