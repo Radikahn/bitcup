@@ -371,7 +371,8 @@ function snapshot(run: Run, db: MockDb, now = Date.now()) {
     created_on: iso(run.startedAt),
     ...(completedAt !== undefined ? { completed_on: iso(completedAt) } : {}),
     build_seconds_used: Math.round(used),
-    duration_in_seconds: Math.round(((completedAt ?? now) - run.startedAt) / 1000),
+    // Waiting on a person doesn't count towards how long a run has taken.
+    duration_in_seconds: Math.round(state.stage?.name === 'PAUSED' ? used : ((completedAt ?? now) - run.startedAt) / 1000),
     has_variables: !!run.hasVariables,
     links: { html: { href: `https://bitbucket.org/${run.repo}/pipelines/results/${run.buildNumber}` } },
   };
