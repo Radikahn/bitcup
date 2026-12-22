@@ -4,7 +4,7 @@ import { Alert, StyleSheet, View } from 'react-native';
 import { path } from '@/api/client';
 import { usePagedQuery, type PagedResult } from '@/api/hooks';
 import type { Account } from '@/api/models';
-import { Avatar, Button, InlineError, Loading, PagedList, Row, space, Text, TextField, type IconName } from '@/ui';
+import { Avatar, Button, IconButton, InlineError, Loading, PagedList, Row, space, Text, TextField, useColors, type IconName } from '@/ui';
 import { isRoleDenied, NeedsAdmin } from './gate';
 import { isPrivateKey, PRIVATE_KEY_WARNING } from './public-keys';
 import type { Scope } from './scope';
@@ -35,6 +35,17 @@ export function AdminList<T>({
       keyboardShouldPersistTaps="handled"
       ListHeaderComponent={header ? <View style={styles.header}>{header}</View> : undefined}
     />
+  );
+}
+
+/** Puts a delete button beside a row. VoiceOver treats a row as one element, so a button inside it can't be reached. */
+export function Deletable({ label, onDelete, children }: { label: string; onDelete: () => void; children: React.ReactNode }) {
+  const colors = useColors();
+  return (
+    <View style={[styles.deletable, { backgroundColor: colors.surface }]}>
+      <View style={styles.flex}>{children}</View>
+      <IconButton icon="delete" color="danger" label={label} onPress={onDelete} />
+    </View>
   );
 }
 
@@ -113,4 +124,8 @@ export function useGuardedText(initial = '') {
 }
 
 export const formStyles = StyleSheet.create({ fields: { gap: space.lg } });
-const styles = StyleSheet.create({ header: { padding: space.lg, gap: space.md } });
+const styles = StyleSheet.create({
+  header: { padding: space.lg, gap: space.md },
+  deletable: { flexDirection: 'row', alignItems: 'center', paddingRight: space.lg },
+  flex: { flex: 1 },
+});

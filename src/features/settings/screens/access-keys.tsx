@@ -2,9 +2,9 @@ import { router, Stack } from 'expo-router';
 
 import { usePagedQuery } from '@/api/hooks';
 import { timeAgo } from '@/lib/format';
-import { Button, confirm, IconButton, Row, Text } from '@/ui';
+import { Button, confirm, Row, Text } from '@/ui';
 import { useAction } from '../api';
-import { AdminList, Note } from '../components';
+import { AdminList, Deletable, Note } from '../components';
 import { sshFingerprint } from '../public-keys';
 import { apiPath, scopeKey, scopeName, settingsHref, useScope } from '../scope';
 import type { AccessKey } from '../types';
@@ -41,14 +41,15 @@ export default function AccessKeys() {
         renderItem={(item) => {
           const added = item.created_on ?? item.added_on;
           return (
-            <Row
-              title={item.label || item.comment || 'Unnamed key'}
-              subtitle={[added ? `Added ${timeAgo(added)}` : '', item.last_used ? `used ${timeAgo(item.last_used)}` : 'never used'].filter(Boolean).join(' · ')}
-              trailing={<IconButton icon="delete" color="danger" label={`Delete ${item.label || item.comment || 'key'}`} onPress={() => void ask(item)} />}>
-              <Text variant="mono" color="textMuted" selectable>
-                {sshFingerprint(item.key)}
-              </Text>
-            </Row>
+            <Deletable label={`Delete ${item.label || item.comment || 'key'}`} onDelete={() => void ask(item)}>
+              <Row
+                title={item.label || item.comment || 'Unnamed key'}
+                subtitle={[added ? `Added ${timeAgo(added)}` : '', item.last_used ? `used ${timeAgo(item.last_used)}` : 'never used'].filter(Boolean).join(' · ')}>
+                <Text variant="mono" color="textMuted" selectable>
+                  {sshFingerprint(item.key)}
+                </Text>
+              </Row>
+            </Deletable>
           );
         }}
       />

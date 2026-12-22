@@ -4,9 +4,9 @@ import { View } from 'react-native';
 import { path } from '@/api/client';
 import { usePagedQuery } from '@/api/hooks';
 import type { Account } from '@/api/models';
-import { Avatar, Button, confirm, IconButton, Pill, Row } from '@/ui';
+import { Avatar, Button, confirm, Pill, Row } from '@/ui';
 import { useAction } from '../api';
-import { AdminList, Note } from '../components';
+import { AdminList, Deletable, Note } from '../components';
 import { apiPath, scopeKey, scopeName, settingsHref, useScope, type Scope } from '../scope';
 import type { DefaultReviewer } from '../types';
 
@@ -49,21 +49,23 @@ export default function DefaultReviewers() {
             {result.items.some(inherited) ? <Note>Reviewers marked “From project” are changed in the project’s settings.</Note> : null}
           </>
         }
-        renderItem={(reviewer) => (
-          <Row
-            title={reviewer.user.display_name}
-            leading={<Avatar account={reviewer.user} />}
-            trailing={
-              inherited(reviewer) ? (
+        renderItem={(reviewer) =>
+          inherited(reviewer) ? (
+            <Row
+              title={reviewer.user.display_name}
+              leading={<Avatar account={reviewer.user} />}
+              trailing={
                 <View>
                   <Pill label="From project" />
                 </View>
-              ) : (
-                <IconButton icon="delete" color="danger" label={`Remove ${reviewer.user.display_name}`} onPress={() => void ask(reviewer.user)} />
-              )
-            }
-          />
-        )}
+              }
+            />
+          ) : (
+            <Deletable label={`Remove ${reviewer.user.display_name}`} onDelete={() => void ask(reviewer.user)}>
+              <Row title={reviewer.user.display_name} leading={<Avatar account={reviewer.user} />} />
+            </Deletable>
+          )
+        }
       />
     </>
   );

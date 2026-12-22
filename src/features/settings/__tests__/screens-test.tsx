@@ -140,3 +140,15 @@ test('someone without admin rights gets an explanation, not an error', async () 
   expect(await screen.findByText('Admin access needed')).toBeTruthy();
   expect(screen.queryByText('Try again')).toBeNull();
 });
+
+test.each([
+  ['/workspace/northwind/projects/STORE/settings/access-keys', /^Delete /],
+  [`${REPO}/default-reviewers`, /^Remove /],
+  ['/account/keys?kind=gpg', /^Delete /],
+])('VoiceOver can reach the delete buttons on %s', async (screenPath, name) => {
+  await renderApp(screenPath);
+  if (screenPath.startsWith('/account')) await press('GPG');
+  const [button] = await screen.findAllByRole('button', { name });
+  // iOS doesn't look inside an accessible element.
+  for (let around = button.parent; around; around = around.parent) expect(around.props.accessible).not.toBe(true);
+});

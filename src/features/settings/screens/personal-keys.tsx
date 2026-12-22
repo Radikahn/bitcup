@@ -6,9 +6,9 @@ import { usePagedQuery } from '@/api/hooks';
 import { useSession } from '@/auth/session-provider';
 import { timeAgo } from '@/lib/format';
 import { links } from '@/lib/links';
-import { Button, ChipPicker, confirm, IconButton, Row, Text } from '@/ui';
+import { Button, ChipPicker, confirm, Row, Text } from '@/ui';
 import { useAction } from '../api';
-import { AdminList, Note } from '../components';
+import { AdminList, Deletable, Note } from '../components';
 import type { GpgKey, SshKey } from '../types';
 
 export type KeyKind = 'ssh' | 'gpg';
@@ -79,14 +79,15 @@ function GpgKeys({ header }: { header: React.ReactNode }) {
       keyExtractor={(k) => k.fingerprint}
       empty={{ title: 'No GPG keys', icon: 'key' }}
       renderItem={(key) => (
-        <Row
-          title={key.name || key.key_id || 'Unnamed key'}
-          subtitle={usage(key.added_on ?? key.created_on, key.last_used, key.expires_on)}
-          trailing={<IconButton icon="delete" color="danger" label={`Delete ${key.name || key.key_id}`} onPress={() => void ask(key)} />}>
-          <Text variant="mono" color="textMuted" selectable>
-            {key.fingerprint.toUpperCase().replace(/(.{4})/g, '$1 ').trim()}
-          </Text>
-        </Row>
+        <Deletable label={`Delete ${key.name || key.key_id}`} onDelete={() => void ask(key)}>
+          <Row
+            title={key.name || key.key_id || 'Unnamed key'}
+            subtitle={usage(key.added_on ?? key.created_on, key.last_used, key.expires_on)}>
+            <Text variant="mono" color="textMuted" selectable>
+              {key.fingerprint.toUpperCase().replace(/(.{4})/g, '$1 ').trim()}
+            </Text>
+          </Row>
+        </Deletable>
       )}
     />
   );
