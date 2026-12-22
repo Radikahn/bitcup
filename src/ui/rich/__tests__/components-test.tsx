@@ -103,6 +103,13 @@ describe('CommentThread', () => {
     expect(onDelete).toHaveBeenCalledWith(SAMPLE_THREAD.find((c) => c.user?.uuid === me.uuid));
   });
 
+  test('offers a suggestion in replies only on a thread about code', async () => {
+    const onReply = jest.fn(async () => {});
+    await show(<CommentThread thread={[{ ...SAMPLE_THREAD[0], inline: undefined }]} currentUserUuid={me.uuid} onReply={onReply} />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Reply' }));
+    expect(screen.queryByRole('button', { name: 'Suggest a change' })).toBeNull();
+  });
+
   test('replies to the root', async () => {
     const onReply = jest.fn(async () => {});
     await show(thread({ onReply }));

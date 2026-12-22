@@ -97,6 +97,8 @@ export function CommentThread({ thread, currentUserUuid, repo, onReply, onEdit, 
           placeholder="Write a reply"
           submitTitle="Reply"
           draftKey={replyKey}
+          // A suggestion replaces lines of code, so only a thread on code can offer one.
+          suggestion={root.inline ? '' : null}
           repo={repo}
           onCancel={() => setReplying(false)}
           onSubmit={async (markdown) => {
@@ -173,6 +175,7 @@ function OneComment({ comment, reply, own, repo, people, onEdit, onDelete, onCre
           autoFocus
           initialValue={comment.content.raw}
           submitTitle="Save"
+          suggestion={comment.inline ? '' : null}
           placeholder="Edit your comment"
           draftKey={editKey}
           repo={repo}
