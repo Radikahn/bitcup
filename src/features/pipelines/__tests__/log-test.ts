@@ -1,0 +1,99 @@
+import { mockClient } from '@/test-utils';
+import { applySgr, parseAnsiLine } from '../log/ansi';
+import { fetchLog, noLog, utf8Length } from '../log/fetch-log';
+import { appendToLog, emptyLog, logLines, logText } from '../log/log-buffer';
+import { markMatches } from '../log/log-view';
+import type { Pipeline, Step } from '../types';
+
+const ESC = '\x1b';
+
+test('colours and weight become spans, and the escapes disappear', () => {
+  const { spans, text } = parseAnsiLine(`${ESC}[1;31mFAIL${ESC}[0m in ${ESC}[92mmain${ESC}[39m.ts`);
+  expect(text).toBe('FAIL in main.ts');
+  expect(spans).toEqual([
+    { text: 'FAIL', bold: true, fg: 1 },
+    { text: ' in ' },
+    { text: 'main', fg: 2 },
+    { text: '.ts' },
+  ]);
+});
+
+test('256 and true colour fall back to the nearest basic colour', () => {
+  expect(applySgr({}, '38;5;196')).toEqual({ fg: 1 });
+  expect(applySgr({}, '38;5;244')).toEqual({ fg: 7 });
+  expect(applySgr({}, '48;2;0;200;0;4')).toEqual({ bg: 2, underline: true });
+});
+
+test('cursor movement and titles are dropped, and a carriage return rewrites the line', () => {
+  expect(parseAnsiLine(`${ESC}[2K${ESC}]0;title\x07ready`).text).toBe('ready');
+  expect(parseAnsiLine('10%\r55%\r100%').text).toBe('100%');
+  expect(parseAnsiLine('done\r').text).toBe('done');
+});
+
+test('a chunk that stops mid-line is finished by the next one', () => {
+  const first = appendToLog(emptyLog, `+ bun test\n${ESC}[32mpas`);
+  expect(logText(logLines(first))).toBe('+ bun test\npas');
+  const second = appendToLog(first, 'sed\nstill green\n');
+  expect(logText(logLines(second))).toBe('+ bun test\npassed\nstill green');
+  // The colour was never reset, so it carries on to the next line.
+  expect(logLines(second)[2].spans[0].fg).toBe(2);
+});
+
+test('the script and teardown parts are found from the step commands', () => {
+  const commands = { script_commands: [{ command: 'bun run build' }] };
+  const log = appendToLog(emptyLog, '+ git clone\n+ bun run build\nbuilt\nSearching for test report files in directories named [x]\nbye\n', commands);
+  expect(log.lines.map((l) => l.starts)).toEqual([undefined, 'script', undefined, 'teardown', undefined]);
+});
+
+test('search marks each match, even across colours', () => {
+  const spans = [{ text: 'fail fa' }, { text: 'il', fg: 1 as const }];
+  expect(markMatches(spans, 'fail').map((s) => [s.text, !!s.match])).toEqual([
+    ['fail', true],
+    [' ', false],
+    ['fa', true],
+    ['il', true],
+  ]);
+});
+
+async function failedStep() {
+  const { client, server } = mockClient();
+  const base = '/repositories/northwind/storefront-web';
+  const failed = (await client.getAll<Pipeline>(`${base}/pipelines`, { query: { status: 'FAILED' } }))[0];
+  const [step] = await client.getAll<Step>(`${base}/pipelines/${encodeURIComponent(failed.uuid)}/steps`);
+  const url = `${base}/pipelines/${encodeURIComponent(failed.uuid)}/steps/${encodeURIComponent(step.uuid)}/log`;
+  return { client, server, step, url };
+}
+
+test('only what is new is asked for, and nothing new is not an error', async () => {
+  const { client, step, url } = await failedStep();
+  const send = jest.spyOn(client, 'send');
+  const first = await fetchLog(client, url, noLog, step);
+  expect(logText(logLines(first))).toContain('AssertionError');
+  expect(first.offset).toBe(utf8Length(await client.getText(url)));
+
+  send.mockClear();
+  const again = await fetchLog(client, url, first, step);
+  expect(send.mock.calls[0][4]).toMatchObject({ Range: `bytes=${first.offset}-` });
+  // 416: there is nothing past the end.
+  expect(again).toBe(first);
+});
+
+test('a later piece is appended to an earlier one', async () => {
+  const { client, step, url } = await failedStep();
+  const whole = await fetchLog(client, url, noLog, step);
+  const text = await client.getText(url);
+  const half = { ...appendToLog(emptyLog, text.slice(0, 100), step), offset: utf8Length(text.slice(0, 100)), exists: true };
+  const rest = await fetchLog(client, url, { ...noLog, ...half }, step);
+  expect(logText(logLines(rest))).toBe(logText(logLines(whole)));
+  expect(rest.offset).toBe(whole.offset);
+});
+
+test('a step without a log yet is not an error', async () => {
+  const { client } = mockClient();
+  const base = '/repositories/northwind/storefront-web';
+  const paused = (await client.getAll<Pipeline>(`${base}/pipelines`, { query: { status: 'PAUSED' } }))[0];
+  const steps = await client.getAll<Step>(`${base}/pipelines/${encodeURIComponent(paused.uuid)}/steps`);
+  const manual = steps.find((s) => s.state.stage?.name === 'PAUSED')!;
+  const url = `${base}/pipelines/${encodeURIComponent(paused.uuid)}/steps/${encodeURIComponent(manual.uuid)}/log`;
+  await expect(fetchLog(client, url, noLog, manual)).resolves.toBe(noLog);
+});
