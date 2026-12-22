@@ -29,6 +29,7 @@ async function requestTokens(path: string, body: Record<string, string>): Promis
       headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
       signal,
+      credentials: 'omit',
     });
     return { status: response.status, text: await response.text() };
   }).catch(() => {

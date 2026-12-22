@@ -130,7 +130,7 @@ describe('a log that has moved to storage', () => {
     const fetched = stored(200, 'done\n');
     const log = await fetchLog(moved(), '/log', noLog, {});
     expect(logText(logLines(log))).toBe('done');
-    expect(fetched).toHaveBeenCalledWith(signed, expect.objectContaining({ headers: { Range: 'bytes=0-' } }));
+    expect(fetched).toHaveBeenCalledWith(signed, expect.objectContaining({ credentials: 'omit', headers: { Range: 'bytes=0-' } }));
   });
 
   test('carries on from where the live log stopped', async () => {
@@ -138,7 +138,7 @@ describe('a log that has moved to storage', () => {
     const before = { ...appendToLog(emptyLog, 'start\n'), offset: 6, exists: true };
     const log = await fetchLog(moved(), '/log', before, {});
     expect(logText(logLines(log))).toBe('start\nend');
-    expect(fetched).toHaveBeenCalledWith(signed, expect.objectContaining({ headers: { Range: 'bytes=6-' } }));
+    expect(fetched).toHaveBeenCalledWith(signed, expect.objectContaining({ credentials: 'omit', headers: { Range: 'bytes=6-' } }));
   });
 
   test('has nothing more to give when it was already read to the end', async () => {

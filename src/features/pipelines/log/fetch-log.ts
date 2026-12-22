@@ -39,7 +39,7 @@ async function requestLog(client: BitbucketClient, url: string, range: Record<st
   if (!signed) return response;
   let stored;
   try {
-    stored = await fetch(signed, { headers: range, signal });
+    stored = await fetch(signed, { headers: range, signal, credentials: 'omit' });
   } catch (error) {
     if (signal?.aborted) throw error;
     throw networkError();

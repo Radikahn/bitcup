@@ -52,6 +52,7 @@ test('signs in with a challenge that matches the verifier it later sends', async
   const body = JSON.parse(request.mock.calls[0][1].body);
   expect(body.code).toBe('grant+1');
   expect(createHash('sha256').update(body.code_verifier).digest('base64url')).toBe(sent.searchParams.get('code_challenge'));
+  expect(request.mock.calls.map(([, init]) => init.credentials)).toEqual(['omit', 'omit']);
   expect(request.mock.calls[1][1].headers.Authorization).toBe('Bearer access');
 });
 
