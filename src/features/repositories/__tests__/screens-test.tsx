@@ -1,0 +1,187 @@
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { router } from 'expo-router';
+import { Alert } from 'react-native';
+
+import { BitbucketClient } from '@/api/client';
+import { demoTransport } from '@/mocks/demo';
+import { renderApp } from '@/test-utils';
+
+// Each step waits on the sample server's simulated latency.
+jest.setTimeout(30_000);
+
+const REPO = '/repo/northwind/storefront-web';
+const demo = new BitbucketClient({ getAuthorization: async () => null, onUnauthorized: async () => false }, demoTransport);
+
+jest.useFakeTimers();
+
+/** The sample server answers on a timer, so move the clock while asking it something directly. */
+async function served<T>(request: Promise<T>): Promise<T> {
+  await act(() => jest.advanceTimersByTimeAsync(500));
+  return request;
+}
+
+const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+beforeEach(() => alert.mockClear());
+
+/** Presses a button in the most recent native alert. */
+async function answer(title: string | RegExp, button: string) {
+  await waitFor(() => expect(alert).toHaveBeenLastCalledWith(expect.stringMatching(title), expect.anything(), expect.anything(), expect.anything()));
+  const buttons = alert.mock.calls.at(-1)![2]!;
+  await act(async () => buttons.find((b) => b.text === button)!.onPress!());
+}
+const press = async (name: string | RegExp) => fireEvent.press(await screen.findByRole('button', { name }));
+const type = async (label: string, value: string) => fireEvent.changeText(await screen.findByLabelText(label), value);
+
+test('the overview shows the README and latest commit', async () => {
+  await renderApp(REPO);
+  expect(await screen.findByText('Customer-facing store: catalogue, cart and checkout.')).toBeTruthy();
+  expect(await screen.findByText('Add brand assets and docs')).toBeTruthy();
+  expect(await screen.findByText('README.md')).toBeTruthy();
+  expect(await screen.findByText(/The Northwind storefront/)).toBeTruthy();
+  expect(screen.getByText('https://sam@bitbucket.org/northwind/storefront-web.git')).toBeTruthy();
+});
+
+test('an empty repository explains how to push', async () => {
+  await renderApp('/repo/sam-rivera/recipe-box');
+  expect(await screen.findByText('This repository is empty')).toBeTruthy();
+  expect(screen.getByText(/git remote add origin git@ssh.bitbucket.org:sam-rivera\/recipe-box.git/)).toBeTruthy();
+});
+
+test('a fork links to its parent, and back returns to the fork', async () => {
+  await renderApp('/repo/sam-rivera/storefront-web');
+  await fireEvent.press(await screen.findByText('Forked from'));
+  await waitFor(() => expect(screen).toHavePathname(REPO));
+  await act(() => router.back());
+  await waitFor(() => expect(screen).toHavePathname('/repo/sam-rivera/storefront-web'));
+});
+
+test('folders push onto the stack and files open from them', async () => {
+  await renderApp(REPO);
+  await act(() => router.push(`${REPO}/source`));
+  await press('Folder docs');
+  expect(await screen.findByText('architecture.md')).toBeTruthy();
+  await fireEvent.press(screen.getByText('Launch plan #2 (100% ready).md'));
+  expect(await screen.findByText(/Gift cards/)).toBeTruthy();
+  await act(() => router.back());
+  expect(await screen.findByText('architecture.md')).toBeTruthy();
+  await act(() => router.back());
+  expect(await screen.findByRole('button', { name: 'Folder docs' })).toBeTruthy();
+});
+
+test.each([
+  ['docs/latest.md', 'Symbolic link'],
+  ['vendor/design-tokens', 'Submodule'],
+  ['assets/catalogue.db', 'Binary file'],
+  ['assets/hero.psd', 'Stored with Git LFS'],
+])('%s is described honestly', async (path, heading) => {
+  await renderApp(`${REPO}/file?path=${encodeURIComponent(path)}`);
+  expect(await screen.findByText(heading)).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'Edit file' })).toBeNull();
+});
+
+test('editing a file on a new branch commits it and shows the commit', async () => {
+  await renderApp(`${REPO}/file?path=README.md`);
+  await press('Edit file');
+  await type('Contents', '# Rewritten\n');
+  await fireEvent.press(await screen.findByRole('radio', { name: 'New branch' }));
+  await type('New branch name', 'sam/readme');
+  await type('Commit message', 'Rewrite the README');
+  await press('Commit changes');
+  await answer(/Committed to sam\/readme/, 'Cancel');
+  expect(await screen.findByText('Rewrite the README')).toBeTruthy();
+  expect(await screen.findByText('1 file')).toBeTruthy();
+  const branch = await served(demo.get<{ target: { message: string } }>('/repositories/northwind/storefront-web/refs/branches/sam%2Freadme'));
+  expect(branch.target.message).toBe('Rewrite the README');
+});
+
+test('unsaved edits are protected, and a branch that moved is explained', async () => {
+  await renderApp(`${REPO}/file?path=package.json`);
+  await press('Edit file');
+  await type('Contents', '{}\n');
+  await act(() => router.back());
+  await answer('Discard changes?', 'Cancel');
+  expect(screen.getByLabelText('Contents').props.value).toBe('{}\n');
+
+  await served(
+    demo.send('POST', '/repositories/northwind/storefront-web/src', 'message=Meanwhile&branch=main&%2Fother.txt=1', undefined, {
+      'Content-Type': 'application/x-www-form-urlencoded',
+    }),
+  );
+  await press('Commit changes');
+  expect(await screen.findByText(/has new commits, but none changed this file/)).toBeTruthy();
+  await press('Commit changes');
+  await waitFor(() => expect(screen.queryByLabelText('Contents')).toBeNull());
+  expect(await served(demo.getText('/repositories/northwind/storefront-web/src'))).toContain('other.txt');
+});
+
+test('the main branch cannot be deleted; others ask first', async () => {
+  await renderApp(`${REPO}/branches`);
+  await press('main, main branch, show actions');
+  expect(screen.queryByRole('button', { name: 'Delete' })).toBeNull();
+  await press('fix/currency-rounding, show actions');
+  expect(await screen.findByText('1 ahead, 2 behind')).toBeTruthy();
+  await press('Delete');
+  await answer('Delete branch fix/currency-rounding?', 'Delete');
+  await waitFor(() => expect(screen.queryByText('fix/currency-rounding')).toBeNull());
+});
+
+test('a tag can be created from a commit', async () => {
+  await renderApp(`${REPO}/tags?from=v1.0.0`);
+  await type('Tag name', 'v1.0.1');
+  await press('Create tag');
+  expect(await screen.findByRole('button', { name: /^v1\.0\.1,/ })).toBeTruthy();
+});
+
+test('commits can be approved and commented on', async () => {
+  const branch = await served(
+    demo.get<{ target: { hash: string } }>('/repositories/northwind/storefront-web/refs/branches/feature%2Fcart-discounts'),
+  );
+  await renderApp(`${REPO}/commit/${branch.target.hash}`);
+  expect(await screen.findByText('Approved by Jonas Lindqvist')).toBeTruthy();
+  await press('Approve');
+  expect(await screen.findByText('Approved by Jonas Lindqvist, you')).toBeTruthy();
+  expect(await screen.findByText(/discounts apply before or after tax/)).toBeTruthy();
+  await type('Comment on this commit', 'Ship it');
+  await press('Comment');
+  expect(await screen.findByText('Ship it')).toBeTruthy();
+});
+
+test('comparing a branch with main lists what it adds', async () => {
+  await renderApp(`${REPO}/compare?from=main&to=feature%2Fcart-discounts`);
+  expect(await screen.findByText('2 commits')).toBeTruthy();
+  expect(await screen.findByText('3 files')).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Create pull request' })).toBeTruthy();
+});
+
+test('forks, watchers, downloads and history list their contents', async () => {
+  await renderApp(`${REPO}/forks`);
+  expect(await screen.findByText('sam-rivera/storefront-web')).toBeTruthy();
+  await act(() => router.push(`${REPO}/watchers`));
+  expect(await screen.findByText('Priya Natarajan')).toBeTruthy();
+  await act(() => router.push(`${REPO}/downloads`));
+  expect(await screen.findByText('brand-kit.zip')).toBeTruthy();
+  await press('Delete brand-kit.zip');
+  await answer('Delete brand-kit.zip?', 'Delete');
+  await waitFor(() => expect(screen.queryByText('brand-kit.zip')).toBeNull());
+  await act(() => router.push(`${REPO}/file-history?path=src%2Fcart%2Fcart.ts`));
+  expect(await screen.findByText('Add cart reducer')).toBeTruthy();
+});
+
+test('a repository is created with a project and a README', async () => {
+  await renderApp('/repo/new?workspace=northwind');
+  await type('Name', 'Gift Cards');
+  expect(await screen.findByRole('button', { name: 'Project: Storefront' })).toBeTruthy();
+  await press('Create repository');
+  await waitFor(() => expect(screen).toHavePathname('/repo/northwind/gift-cards'));
+  expect(await screen.findByText('Add README')).toBeTruthy();
+});
+
+test('deleting a repository requires typing its name', async () => {
+  await renderApp('/repo/northwind/infrastructure/edit');
+  const button = await screen.findByRole('button', { name: 'Delete repository' });
+  expect(button).toBeDisabled();
+  await type('Repository name', 'infrastructure');
+  await press('Delete repository');
+  await answer('Delete northwind/infrastructure?', 'Delete repository');
+  await served(expect(demo.get('/repositories/northwind/infrastructure')).rejects.toMatchObject({ kind: 'not-found' }));
+});
