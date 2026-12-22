@@ -126,6 +126,13 @@ describe('CommentThread', () => {
 });
 
 describe('Markdown', () => {
+  test('a very long list arrives in parts', async () => {
+    await show(<Markdown content={Array.from({ length: 1_000 }, (_, i) => `- Item ${i}.`).join('\n')} />);
+    expect(screen.getAllByText(/^Item/)).toHaveLength(200);
+    await fireEvent.press(screen.getByRole('button', { name: 'Show all 1000 items' }));
+    expect(screen.getAllByText(/^Item/)).toHaveLength(1_000);
+  });
+
   test('ticks the right task in the source', async () => {
     const source = '- [ ] One\n- [x] Two\n  - [ ] Three';
     function Tasks() {

@@ -72,19 +72,27 @@ function Blocks({ blocks, onToggleTask }: BlocksProps) {
           </View>
         );
       case 'list':
-        return (
-          <View key={i} style={styles.list}>
-            {block.items.map((item, j) => (
-              <Item key={j} item={item} onToggleTask={onToggleTask} />
-            ))}
-          </View>
-        );
+        return <List key={i} items={block.items} onToggleTask={onToggleTask} />;
       case 'table':
         return <Table key={i} table={block} />;
       case 'rule':
         return <View key={i} style={[styles.rule, { backgroundColor: colors.border }]} />;
     }
   });
+}
+
+const MAX_LIST_ITEMS = 200;
+function List({ items, onToggleTask }: { items: ListItem[]; onToggleTask?: MarkdownProps['onToggleTask'] }) {
+  const [all, setAll] = useState(false);
+  const shown = all ? items : items.slice(0, MAX_LIST_ITEMS);
+  return (
+    <View style={styles.list}>
+      {shown.map((item, i) => (
+        <Item key={i} item={item} onToggleTask={onToggleTask} />
+      ))}
+      {shown.length < items.length ? <Button kind="plain" title={`Show all ${items.length} items`} onPress={() => setAll(true)} /> : null}
+    </View>
+  );
 }
 
 function Item({ item, onToggleTask }: { item: ListItem; onToggleTask?: MarkdownProps['onToggleTask'] }) {

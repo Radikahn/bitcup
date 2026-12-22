@@ -142,12 +142,18 @@ describe('untrusted input', () => {
     expect(at('http://insecure.io/x.png')).toBeUndefined();
     expect(resolveImage('x.png', { workspace: 'a', repo: 'b' })).toMatchObject({ ref: 'HEAD' });
   });
+  test('strikes and wide tables still work', () => {
+    expect(inline('~~gone~~  \nand ~this~')).toEqual(['[strike]gone', '<br>', 'and ', '[strike]this']);
+    const wide = `${'|a'.repeat(60)}|\n${'|-'.repeat(60)}|\n|x|y|\n`;
+    expect(parseMarkdown(wide)).toMatchObject([{ type: 'table', header: { length: 60 }, rows: [{ length: 60 }] }]);
+  });
   test('pathological input finishes quickly', () => {
     const inputs = ['>'.repeat(20_000) + 'x', '['.repeat(20_000), '*a '.repeat(10_000), '<b>'.repeat(5_000), '- '.repeat(3_000) + 'x', '`'.repeat(20_000), '|'.repeat(5_000) + '\n' + '|-'.repeat(5_000), '&'.repeat(50_000), '@{'.repeat(20_000)];
+    inputs.push('~a~~b '.repeat(20_000), `a${' '.repeat(100_000)}b`, '{: data-'.repeat(35_000), `${'|a'.repeat(3_000)}\n${'|-'.repeat(3_000)}\n${'|\n'.repeat(10_000)}`);
     for (const input of inputs) {
       const start = Date.now();
       expect(() => parseMarkdown(input, { repo })).not.toThrow();
-      expect([input.slice(0, 4), Date.now() - start < 1_500]).toEqual([input.slice(0, 4), true]);
+      expect([input.slice(0, 8), Date.now() - start < 1_500]).toEqual([input.slice(0, 8), true]);
     }
   });
 });

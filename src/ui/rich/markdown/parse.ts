@@ -48,14 +48,42 @@ const MAX_DEPTH = 10;
 /** Thousands of unclosed tags would otherwise be walked again for every one that follows. */
 const MAX_OPEN_TAGS = 20;
 
-const marked = new Marked({ gfm: true });
+/** Rows shorter than the header are filled in, so a wide one can turn a page of text into millions of cells. */
+const MAX_CELLS = 100_000;
+/** Each `~` is searched for a partner to the end of its paragraph. This many characters in total, then no more. */
+const MAX_STRIKE_SEARCH = 5_000_000;
+let strikeSearch = 0;
+
+const marked = new Marked({
+  gfm: true,
+  // Returning false carries on as usual; undefined leaves the text as it is.
+  tokenizer: {
+    del(src) {
+      if (src[0] === '~') strikeSearch += src.length;
+      return strikeSearch > MAX_STRIKE_SEARCH ? undefined : false;
+    },
+    table(src) {
+      const line = /^.*\n {0,3}[|:-][ |:-]*(?:\n|$)/.exec(src)?.[0];
+      if (!line) return undefined;
+      const columns = line.slice(0, line.indexOf('\n')).split('|').length;
+      return columns > 50 && columns * rowsIn(src) > MAX_CELLS ? undefined : false;
+    },
+  },
+});
+function rowsIn(src: string): number {
+  let rows = 0;
+  for (let at = 0; at >= 0 && src[at] !== '\n'; at = src.indexOf('\n', at) + 1 || -1) rows++;
+  return rows;
+}
 
 export function parseMarkdown(source: string, context: MarkdownContext = {}): Block[] {
+  const text = source.slice(0, MAX_LENGTH);
   let tokens: Token[];
+  strikeSearch = 0;
   try {
-    tokens = marked.lexer(source.slice(0, MAX_LENGTH));
+    tokens = marked.lexer(text);
   } catch {
-    return [{ type: 'paragraph', content: [{ type: 'text', text: source }] }];
+    return [{ type: 'paragraph', content: [{ type: 'text', text }] }];
   }
   return new Converter(context).blocks(tokens, 0);
 }
@@ -180,7 +208,7 @@ class Converter {
           break;
         default:
           if (token.tokens) nested({});
-          else out.push({ type: 'text', text: decodeEntities(token.text ?? token.raw).replace(/ *\n */g, ' '), ...style });
+          else out.push({ type: 'text', text: joinLines(decodeEntities(token.text ?? token.raw)), ...style });
       }
     }
   }
@@ -214,7 +242,7 @@ class Converter {
   private linkify({ literal, ...run }: Extract<Inline, { type: 'text' }> & { literal?: boolean }): Inline[] {
     if (run.code || literal) return [run];
     // Left behind by Bitbucket's editor after smart links and resized images.
-    const text = run.text.replace(/\{:\s*data-[^}]*\}/g, '');
+    const text = run.text.replace(/\{:\s*data-[^{}]*\}/g, '');
     const out: Inline[] = [];
     let last = 0;
     const plain = (end: number) => {
@@ -244,6 +272,16 @@ class Converter {
     return out;
   }
 }
+
+/** Lines become spaces. Not a regular expression, which would crawl through a long run of spaces. */
+const joinLines = (text: string) =>
+  text
+    .split('\n')
+    .map((line, i, lines) => {
+      const start = i ? line.trimStart() : line;
+      return i < lines.length - 1 ? start.trimEnd() : start;
+    })
+    .join(' ');
 
 const PATTERNS = /@\{(\{[\w-]+\}|[\w:-]+)\}|:[a-z0-9_+-]+:|(?<![\w/&#])#(\d{1,7})\b|(?<![\w/.@#-])([0-9a-f]{7,40})(?![\w/@-]|\.\w)/g;
 
