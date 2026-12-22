@@ -106,9 +106,11 @@ export class BitbucketClient {
   /** Follows `next` until done or `limit` is reached. Prefer usePagedQuery for anything unbounded. */
   async getAll<T>(p: string, options?: RequestOptions, limit = 500): Promise<T[]> {
     const out: T[] = [];
+    const seen = new Set<string>();
     let next: string | undefined = p;
     let query = options?.query;
-    while (next && out.length < limit) {
+    while (next && !seen.has(next) && out.length < limit) {
+      seen.add(next);
       const page: Page<T> = await this.get<Page<T>>(next, { ...options, query });
       out.push(...page.values);
       next = page.next;

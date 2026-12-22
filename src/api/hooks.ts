@@ -49,7 +49,8 @@ export function usePagedQuery<T>(
     initialPageParam: null,
     queryFn: ({ pageParam, signal }) =>
       pageParam ? client.get<Page<T>>(pageParam, { signal }) : client.get<Page<T>>(path, { query, signal }),
-    getNextPageParam: (last) => last.next ?? null,
+    // A page that has been read already would repeat its rows without end.
+    getNextPageParam: ({ next }, _pages, _param, read) => (next && !read.includes(next) ? next : null),
     select: (data) => data.pages,
   });
   const items = result.data?.flatMap((page) => page.values) ?? [];
