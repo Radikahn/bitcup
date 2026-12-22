@@ -22,6 +22,8 @@ export interface Env {
   BITBUCKET_CLIENT_SECRET: string;
   /** At least 32 random characters. Changing it only interrupts sign-ins in progress. */
   STATE_SECRET: string;
+  /** Requests per address; see wrangler.jsonc. */
+  LIMITER?: { limit(options: { key: string }): Promise<{ success: boolean }> };
 }
 
 const AUTHORIZE_URL = 'https://bitbucket.org/site/oauth2/authorize';
@@ -69,6 +71,9 @@ async function route(request: Request, env: Env): Promise<Response> {
   if (!env.BITBUCKET_CLIENT_ID || !env.BITBUCKET_CLIENT_SECRET || !(env.STATE_SECRET?.length >= 32)) {
     return failure(500, 'misconfigured');
   }
+  // The app reads this as temporary, so a busy network never signs anyone out.
+  const allowed = await env.LIMITER?.limit({ key: request.headers.get('CF-Connecting-IP') ?? '' });
+  if (allowed && !allowed.success) return failure(429, 'too_many_requests', { 'Retry-After': '60' });
   return match.run();
 }
 

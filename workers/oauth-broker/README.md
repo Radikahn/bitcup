@@ -67,8 +67,8 @@ bun run deploy
 curl -i https://<address>/authorize   # 400 invalid_request when it's working, 500 misconfigured if a secret is missing
 ```
 
-Add a [rate limiting rule](https://developers.cloudflare.com/waf/rate-limiting-rules/) for the address if you
-use a custom domain.
+Each address may make 60 requests a minute; more get `429`. Change that under `ratelimits` in `wrangler.jsonc`.
+`namespace_id` has to be unique in your Cloudflare account.
 
 ### 5. Point the app at it
 

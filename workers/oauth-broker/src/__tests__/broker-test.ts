@@ -69,6 +69,22 @@ test('stops reading a body that is too large, even when its length is not given'
   expect(sent).toBeLessThan(50_000);
 });
 
+test('an address that asks too often is turned away before Bitbucket is asked', async () => {
+  const limit = jest.fn(async ({ key }: { key: string }) => ({ success: key !== '192.0.2.1' }));
+  const refresh = (address: string) =>
+    worker.fetch(
+      new Request(`${ORIGIN}/refresh`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'CF-Connecting-IP': address },
+        body: JSON.stringify({ refresh_token: 'refresh-1' }),
+      }),
+      { ...env, LIMITER: { limit } },
+    );
+  expect((await refresh('192.0.2.1')).status).toBe(429);
+  expect(upstream).not.toHaveBeenCalled();
+  expect((await refresh('192.0.2.2')).status).toBe(200);
+});
+
 describe('a stolen redirect', () => {
   test('is useless without the verifier', async () => {
     const code = (await grantFor()).searchParams.get('code');
