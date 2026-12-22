@@ -45,6 +45,8 @@ export interface MarkdownContext {
 /** Longer texts are cut: nobody reads a book in a comment, and parsing it would freeze the app. */
 export const MAX_LENGTH = 300_000;
 const MAX_DEPTH = 10;
+/** Thousands of unclosed tags would otherwise be walked again for every one that follows. */
+const MAX_OPEN_TAGS = 20;
 
 const marked = new Marked({ gfm: true });
 
@@ -201,7 +203,8 @@ class Converter {
     else if (tag === 'img') {
       const src = attribute(attributes, 'src');
       if (src) out.push({ type: 'image', image: resolveImage(src, this.context.repo), alt: attribute(attributes, 'alt') ?? '', link: style.link });
-    } else if (tag === 'a') {
+    } else if (open.length >= MAX_OPEN_TAGS) return;
+    else if (tag === 'a') {
       const href = attribute(attributes, 'href');
       open.push({ tag, style: { link: href ? resolveLink(href, this.context.repo) : undefined } });
     } else if (TAG_STYLES[tag]) open.push({ tag, style: TAG_STYLES[tag] });
