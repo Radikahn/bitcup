@@ -1,0 +1,9 @@
+{
+  "name": "bitcup-oauth-broker",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  // Request URLs carry one-time codes, so nothing is logged.
+  "observability": { "enabled": false }
+}

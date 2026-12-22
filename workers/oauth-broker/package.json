@@ -1,0 +1,11 @@
+{
+  "name": "bitcup-oauth-broker",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "dev": "bunx wrangler@4.176.2 dev",
+    "bundle": "bunx wrangler@4.176.2 deploy --dry-run --outdir .wrangler/dist",
+    "deploy": "bunx wrangler@4.176.2 deploy"
+  }
+}
