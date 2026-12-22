@@ -14,7 +14,7 @@ export interface Sideways {
   touch: (file: string, overflow: number) => void;
 }
 
-export function useSideways(): Sideways & { wrap: (list: ReactElement, enabled: boolean) => ReactElement } {
+export function useSideways(enabled: boolean): Sideways & { wrap: (list: ReactElement) => ReactElement } {
   const offsets = useSharedValue<Record<string, number>>({});
   const touched = useSharedValue({ file: '', overflow: 0 });
   const active = useSharedValue({ file: '', overflow: 0 });
@@ -29,6 +29,7 @@ export function useSideways(): Sideways & { wrap: (list: ReactElement, enabled: 
     },
   );
   const pan = usePanGesture({
+    enabled,
     // Clearly horizontal drags only: everything else belongs to the list.
     activeOffsetX: [-12, 12],
     failOffsetY: [-10, 10],
@@ -55,18 +56,16 @@ export function useSideways(): Sideways & { wrap: (list: ReactElement, enabled: 
   return {
     offsets,
     touch: (file, overflow) => touched.set({ file, overflow: Math.max(0, overflow) }),
-    wrap: (list, enabled) =>
-      enabled ? (
-        <GestureHandlerRootView>
-          <GestureDetector gesture={pan}>
-            <View collapsable={false} style={styles.fill}>
-              {list}
-            </View>
-          </GestureDetector>
-        </GestureHandlerRootView>
-      ) : (
-        list
-      ),
+    // Always in place, even when off: adding it later would remount the list and lose the reader's spot.
+    wrap: (list) => (
+      <GestureHandlerRootView>
+        <GestureDetector gesture={pan}>
+          <View collapsable={false} style={styles.fill}>
+            {list}
+          </View>
+        </GestureDetector>
+      </GestureHandlerRootView>
+    ),
   };
 }
 

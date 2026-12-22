@@ -12,6 +12,7 @@ import { CodeText, useSegments } from './code/code-text';
 import { toRows, widest, type CodeRow } from './code/lines';
 import { MONO, useCodeMetrics, type CodeMetrics } from './code/metrics';
 import { useWrapLines } from './code/preferences';
+import { scrollToRow } from './code/scroll-to-row';
 import { copyText, SelectionBar, useLineSelection } from './code/selection';
 import { Slide, useSideways, type Sideways } from './code/sideways';
 import { WrapButton } from './code/toolbar';
@@ -38,15 +39,21 @@ export function CodeView({ code, path, highlightLine }: CodeViewProps) {
     return { ...source, language: name, highlighter: new LineHighlighter(grammarFor(name), source.lines) };
   }, [code, path]);
   const { selection, begin, extend, clear } = useLineSelection();
-  const sideways = useSideways();
+  const sideways = useSideways(!wrap);
   const list = useRef<FlashListRef<CodeRow>>(null);
 
   const target = highlightLine ? rows.findIndex((row) => row.line === highlightLine - 1) : -1;
   useEffect(() => {
     if (target < 0) return;
     // After the first layout: the list can't aim at a row before it knows its own height.
-    const timer = setTimeout(() => void list.current?.scrollToIndex({ index: target, viewPosition: 0.3, animated: false }), 50);
-    return () => clearTimeout(timer);
+    let stop: (() => void) | undefined;
+    const timer = setTimeout(() => {
+      if (list.current) stop = scrollToRow(list.current, { index: target, viewPosition: 0.3 });
+    }, 50);
+    return () => {
+      clearTimeout(timer);
+      stop?.();
+    };
   }, [target, code]);
 
   const gutter = metrics.gutter(lines.length);
@@ -90,7 +97,6 @@ export function CodeView({ code, path, highlightLine }: CodeViewProps) {
             />
           )}
         />,
-        !wrap,
       )}
       {selection ? (
         <SelectionBar

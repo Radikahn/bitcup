@@ -21,7 +21,7 @@ index 1111111..2222222 100644
  
  export interface CartLine {
    sku: string;
-@@ -26,6 +27,10 @@ export function cartReducer(lines: CartLine[], action: CartAction): CartLine[] {
+@@ -26,7 +27,9 @@ export function cartReducer(lines: CartLine[], action: CartAction): CartLine[] {
    }
  }
  
@@ -92,7 +92,7 @@ export const SAMPLE_MARKDOWN = `# Storefront
 
 The **Northwind** _storefront_, see [the guide](docs/guide.md) or https://example.com. Ask @{712020:mei0} about \`total()\`, ~~not~~ #12, a50139bf251bd2a8986d45eecbaa917621672fd6 :tada:
 
-![Build](https://img.shields.io/badge/build-passing-green.svg) ![License](https://img.shields.io/badge/license-MIT-blue.svg)
+![Build](https://img.shields.io/badge/build-passing-green.svg) [![License](https://img.shields.io/badge/license-MIT-blue.svg)](https://example.com)
 
 - [x] Catalogue
 - [ ] Gift cards

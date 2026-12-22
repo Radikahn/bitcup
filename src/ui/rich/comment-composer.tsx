@@ -1,6 +1,6 @@
 import { usePreventRemove } from 'expo-router';
 import { useRef, useState, type ComponentRef } from 'react';
-import { ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { Platform, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { KeyboardExtender } from 'react-native-keyboard-controller';
 
 import { Button, ChipPicker, confirm, IconButton, showError } from '../controls';
@@ -45,6 +45,9 @@ export function CommentComposer({
   const [mode, setMode] = useState<'write' | 'preview'>('write');
   const [busy, setBusy] = useState(false);
   const [focused, setFocused] = useState(false);
+  // The bar has to be ready before the field takes focus. If it joins a keyboard that is already up,
+  // the keyboard resizes and the page scrolls twice, which hides the field.
+  const [barReady, setBarReady] = useState(!!autoFocus);
   const [selection, setSelection] = useState<Selection>({ start: value.length, end: value.length });
   // Set only to move the cursor after formatting; otherwise the native field owns it.
   const [moveTo, setMoveTo] = useState<Selection>();
@@ -99,6 +102,13 @@ export function CommentComposer({
     { icon: 'list', label: 'List', run: () => list(value, selection) },
   ];
   if (suggestion !== null) tools.push({ icon: 'suggestion', label: 'Suggest a change', run: () => block(value, selection, 'suggestion', suggestion) });
+  const bar = (
+    <ScrollView horizontal keyboardShouldPersistTaps="always" showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tools}>
+      {tools.map((tool) => (
+        <IconButton key={tool.label} icon={tool.icon} label={tool.label} color="text" onPress={() => apply(tool.run())} />
+      ))}
+    </ScrollView>
+  );
 
   return (
     <View style={styles.composer}>
@@ -135,20 +145,29 @@ export function CommentComposer({
             setSelection(e.nativeEvent.selection);
             setMoveTo(undefined);
           }}
-          onFocus={() => setFocused(true)}
-          onBlur={() => setFocused(false)}
+          onTouchStart={() => setBarReady(true)}
+          onTouchCancel={() => setBarReady(focused)}
+          onFocus={() => {
+            setFocused(true);
+            setBarReady(true);
+          }}
+          onBlur={() => {
+            setFocused(false);
+            setBarReady(false);
+          }}
           style={[styles.input, { color: colors.text, backgroundColor: colors.surface, borderColor: focused ? colors.accent : colors.border, opacity: busy ? 0.6 : 1 }]}
         />
       ) : (
         <View style={[styles.preview, { borderColor: colors.border }]}>{value.trim() ? <Markdown content={value} repo={repo} /> : <Text color="textMuted">Nothing to preview</Text>}</View>
       )}
-      <KeyboardExtender enabled={focused && mode === 'write'}>
-        <ScrollView horizontal keyboardShouldPersistTaps="always" showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tools}>
-          {tools.map((tool) => (
-            <IconButton key={tool.label} icon={tool.icon} label={tool.label} color="text" onPress={() => apply(tool.run())} />
-          ))}
-        </ScrollView>
-      </KeyboardExtender>
+      {Platform.OS === 'ios' ? (
+        // The bar is drawn on the keyboard; its place here must not take up room.
+        <View style={styles.host}>
+          <KeyboardExtender enabled={barReady && mode === 'write'}>{bar}</KeyboardExtender>
+        </View>
+      ) : focused && mode === 'write' ? (
+        bar
+      ) : null}
     </View>
   );
 }
@@ -159,5 +178,6 @@ const styles = StyleSheet.create({
   actions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' },
   input: { minHeight: 96, fontSize: 16, borderWidth: 1, borderRadius: radius.md, borderCurve: 'continuous', padding: space.md, textAlignVertical: 'top' },
   preview: { minHeight: 96, borderWidth: 1, borderStyle: 'dashed', borderRadius: radius.md, borderCurve: 'continuous', padding: space.md },
+  host: { position: 'absolute', left: 0, right: 0, bottom: 0 },
   tools: { flexGrow: 1, justifyContent: 'space-evenly', paddingHorizontal: space.xl },
 });

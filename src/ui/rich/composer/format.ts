@@ -47,8 +47,12 @@ export function list(text: string, { start, end }: Selection): Edited {
   };
 }
 
-/** Puts the selection, or `fallback`, in a fenced block on lines of its own. */
+/** Puts the selection, or `fallback` after the current line, in a fenced block on lines of its own. */
 export function block(text: string, { start, end }: Selection, info = '', fallback = ''): Edited {
+  if (start === end) {
+    const next = text.indexOf('\n', start);
+    start = end = next < 0 ? text.length : next;
+  }
   const content = text.slice(start, end) || fallback;
   // The fence must be longer than any inside it.
   const longest = Math.max(2, ...[...content.matchAll(/`{3,}/g)].map((m) => m[0].length));

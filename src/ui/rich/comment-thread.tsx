@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import type { Comment } from '@/api/models';
@@ -68,9 +68,16 @@ export function CommentThread({ thread, currentUserUuid, repo, onReply, onEdit, 
       </Pressable>
     );
   }
+  const threadActions = replying ? null : (
+    <>
+      {onReply ? <Action title="Reply" onPress={() => setReplying(true)} /> : null}
+      {onSetResolved && !root.pending ? <Action title={resolution ? 'Reopen' : 'Resolve'} disabled={busy} onPress={() => void setResolved(!resolution)} /> : null}
+      {resolution ? <Action title="Hide" onPress={() => setOpened(false)} /> : null}
+    </>
+  );
   return (
     <View style={styles.thread}>
-      {thread.map((comment) => (
+      {thread.map((comment, i) => (
         <OneComment
           key={comment.id}
           comment={comment}
@@ -80,8 +87,9 @@ export function CommentThread({ thread, currentUserUuid, repo, onReply, onEdit, 
           people={people}
           onEdit={onEdit}
           onDelete={onDelete}
-          onCreateTask={onCreateTask}
-        />
+          onCreateTask={onCreateTask}>
+          {i === thread.length - 1 ? threadActions : null}
+        </OneComment>
       ))}
       {replying && onReply ? (
         <CommentComposer
@@ -96,13 +104,7 @@ export function CommentThread({ thread, currentUserUuid, repo, onReply, onEdit, 
             setReplying(false);
           }}
         />
-      ) : (
-        <View style={styles.actions}>
-          {onReply ? <Action title="Reply" onPress={() => setReplying(true)} /> : null}
-          {onSetResolved && !root.pending ? <Action title={resolution ? 'Reopen' : 'Resolve'} disabled={busy} onPress={() => void setResolved(!resolution)} /> : null}
-          {resolution ? <Action title="Hide" onPress={() => setOpened(false)} /> : null}
-        </View>
-      )}
+      ) : null}
     </View>
   );
 }
@@ -112,8 +114,10 @@ interface OneCommentProps extends Pick<CommentThreadProps, 'repo' | 'onEdit' | '
   reply: boolean;
   own: boolean;
   people: MarkdownProps['people'];
+  /** Actions for the whole thread, shown on its last comment. */
+  children?: ReactNode;
 }
-function OneComment({ comment, reply, own, repo, people, onEdit, onDelete, onCreateTask }: OneCommentProps) {
+function OneComment({ comment, reply, own, repo, people, onEdit, onDelete, onCreateTask, children }: OneCommentProps) {
   const colors = useColors();
   const editKey = `edit-${comment.id}`;
   const [editing, setEditing] = useState(() => getDraft(editKey) !== undefined);
@@ -127,6 +131,7 @@ function OneComment({ comment, reply, own, repo, people, onEdit, onDelete, onCre
         <Text variant="caption" color="textMuted" style={styles.italic}>
           This comment was deleted
         </Text>
+        {children ? <View style={styles.actions}>{children}</View> : null}
       </View>
     );
   }
@@ -180,8 +185,9 @@ function OneComment({ comment, reply, own, repo, people, onEdit, onDelete, onCre
       ) : (
         <>
           <Markdown content={comment.content} repo={repo} people={people} />
-          {canEdit || canDelete || onCreateTask ? (
+          {children || canEdit || canDelete || onCreateTask ? (
             <View style={styles.actions}>
+              {children}
               {canEdit ? <Action title="Edit" disabled={busy} onPress={() => setEditing(true)} /> : null}
               {canDelete ? <Action title="Delete" disabled={busy} onPress={() => void remove()} /> : null}
               {onCreateTask ? <Action title="Create task" disabled={busy} onPress={() => onCreateTask(comment)} /> : null}

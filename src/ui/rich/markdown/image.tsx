@@ -60,18 +60,20 @@ function Picture({ run, source, cachePolicy = 'disk' }: { run: ImageRun; source:
   const [failed, setFailed] = useState(false);
   if (failed) return <Fallback run={run} />;
   const picture = (
-    <Image
-      source={source}
-      cachePolicy={cachePolicy}
-      accessible={!run.link}
-      accessibilityRole="image"
-      accessibilityLabel={run.alt || 'Image'}
-      contentFit="contain"
-      contentPosition="left"
-      onLoad={({ source: loaded }) => loaded.width > 0 && loaded.height > 0 && setSize({ width: loaded.width, height: loaded.height })}
-      onError={() => setFailed(true)}
-      style={size ? { width: size.width, maxWidth: '100%', aspectRatio: size.width / size.height } : styles.loading}
-    />
+    <View style={size ? { width: size.width, maxWidth: '100%' } : styles.loading}>
+      <Image
+        source={source}
+        cachePolicy={cachePolicy}
+        accessible={!run.link}
+        accessibilityRole="image"
+        accessibilityLabel={run.alt || 'Image'}
+        contentFit="contain"
+        contentPosition="left"
+        onLoad={({ source: loaded }) => loaded.width > 0 && loaded.height > 0 && setSize({ width: loaded.width, height: loaded.height })}
+        onError={() => setFailed(true)}
+        style={size ? { width: '100%', aspectRatio: size.width / size.height } : styles.loading}
+      />
+    </View>
   );
   const { link } = run;
   if (!link) return picture;

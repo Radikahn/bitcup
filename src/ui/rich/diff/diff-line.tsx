@@ -1,3 +1,4 @@
+import { useRef } from 'react';
 import { Pressable, StyleSheet, Text as RNText, View } from 'react-native';
 
 import { space, useColors, type ThemeColors } from '../../theme';
@@ -62,10 +63,23 @@ export function DiffLineRow({ file, hunk, index, look, gutter, selected, selecti
       {value ?? ''}
     </RNText>
   );
+  const pressedAt = useRef<number>(undefined);
   const spokenNumber = line.kind === 'remove' ? line.from : line.to;
   return (
     <Pressable
-      onPress={onPress}
+      onPressIn={(e) => {
+        pressedAt.current = e.nativeEvent.pageX;
+      }}
+      // Rows are as wide as the screen, so a sideways swipe ends on the row it began on. It isn't a tap.
+      // VoiceOver activates without a touch, so there is no start to compare with.
+      onPress={
+        onPress &&
+        ((e) => {
+          const swiped = pressedAt.current !== undefined && Math.abs(e.nativeEvent.pageX - pressedAt.current) >= 10;
+          pressedAt.current = undefined;
+          if (!swiped) onPress();
+        })
+      }
       onLongPress={onLongPress}
       onTouchStart={onTouch}
       accessibilityRole={onPress ? 'button' : undefined}

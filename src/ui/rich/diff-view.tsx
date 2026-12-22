@@ -13,9 +13,11 @@ import { MAX_CONTENT_WIDTH, radius, space, useColors } from '../theme';
 import { widest } from './code/lines';
 import { MONO, useCodeMetrics } from './code/metrics';
 import { useSideBySide, useWrapLines } from './code/preferences';
+import { scrollToRow } from './code/scroll-to-row';
 import { SelectionBar, useLineSelection } from './code/selection';
 import { useSideways } from './code/sideways';
 import { SideBySideButton, WrapButton } from './code/toolbar';
+import { useTopInset } from './code/top-inset';
 import { DiffLineRow, lineColors } from './diff/diff-line';
 import { Counts, FileHeader } from './diff/file-header';
 import type { DiffFile, DiffHunk, DiffLine } from './diff/parse';
@@ -62,8 +64,9 @@ export function DiffView({ diff, header, initialPath, comments, renderThread, on
   const [toggled, setToggled] = useState<Record<string, boolean>>({});
   const [refreshing, setRefreshing] = useState(false);
   const { selection, begin, extend, clear } = useLineSelection();
-  const sideways = useSideways();
+  const sideways = useSideways(!wrap);
   const list = useRef<FlashListRef<DiffRow>>(null);
+  const { frame, inset, marker } = useTopInset();
 
   const isCollapsed = (file: DiffFile) => toggled[file.path] ?? ((files?.length ?? 0) > 1 && file.path !== initialPath && !!collapseReason(file));
   const showThreads = !!renderThread;
@@ -80,18 +83,15 @@ export function DiffView({ diff, header, initialPath, comments, renderThread, on
     // Folding a file from its stuck header would otherwise leave the reader somewhere in the next one.
     if (stuck && collapsed) {
       const index = rows.findIndex((r) => r.type === 'file' && r.file.path === path);
-      setTimeout(() => void list.current?.scrollToIndex({ index, animated: false }), 0);
+      setTimeout(() => void list.current?.scrollToIndex({ index, viewOffset: -(inset ?? 0), animated: false }), 0);
     }
   };
 
-  const ready = !!files;
+  const ready = !!files && inset !== undefined;
   useEffect(() => {
     if (!ready || !initialPath) return;
     const index = rows.findIndex((r) => r.type === 'file' && (r.file.path === initialPath || r.file.oldPath === initialPath));
-    if (index < 0) return;
-    // After the first layout: the list can't aim at a row before it knows its own height.
-    const timer = setTimeout(() => void list.current?.scrollToIndex({ index, animated: false }), 50);
-    return () => clearTimeout(timer);
+    if (index >= 0 && list.current) return scrollToRow(list.current, { index, viewOffset: -inset });
     // Only on arrival: later changes to the rows must not move the reader.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, initialPath]);
@@ -210,7 +210,7 @@ export function DiffView({ diff, header, initialPath, comments, renderThread, on
   const selectedLines = selection ? rows.slice(selection.first, selection.last + 1).flatMap(linesOf) : [];
 
   return (
-    <View style={[styles.fill, { backgroundColor: colors.background, paddingLeft: insets.left, paddingRight: insets.right }]}>
+    <View ref={frame} style={[styles.fill, { backgroundColor: colors.background, paddingLeft: insets.left, paddingRight: insets.right }]}>
       {sideways.wrap(
         <FlashList
           ref={list}
@@ -222,6 +222,9 @@ export function DiffView({ diff, header, initialPath, comments, renderThread, on
           keyExtractor={(row) => row.key}
           getItemType={(row) => row.type}
           stickyHeaderIndices={stickyIndices}
+          stickyHeaderConfig={{ offset: inset ?? 0 }}
+          // FlashList adds that offset as a gap after the header, but the system has already made room.
+          ListHeaderComponentStyle={{ marginBottom: -(inset ?? 0) }}
           extraData={{ selection, wrap, metrics, colors, toggled, renderThread, onPressLine, width }}
           refreshControl={
             onRefresh ? (
@@ -236,6 +239,7 @@ export function DiffView({ diff, header, initialPath, comments, renderThread, on
           }
           ListHeaderComponent={
             <>
+              {marker}
               {header}
               {files?.length ? (
                 <View style={styles.toolbar}>
@@ -263,16 +267,15 @@ export function DiffView({ diff, header, initialPath, comments, renderThread, on
           ListFooterComponent={<View style={{ height: selection ? 160 : space.xxl }} />}
           renderItem={({ item, index, target }) => renderRow(item, index, target === 'StickyHeader')}
         />,
-        !wrap,
       )}
       {selection ? <SelectionBar count={selectedLines.length} getText={() => selectedLines.map((l) => l.text).join('\n')} onDone={clear} /> : null}
     </View>
   );
 }
 
-/** Keeps a reply being written inside a thread above the keyboard. */
+/** Keeps a reply being written inside a thread above the keyboard, with a few lines to spare. */
 function Scroller(props: KeyboardAwareScrollViewProps) {
-  return <KeyboardAwareScrollView bottomOffset={space.xxl} {...props} />;
+  return <KeyboardAwareScrollView bottomOffset={80} {...props} />;
 }
 
 /** The code a comment was about, for comments whose lines are gone. */
