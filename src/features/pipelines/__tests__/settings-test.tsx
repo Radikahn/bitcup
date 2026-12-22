@@ -124,3 +124,16 @@ test.each(['variables', 'runners'])('someone who may not see %s is told why', as
   expect(screen.getByText('You need admin access to this repository to see this. Ask one of its admins.')).toBeTruthy();
   expect(screen.queryByText('Forbidden')).toBeNull();
 });
+
+test("an environment whose recent deployments failed isn't called empty", async () => {
+  jest.mocked(demo.demoTransport).mockImplementation(async (url, init) => {
+    const response = await real(url, init);
+    if (!url.includes('/deployments?')) return response;
+    const page = JSON.parse(await response.text());
+    for (const deployment of page.values) deployment.state = { ...deployment.state, name: 'COMPLETED', status: { name: 'FAILED' } };
+    return reply(200, page);
+  });
+  await renderApp('/repo/northwind/storefront-web/deployments');
+  await wait(1000);
+  expect(screen.getByRole('link', { name: 'Production, No successful deployment lately' })).toBeTruthy();
+});

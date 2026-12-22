@@ -67,7 +67,9 @@ function EnvironmentRow({ repo, environment }: { repo: RepoRef; environment: Env
       ? "Couldn't load what's deployed"
       : current
         ? versionLine(current)
-        : 'Nothing deployed yet';
+        : deployments.items.length
+          ? 'No successful deployment lately'
+          : 'Nothing deployed yet';
   const deploying = deployments.items.some((d) => d.state?.name === 'IN_PROGRESS');
   return (
     <Row
