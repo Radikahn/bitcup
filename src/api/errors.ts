@@ -83,9 +83,8 @@ export function errorFromResponse(status: number, body: string, retryAfter?: str
   return new ApiError(kind, message, status, fields, requiredScopes, retryAfter && Number.isFinite(seconds) ? seconds : undefined, code, detail);
 }
 
-export function networkError(): ApiError {
-  return new ApiError('network', FALLBACK.network);
-}
+export const networkError = () => new ApiError('network', FALLBACK.network);
+export const notFound = () => new ApiError('not-found', FALLBACK['not-found'], 404);
 
 export function errorMessage(error: unknown): string {
   return error instanceof Error && error.message ? error.message : 'Something went wrong.';

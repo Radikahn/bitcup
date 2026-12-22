@@ -1,4 +1,4 @@
-import { errorFromResponse, networkError } from './errors';
+import { errorFromResponse, networkError, notFound } from './errors';
 
 export const API_ORIGIN = 'https://api.bitbucket.org';
 const API_BASE = `${API_ORIGIN}/2.0`;
@@ -68,6 +68,9 @@ export function buildUrl(pathOrUrl: string, query?: RequestOptions['query']): st
   } else {
     url = API_BASE + pathOrUrl;
   }
+  // `..` survives encoding, and climbing out of /hooks/.. would make this a request about the whole
+  // repository. No name is one, but a link from outside the app can say so.
+  if (/\/\.\.?(\/|$)/.test(url.split(/[?#]/, 1)[0])) throw notFound();
   const parts: string[] = [];
   for (const [key, value] of Object.entries(query ?? {})) {
     if (value === undefined || value === null || value === '') continue;
