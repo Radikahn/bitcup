@@ -10,6 +10,8 @@ const WEB = 'https://bitbucket.org';
 const uuidFor = (n: number) => `{00000000-0000-4000-8000-${String(n).padStart(12, '0')}}`;
 
 export interface MockRepo {
+  /** A new fork, refused until it has been asked for once. */
+  copying?: boolean;
   data: Repository;
   git: MockGit;
 }

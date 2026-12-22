@@ -167,7 +167,9 @@ export function registerRepositories(server: MockServer, db: MockDb) {
     checkVisibility(project, is_private);
     const slug = slugify(name);
     checkSlug(slug);
-    return created(fork(source, workspace, slug, { name, project, is_private, created_on: now(), updated_on: now() }).data);
+    const copy = fork(source, workspace, slug, { name, project, is_private, created_on: now(), updated_on: now() });
+    copy.copying = true;
+    return created(copy.data);
   });
   server.on('GET', '/repositories/{workspace}/{repo_slug}/watchers', (request) => {
     const repo = db.repo(request.params);

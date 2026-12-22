@@ -1,6 +1,6 @@
 import type { WorkspaceAccess } from '@/api/models';
 import type { MockDb } from './db';
-import { paginate, type MockServer } from './server';
+import { fail, paginate, type MockServer } from './server';
 
 /** Endpoints every feature relies on. Feature-specific ones live beside this file. */
 export function registerCore(server: MockServer, db: MockDb) {
@@ -23,5 +23,12 @@ export function registerCore(server: MockServer, db: MockDb) {
     const repos = [...db.repos.values()].map((r) => r.data).filter((r) => r.full_name.startsWith(`${slug}/`));
     return paginate(repos, request);
   });
-  server.on('GET', '/repositories/{workspace}/{repo_slug}', ({ params }) => db.repo(params).data);
+  server.on('GET', '/repositories/{workspace}/{repo_slug}', ({ params }) => {
+    const repo = db.repo(params);
+    if (repo.copying) {
+      repo.copying = false;
+      throw fail(403, 'Repository currently not available.');
+    }
+    return repo.data;
+  });
 }

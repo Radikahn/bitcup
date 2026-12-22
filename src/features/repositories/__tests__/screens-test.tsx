@@ -311,6 +311,17 @@ test('uploading asks before replacing a download added since the list loaded', a
   expect(await served(demo.getText('/repositories/northwind/storefront-web/downloads/notes_2_100.txt'))).toBe('theirs');
 });
 
+test('a new fork opens once its copy is ready', async () => {
+  await renderApp(`${REPO}/forks`);
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Fork this repository' })).toBeEnabled());
+  await press('Fork this repository');
+  await type('Name', 'Shop copy');
+  await press('Create fork');
+  await waitFor(() => expect(screen).toHavePathname('/repo/northwind/shop-copy'), { timeout: 4000 });
+  expect(await screen.findByText('Main branch')).toBeTruthy();
+  expect(screen.queryByText('Repository currently not available.')).toBeNull();
+});
+
 test('a repository is created with a project and a README', async () => {
   await renderApp('/repo/new?workspace=northwind');
   await type('Name', 'Gift Cards');

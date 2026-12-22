@@ -26,6 +26,19 @@ async function orNull<T>(request: Promise<T>): Promise<T | null> {
 export const getBranch = (client: BitbucketClient, r: RepoRef, name: string, signal?: AbortSignal) =>
   orNull(client.get<Branch>(refPath(r, 'branches', name), { signal }));
 
+/** Bitbucket refuses a new fork with 403 for a few seconds, until the copy is finished. */
+export async function waitForFork(client: BitbucketClient, r: RepoRef) {
+  for (let tries = 0; tries < 10; tries++) {
+    try {
+      await client.get(repoPath(r));
+      return;
+    } catch (error) {
+      if (!(error instanceof ApiError && error.kind === 'forbidden')) return;
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+    }
+  }
+}
+
 /** Turns a branch name, tag name or hash into the commit it names. */
 export async function resolveRef(client: BitbucketClient, r: RepoRef, ref: string, signal?: AbortSignal): Promise<ResolvedRef> {
   if (/^[0-9a-f]{40}$/i.test(ref)) return { name: ref, hash: ref, kind: 'commit' };
