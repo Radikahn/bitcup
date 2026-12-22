@@ -14,7 +14,7 @@ const light = {
   accent: '#A8420C',
   onAccent: '#FFFFFF',
   accentSoft: '#FBE9DE',
-  success: '#1A7A3C',
+  success: '#19773A',
   successSoft: '#DDF3E3',
   danger: '#BE2A2A',
   dangerSoft: '#FBE3E1',
