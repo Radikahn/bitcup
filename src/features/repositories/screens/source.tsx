@@ -1,5 +1,5 @@
 import { router, Stack } from 'expo-router';
-import { Fragment, useState } from 'react';
+import { Fragment } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { usePagedQuery } from '@/api/hooks';
@@ -37,7 +37,6 @@ export function SourceScreen() {
     { pagelen: 100 },
     { enabled: !!hash },
   );
-  const [refreshing, setRefreshing] = useState(false);
 
   const header = (
     <View style={styles.header}>
@@ -74,12 +73,9 @@ export function SourceScreen() {
           result={{
             ...tree,
             items: sortEntries(tree.items),
-            isRefetching: refreshing,
             // The branch may have moved, so look it up again before reading the folder.
             refetch: async (...args) => {
-              setRefreshing(true);
               await resolved.refetch();
-              setRefreshing(false);
               return tree.refetch(...args);
             },
           }}

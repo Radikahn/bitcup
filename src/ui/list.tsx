@@ -1,6 +1,6 @@
 import { FlashList, type FlashListProps } from '@shopify/flash-list';
 import { Link, type Href } from 'expo-router';
-import type { ReactElement, ReactNode } from 'react';
+import { useState, type ReactElement, type ReactNode } from 'react';
 import { Pressable, RefreshControl, StyleSheet, View } from 'react-native';
 
 import type { PagedResult } from '@/api/hooks';
@@ -118,6 +118,8 @@ interface PagedListProps<T> extends Omit<FlashListProps<T>, 'data' | 'renderItem
 /** Full-screen list over usePagedQuery: loading, empty, error, pull to refresh and paging included. */
 export function PagedList<T>({ result, renderItem, empty, ...props }: PagedListProps<T>) {
   const colors = useColors();
+  // Only for pulls: iOS leaves the spinner stuck if a background refetch toggles it while the list is off screen.
+  const [refreshing, setRefreshing] = useState(false);
   return (
     <FlashList
       contentInsetAdjustmentBehavior="automatic"
@@ -129,7 +131,15 @@ export function PagedList<T>({ result, renderItem, empty, ...props }: PagedListP
       onEndReached={() => {
         if (result.hasNextPage && !result.isFetchingNextPage && !result.isFetchNextPageError) void result.fetchNextPage();
       }}
-      refreshControl={<RefreshControl refreshing={result.isRefetching && !result.isFetchingNextPage} onRefresh={() => void result.refetch()} />}
+      refreshControl={
+        <RefreshControl
+          refreshing={refreshing}
+          onRefresh={() => {
+            setRefreshing(true);
+            void result.refetch().finally(() => setRefreshing(false));
+          }}
+        />
+      }
       ListEmptyComponent={
         result.isPending ? <Loading /> : result.isError ? <ErrorState error={result.error} onRetry={() => void result.refetch()} /> : <EmptyState {...empty} />
       }
