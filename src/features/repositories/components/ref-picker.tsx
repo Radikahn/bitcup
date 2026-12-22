@@ -29,7 +29,7 @@ interface ButtonProps {
   branchesOnly?: boolean;
 }
 
-/** A button showing the current ref that opens a searchable list of branches and tags. */
+/** A button showing the current choice that opens a searchable list of branches and tags. */
 export function RefPicker({ repo, value, onSelect, label = 'Branch or tag', branchesOnly }: ButtonProps) {
   const colors = useColors();
   const [open, setOpen] = useState(false);
@@ -39,11 +39,11 @@ export function RefPicker({ repo, value, onSelect, label = 'Branch or tag', bran
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`${label}: ${shown}`}
-        accessibilityHint="Opens the list of refs"
+        accessibilityHint={branchesOnly ? 'Opens the list of branches' : 'Opens the list of branches and tags'}
         onPress={() => setOpen(true)}
         style={[styles.button, { backgroundColor: colors.surfaceRaised }]}>
         <Icon name="branch" size={16} color="text" />
-        <Text variant="label" numberOfLines={1} ellipsizeMode="middle" style={styles.name}>
+        <Text variant="label" numberOfLines={2} ellipsizeMode="middle" style={styles.name}>
           {shown}
         </Text>
         <Icon name="chevron" size={12} />
@@ -116,7 +116,7 @@ function RefList({ repo, value, offer, anyLabel, onPick }: Pick<SheetProps, 'rep
           />
           {offer === 'branches' ? null : (
             <ChipPicker
-              label="Ref type"
+              label="Show"
               value={kind}
               onChange={setKind}
               options={[
@@ -152,6 +152,7 @@ const styles = StyleSheet.create({
     minHeight: 44,
     maxWidth: '100%',
     paddingHorizontal: space.md,
+    paddingVertical: space.sm,
     borderRadius: radius.md,
     borderCurve: 'continuous',
   },
