@@ -139,7 +139,8 @@ function Paragraph({ content, style, heading }: { content: Inline[]; style?: Tex
         {group.runs.map((run, j) => (run.type === 'image' ? <MarkdownImage key={j} run={run} /> : null))}
       </View>
     ) : (
-      <Text key={i} selectable accessibilityRole={heading ? 'header' : undefined} style={style}>
+      // Headings start out large; growing as much as body text would break words apart.
+      <Text key={i} selectable accessibilityRole={heading ? 'header' : undefined} maxFontSizeMultiplier={heading ? 2.2 : undefined} style={style}>
         <Runs runs={group.runs} />
       </Text>
     ),

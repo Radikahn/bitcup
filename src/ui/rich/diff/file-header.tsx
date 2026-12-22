@@ -19,12 +19,12 @@ export function Counts({ added, removed }: { added: number; removed: number }) {
   return (
     <View style={styles.counts}>
       {added ? (
-        <Text variant="caption" color="success" style={styles.count}>
+        <Text variant="caption" color="success" maxFontSizeMultiplier={2} style={styles.count}>
           +{added.toLocaleString()}
         </Text>
       ) : null}
       {removed ? (
-        <Text variant="caption" color="danger" style={styles.count}>
+        <Text variant="caption" color="danger" maxFontSizeMultiplier={2} style={styles.count}>
           −{removed.toLocaleString()}
         </Text>
       ) : null}
@@ -74,7 +74,7 @@ export function FileHeader({ file, comments, collapsed, onToggle }: { file: Diff
         {comments ? (
           <View style={styles.counts}>
             <Icon name="comment" size={13} />
-            <Text variant="caption" color="textMuted" style={styles.count}>
+            <Text variant="caption" color="textMuted" maxFontSizeMultiplier={2} style={styles.count}>
               {comments}
             </Text>
           </View>

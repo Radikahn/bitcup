@@ -1,6 +1,6 @@
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Alert } from 'react-native';
+import { Alert, Modal } from 'react-native';
 
 import { showError } from '../../controls';
 import { Row, Section } from '../../list';
@@ -11,7 +11,7 @@ import { bigCode, bigDiff, longDiff, me, minifiedCode, SAMPLE_COMMENTS, SAMPLE_D
 
 const repo = { workspace: 'northwind', repo: 'storefront-web', ref: 'main' };
 const wait = () => new Promise((resolve) => setTimeout(resolve, 600));
-const SCREENS = ['diff', 'big-diff', 'long-diff', 'code', 'code-line', 'minified', 'markdown', 'thread', 'composer'] as const;
+const SCREENS = ['diff', 'big-diff', 'diff-file', 'long-diff', 'code', 'code-line', 'minified', 'markdown', 'thread', 'composer', 'composer-modal'] as const;
 
 /** Every component with awkward content: `bitcup://dev/rendering?show=diff`. */
 export default function Gallery() {
@@ -49,6 +49,8 @@ function Sample({ name }: { name: string }) {
       );
     case 'big-diff':
       return <Timed make={bigDiff} parse={parseDiff} render={(diff) => <DiffView diff={diff} onPressLine={() => {}} />} />;
+    case 'diff-file':
+      return <DiffView diff={bigDiff()} initialPath="src/module-30/total.ts" />;
     case 'long-diff':
       return <Timed make={longDiff} parse={parseDiff} render={(diff) => <DiffView diff={diff} onPressLine={() => {}} />} />;
     case 'code':
@@ -76,6 +78,14 @@ function Sample({ name }: { name: string }) {
             onCreateTask={() => showError('Create task', new Error('Handled by the caller.'))}
           />
         </Screen>
+      );
+    case 'composer-modal':
+      return (
+        <Modal animationType="slide" presentationStyle="pageSheet">
+          <Screen>
+            <CommentComposer autoFocus onSubmit={wait} onCancel={() => {}} repo={repo} />
+          </Screen>
+        </Modal>
       );
     default:
       return (
