@@ -59,9 +59,10 @@ export function Row({ title, subtitle, leading, trailing, children, href, onPres
         <Text variant="caption" color="textMuted">
           {trailing}
         </Text>
-      ) : (
-        trailing
-      )}
+      ) : trailing ? (
+        // Pills align themselves to the top of their parent; the wrapper lets the row centre them.
+        <View>{trailing}</View>
+      ) : null}
       {href ? <Icon name="chevron" size={13} /> : null}
     </View>
   );
