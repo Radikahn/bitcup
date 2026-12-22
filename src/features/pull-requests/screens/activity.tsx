@@ -3,7 +3,9 @@ import { Stack } from 'expo-router';
 import { RefreshControl, StyleSheet, View } from 'react-native';
 
 import { fullDate, timeAgo } from '@/lib/format';
+import type { RepoRef } from '@/lib/links';
 import { EmptyState, ErrorState, Icon, InlineError, Loading, radius, space, Text, useColors, type ColorToken } from '@/ui';
+import { Markdown } from '@/ui/rich';
 import { toTimeline, type TimelineItem } from '../activity';
 import { useActivity, useComments } from '../queries';
 import { usePullRequestRoute } from '../route';
@@ -25,7 +27,7 @@ export function PullRequestActivity() {
         contentContainerStyle={styles.content}
         contentInsetAdjustmentBehavior="automatic"
         keyExtractor={(item) => item.key}
-        renderItem={({ item }) => <Entry item={item} />}
+        renderItem={({ item }) => <Entry item={item} repo={ref} />}
         onEndReached={() => {
           if (activity.hasNextPage && !activity.isFetchingNextPage && !activity.isFetchNextPageError) void activity.fetchNextPage();
         }}
@@ -38,7 +40,7 @@ export function PullRequestActivity() {
 }
 
 const colorOf = (item: TimelineItem): ColorToken => (item.tone === 'neutral' ? 'textMuted' : item.tone);
-function Entry({ item }: { item: TimelineItem }) {
+function Entry({ item, repo }: { item: TimelineItem; repo: RepoRef }) {
   const colors = useColors();
   const name = item.who?.display_name ?? 'Former user';
   return (
@@ -52,9 +54,7 @@ function Entry({ item }: { item: TimelineItem }) {
         </Text>
         {item.quote ? (
           <View style={[styles.quote, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-            <Text variant="label" numberOfLines={6}>
-              {item.quote}
-            </Text>
+            <Markdown content={item.comment?.content ?? item.quote} repo={repo} />
           </View>
         ) : null}
         <Text variant="caption" color="textMuted">

@@ -126,6 +126,12 @@ test('tasks can be completed from the pull request', async () => {
   expect(await screen.findByRole('checkbox', { name: 'Add a test for two percentage discounts', checked: true })).toBeTruthy();
 });
 
+test('activity shows quoted comments formatted, not as raw Markdown', async () => {
+  await renderApp(`${web}/5/activity`);
+  expect(await screen.findByText(/Nice split between/, {}, slow)).toBeTruthy();
+  expect(screen.queryByText(/`/)).toBeNull();
+});
+
 test('conflicts name the file and how to fix it', async () => {
   await renderApp(`${web}/8/conflicts`);
   const file = await screen.findByText('README.md', {}, slow);
