@@ -210,7 +210,15 @@ export function registerPullRequests(server: MockServer, db: MockDb) {
   const mustBeMine = (c: Comment) => {
     if (c.user?.uuid !== me().uuid) throw fail(403, 'You do not have permission to change this comment.');
   };
-  server.on('GET', `${PR}/comments`, (r) => paginate(find(r).comments, r, { sort: 'created_on' }));
+  server.on('GET', `${PR}/comments`, (r) => {
+    // Unlike a comment on its own, a list doesn't say which ones are outdated unless asked for everything.
+    const listed = ({ inline, ...c }: Comment): Comment => {
+      if (!inline || r.query.fields?.includes('+values.inline.*')) return { ...c, inline };
+      const { outdated, context_lines, ...rest } = inline;
+      return { ...c, inline: rest };
+    };
+    return paginate(find(r).comments.map(listed), r, { sort: 'created_on' });
+  });
   server.on('POST', `${PR}/comments`, (request) => {
     const pr = find(request);
     const { content, inline, parent } = request.body;

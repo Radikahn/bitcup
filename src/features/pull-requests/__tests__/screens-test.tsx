@@ -208,6 +208,12 @@ test("editing keeps a teammate's reviewers, and asks before replacing their desc
   expect(saved.reviewers?.map((r) => r.uuid)).toEqual([...reviewers.slice(1), added].map((r) => r.uuid));
 });
 
+test('a comment on a line that changed since says so', async () => {
+  await renderApp(`${web}/5/files?path=${encodeURIComponent('src/cart/discounts.ts')}`);
+  expect(await screen.findByText('Worth saying here that the total never goes below zero.', {}, slow)).toBeTruthy();
+  expect(screen.getByText('On an earlier version of line 5')).toBeTruthy();
+});
+
 test('in a large change, a renamed file opens as a rename with its whole conversation', async () => {
   const { getAll, getText } = BitbucketClient.prototype;
   const comment = (id: number, raw: string, extra: object) => ({ id, content: { raw }, user: null, created_on: '2026-01-01T00:00:00Z', updated_on: '2026-01-01T00:00:00Z', ...extra });

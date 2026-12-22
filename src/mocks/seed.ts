@@ -34,7 +34,7 @@ export function seedRepositories(db: MockDb) {
     author: 'priya',
     date: hoursAgo(30),
   });
-  w.commit('feature/cart-discounts', { 'src/cart/cart.ts': CART_V2, 'src/cart/discounts.test.ts': DISCOUNTS_TEST }, {
+  w.commit('feature/cart-discounts', { 'src/cart/cart.ts': CART_V2, 'src/cart/discounts.ts': DISCOUNTS_V2, 'src/cart/discounts.test.ts': DISCOUNTS_TEST }, {
     message: 'Apply discounts when totalling the cart',
     author: 'priya',
     date: hoursAgo(5),
@@ -173,7 +173,7 @@ const DISCOUNTS_V1 = `export type Discount =
   | { kind: 'percent'; value: number }
   | { kind: 'fixed'; amount: number };
 
-/** Fixed discounts apply first, then percentages. Never goes below zero. */
+/** Fixed discounts apply first, then percentages. */
 export function applyDiscounts(amount: number, discounts: Discount[]): number {
   let result = amount;
   for (const d of discounts) if (d.kind === 'fixed') result -= d.amount;
@@ -181,6 +181,7 @@ export function applyDiscounts(amount: number, discounts: Discount[]): number {
   return Math.max(0, Math.round(result));
 }
 `;
+const DISCOUNTS_V2 = DISCOUNTS_V1.replace('then percentages.', 'then percentages. Never goes below zero.');
 const DISCOUNTS_TEST = `import { applyDiscounts } from './discounts';
 
 test('fixed discounts apply before percentages', () => {

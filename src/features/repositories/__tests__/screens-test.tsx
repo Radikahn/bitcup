@@ -155,13 +155,15 @@ test('a commit to a branch shows on its open pull request underneath', async () 
 });
 
 test('images in a file on a tag with a slash are found', async () => {
+  const asked = jest.spyOn(BitbucketClient.prototype, 'mediaSource');
   await renderApp(REPO);
   const web = { workspace: 'northwind', repo: 'storefront-web' };
   const hash = await served(commitChange(demo, web, { message: 'Add a guide', branch: 'main', files: { 'docs/guide.md': '![Our logo](../assets/logo.svg)\n' } }));
   await served(demo.post('/repositories/northwind/storefront-web/refs/tags', { name: 'release/1.0', target: { hash } }));
   await act(() => router.push(links.file(web, 'docs/guide.md', 'release/1.0')));
-  const image = await screen.findByLabelText('Our logo');
-  expect(JSON.stringify(image.props.source)).toContain(`/src/${hash}/assets/logo.svg`);
+  // The demo shows the image's description, but only after asking for it.
+  expect(await screen.findByText('Our logo')).toBeTruthy();
+  expect(asked).toHaveBeenCalledWith(`/repositories/northwind/storefront-web/src/${hash}/assets/logo.svg`);
 });
 
 test('names that look like escapes open the right file', async () => {

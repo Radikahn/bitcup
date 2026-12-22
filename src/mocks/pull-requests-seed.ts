@@ -108,6 +108,17 @@ export function seedPullRequests(db: MockDb, state: PullRequestStore) {
     inline: { path: 'src/cart/cart.ts', from: null, to: 26, start_from: null, start_to: null },
   });
   naming.resolution = { user: db.account('priya'), created_on: hoursAgo(18) };
+  say(discounts, 'jonas', 'Worth saying here that the total never goes below zero.', hoursAgo(19), {
+    inline: {
+      path: 'src/cart/discounts.ts',
+      from: null,
+      to: 5,
+      start_from: null,
+      start_to: null,
+      outdated: true, // Priya's last commit took the suggestion
+      context_lines: "+  | { kind: 'fixed'; amount: number };\n+\n+/** Fixed discounts apply first, then percentages. */",
+    },
+  });
   say(discounts, 'jonas', 'Looks close. I’d like the compounding test before this goes in.', hoursAgo(18));
   discounts.tasks.push(
     task(state, db.account('jonas'), 'Add a test for two percentage discounts', hoursAgo(18), { comment: { id: rounding.id } }),
