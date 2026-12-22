@@ -10,7 +10,7 @@ export type Session = { id: string; user: Account } & (
       kind: 'api-token';
       email: string;
       token: string;
-      /** What the token may do, when Bitbucket said. Feeds the "Token permissions" screen. */
+      /** What the token may do, when Bitbucket said, without the ":bitbucket" suffix. Feeds the "Token permissions" screen. */
       scopes?: string[];
     }
   | ({ kind: 'oauth' } & OAuthTokens)

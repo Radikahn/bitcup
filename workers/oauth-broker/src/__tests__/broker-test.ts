@@ -171,13 +171,34 @@ test('validates requests', async () => {
   expect(upstream).not.toHaveBeenCalled();
 });
 
-test("refuses to run half configured, and never logs", async () => {
-  const log = jest.spyOn(console, 'log');
-  const error = jest.spyOn(console, 'error');
+test('every response is uncacheable and HTTPS-only', async () => {
+  const state = (await begin()).searchParams.get('state')!;
+  const responses = [
+    await get(`/callback?${new URLSearchParams({ code: 'x', state })}`),
+    await get('/callback?state=bad'),
+    await get('/nowhere'),
+    await get('/token'),
+    await post('/refresh', { refresh_token: 'r' }),
+    await post('/refresh', '{'),
+  ];
+  for (const { headers } of responses) {
+    expect(headers.get('Cache-Control')).toBe('no-store');
+    expect(headers.get('Strict-Transport-Security')).toBe('max-age=31536000; includeSubDomains');
+  }
+});
+
+test('logs nothing, even when things go wrong', async () => {
+  const spies = (['log', 'info', 'warn', 'error', 'debug'] as const).map((method) => jest.spyOn(console, method));
+  const code = (await grantFor()).searchParams.get('code');
+  await post('/token', { code, code_verifier: verifier });
+  await post('/token', { code: 'bad', code_verifier: verifier });
+  upstream.mockRejectedValue(new Error('down'));
+  await post('/refresh', { refresh_token: 'r' });
+  for (const spy of spies) expect(spy).not.toHaveBeenCalled();
+});
+
+test('refuses to run half configured', async () => {
   const response = await worker.fetch(new Request(`${ORIGIN}/refresh`, { method: 'POST' }), { ...env, STATE_SECRET: 'short' });
   expect(response.status).toBe(500);
   expect(await response.json()).toEqual({ error: 'misconfigured' });
-  await grantFor();
-  expect(log).not.toHaveBeenCalled();
-  expect(error).not.toHaveBeenCalled();
 });

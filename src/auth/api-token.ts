@@ -3,6 +3,7 @@ import { ApiError } from '@/api/errors';
 import type { Account } from '@/api/models';
 import { basicAuthorization } from './credentials';
 import { identify, type Session } from './session';
+import { withTimeLimit } from './time-limit';
 
 export const API_TOKENS_URL = 'https://id.atlassian.com/manage-profile/security/api-tokens';
 
@@ -31,13 +32,17 @@ export async function verifyApiToken(rawEmail: string, rawToken: string): Promis
   }
 
   try {
-    const response = await clientWith(basicAuthorization(email, token)).send('GET', '/user');
+    const { response, body } = await withTimeLimit(30_000, async (signal) => {
+      const response = await clientWith(basicAuthorization(email, token)).send('GET', '/user', undefined, { signal });
+      return { response, body: await response.text() };
+    });
     const scopes = response.headers
       .get('x-oauth-scopes')
       ?.split(',')
-      .map((scope) => scope.trim())
+      // The shared suffix would take the keychain item close to the 2 KB some iOS versions allow.
+      .map((scope) => scope.trim().replace(/:bitbucket$/, ''))
       .filter(Boolean);
-    return { ...identify(JSON.parse(await response.text()) as Account), kind: 'api-token', email, token, scopes };
+    return { ...identify(JSON.parse(body) as Account), kind: 'api-token', email, token, scopes };
   } catch (error) {
     if (!(error instanceof ApiError)) throw new SignInError('Bitbucket sent an unexpected answer. Try again in a moment.');
     if (error.kind === 'unauthorized') throw await explainRefusal(token);
@@ -51,7 +56,8 @@ export async function verifyApiToken(rawEmail: string, rawToken: string): Promis
 /** Bitbucket answers a wrong email and a wrong token alike, but as a bearer token the email isn't involved. */
 async function explainRefusal(token: string): Promise<SignInError> {
   try {
-    await clientWith(`Bearer ${token}`).send('GET', '/user');
+    // Short, because this only decides which message to show.
+    await withTimeLimit(8_000, (signal) => clientWith(`Bearer ${token}`).send('GET', '/user', undefined, { signal }));
   } catch (error) {
     if (!(error instanceof ApiError && error.kind === 'forbidden')) {
       return new SignInError(

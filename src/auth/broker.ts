@@ -1,5 +1,6 @@
 import { ApiError, networkError } from '@/api/errors';
 import type { OAuthTokens } from './session';
+import { withTimeLimit } from './time-limit';
 
 /**
  * The OAuth token broker (workers/oauth-broker), or null when this build has none. OAuth must then
@@ -22,25 +23,17 @@ export const refreshTokens = (refreshToken: string) => requestTokens('/refresh',
 async function requestTokens(path: string, body: Record<string, string>): Promise<OAuthTokens> {
   const origin = brokerUrl();
   if (!origin) throw new ApiError('server', "This version of BitCup can't renew Bitbucket sign-ins. Use an API token instead.");
-  // Without a limit, a stalled renewal would hold up every request behind it.
-  const abort = new AbortController();
-  const timer = setTimeout(() => abort.abort(), TIMEOUT_MS);
-  let status: number;
-  let text: string;
-  try {
+  const { status, text } = await withTimeLimit(TIMEOUT_MS, async (signal) => {
     const response = await fetch(origin + path, {
       method: 'POST',
       headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
-      signal: abort.signal,
+      signal,
     });
-    status = response.status;
-    text = await response.text();
-  } catch {
+    return { status: response.status, text: await response.text() };
+  }).catch(() => {
     throw networkError();
-  } finally {
-    clearTimeout(timer);
-  }
+  });
 
   let data: { error?: unknown; access_token?: unknown; refresh_token?: unknown; expires_in?: unknown } = {};
   try {

@@ -6,6 +6,7 @@ import type { Account } from '@/api/models';
 import { base64Url, toUrlSafe } from './base64';
 import { brokerUrl, exchangeCode } from './broker';
 import { identify, type OAuthSession } from './session';
+import { withTimeLimit } from './time-limit';
 
 const REDIRECT = 'bitcup://oauth';
 
@@ -46,7 +47,8 @@ export async function signInWithOAuth({ fresh }: { fresh: boolean }): Promise<OA
 
   const tokens = await exchangeCode(code, verifier);
   const client = new BitbucketClient({ getAuthorization: async () => `Bearer ${tokens.accessToken}`, onUnauthorized: async () => false });
-  return { ...identify(await client.get<Account>('/user')), kind: 'oauth', ...tokens };
+  const user = await withTimeLimit(30_000, (signal) => client.get<Account>('/user', { signal }));
+  return { ...identify(user), kind: 'oauth', ...tokens };
 }
 
 /** Whether a deep link is an OAuth redirect. Those belong to the sign-in in progress, not to the router. */

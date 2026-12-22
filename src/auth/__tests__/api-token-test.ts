@@ -26,7 +26,7 @@ test('accepts a token pasted with stray whitespace, and reads its scopes', async
     kind: 'api-token',
     email: 'josé@example.com',
     token: 'ATATT3xabc=',
-    scopes: ['read:user:bitbucket', 'read:repository:bitbucket'],
+    scopes: ['read:user', 'read:repository'],
   });
   const [url, init] = request.mock.calls[0];
   expect(url).toBe('https://api.bitbucket.org/2.0/user');

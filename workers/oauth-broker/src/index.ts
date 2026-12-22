@@ -180,7 +180,12 @@ async function readJson(request: Request): Promise<Record<string, unknown> | Res
   return failure(400, 'invalid_request');
 }
 
-const BASE_HEADERS = { 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer', 'X-Content-Type-Options': 'nosniff' };
+const BASE_HEADERS = {
+  'Cache-Control': 'no-store',
+  'Referrer-Policy': 'no-referrer',
+  'Strict-Transport-Security': 'max-age=31536000; includeSubDomains',
+  'X-Content-Type-Options': 'nosniff',
+};
 
 function json(status: number, data: unknown, headers: Record<string, string> = {}): Response {
   return new Response(JSON.stringify(data), { status, headers: { ...BASE_HEADERS, 'Content-Type': 'application/json', ...headers } });

@@ -45,5 +45,8 @@ the spec's templates; `spec-test` fails if one doesn't exist in the real API or 
 ## Security
 
 - Tokens live only in the keychain, this-device-only, one item per account. Never log them or put them in query keys, URLs or errors.
+- OAuth refresh tokens work once. Only `credentialsFor` renews them: one renewal at a time per account, saved before use. Only a definite rejection ends a session.
+- A 401 isn't proof that a session is over, because Bitbucket also sends it when an endpoint doesn't take that kind of token. `SessionProvider` checks `/user` before asking anyone to sign in again.
+- Preferences saved per account use `expo-sqlite/kv-store` keys ending in `.<session id>`. Signing out deletes those.
 - No analytics, no third-party SDKs, no server except the optional OAuth token broker (`workers/oauth-broker`), which exists because Bitbucket's OAuth needs a client secret and has no PKCE.
 - Source code is sensitive: nothing fetched is written to disk unless the user exports it.
