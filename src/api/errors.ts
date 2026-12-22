@@ -85,6 +85,8 @@ export function errorFromResponse(status: number, body: string, retryAfter?: str
 
 export const networkError = () => new ApiError('network', FALLBACK.network);
 export const notFound = () => new ApiError('not-found', FALLBACK['not-found'], 404);
+/** A success that isn't the JSON it should be. */
+export const unreadableReply = () => new ApiError('server', FALLBACK.server);
 
 export function errorMessage(error: unknown): string {
   return error instanceof Error && error.message ? error.message : 'Something went wrong.';

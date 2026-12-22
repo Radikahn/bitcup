@@ -1,4 +1,4 @@
-import { errorFromResponse, networkError, notFound } from './errors';
+import { errorFromResponse, networkError, notFound, unreadableReply } from './errors';
 
 export const API_ORIGIN = 'https://api.bitbucket.org';
 const API_BASE = `${API_ORIGIN}/2.0`;
@@ -121,6 +121,9 @@ export class BitbucketClient {
   async send(method: string, p: string, body?: unknown, options?: RequestOptions, headers: Record<string, string> = {}): Promise<TransportResponse> {
     const url = buildUrl(p, options?.query);
     let authorization: string | null = null;
+    const fail = (error: unknown): never => {
+      throw options?.signal?.aborted ? error : networkError();
+    };
     const attempt = async (): Promise<TransportResponse> => {
       // no-store: the system's cache isn't kept per account, so it must never answer.
       const requestHeaders: Record<string, string> = { Accept: 'application/json', 'Cache-Control': 'no-store', ...headers };
@@ -135,10 +138,10 @@ export class BitbucketClient {
       }
       try {
         // No cookies: the system's jar is shared by every account.
-        return await this.transport(url, { method, headers: requestHeaders, body: payload, signal: options?.signal, redirect: options?.redirect, credentials: 'omit' });
+        const response = await this.transport(url, { method, headers: requestHeaders, body: payload, signal: options?.signal, redirect: options?.redirect, credentials: 'omit' });
+        return { status: response.status, headers: response.headers, text: () => response.text().catch(fail) };
       } catch (error) {
-        if (options?.signal?.aborted) throw error;
-        throw networkError();
+        return fail(error);
       }
     };
 
@@ -160,6 +163,10 @@ export class BitbucketClient {
 
   private async json<T>(method: string, p: string, body?: unknown, options?: RequestOptions): Promise<T> {
     const text = await (await this.send(method, p, body, options)).text();
-    return (text ? JSON.parse(text) : undefined) as T;
+    try {
+      return (text ? JSON.parse(text) : undefined) as T;
+    } catch {
+      throw unreadableReply();
+    }
   }
 }

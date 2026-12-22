@@ -19,3 +19,13 @@ test("a name from a link can't point a request at something else", async () => {
   await client.get(path`/repositories/${'northwind'}/${'.github'}/diff/${'a..b'}`, { query: { path: '../x' } });
   expect(transport).toHaveBeenCalledTimes(1);
 });
+
+test('a reply that is not JSON is reported like any other failure', async () => {
+  await expect(clientWith(async () => respond('<html>')).get('/user')).rejects.toMatchObject({ kind: 'server' });
+});
+
+test('a connection lost partway through a reply is a connection problem', async () => {
+  const cut = async () => ({ ...respond(), text: () => Promise.reject(new Error('The network connection was lost.')) });
+  await expect(clientWith(cut).get('/user')).rejects.toMatchObject({ kind: 'network' });
+  await expect(clientWith(cut).getText('/diff')).rejects.toMatchObject({ kind: 'network' });
+});
