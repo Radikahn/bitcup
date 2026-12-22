@@ -7,7 +7,8 @@ import { useQueryClient } from '@tanstack/react-query';
 import { path } from '@/api/client';
 import { ApiError } from '@/api/errors';
 import { useApiQuery, usePagedQuery } from '@/api/hooks';
-import { Button, confirm, hapticSuccess, IconButton, InlineError, Loading, Row, Screen, Section, showError, space, Text, TextField } from '@/ui';
+import { Button, confirm, hapticSuccess, InlineError, Loading, Row, Screen, Section, showError, space, Text, TextField } from '@/ui';
+import { ActionRow } from '../action-row';
 import { useChange } from '../actions';
 import { repoKey, repoPath, usePatchList, useRepoRef } from '../api';
 import { explain } from '../errors';
@@ -96,11 +97,12 @@ export function SshScreen() {
 
       <Section title="Known hosts" footer="Servers your builds are allowed to connect to over SSH.">
         {hosts.items.map((host) => (
-          <Row
+          <ActionRow
             key={host.uuid}
             title={host.hostname}
             subtitle={`${host.public_key.key_type} ${host.public_key.sha256_fingerprint ?? host.public_key.md5_fingerprint ?? ''}`}
-            trailing={<IconButton icon="delete" color="danger" label={`Remove ${host.hostname}`} onPress={() => void onDeleteHost(host)} />}
+            label={`Remove ${host.hostname}`}
+            onPress={() => void onDeleteHost(host)}
           />
         ))}
         {hosts.isPending ? <Loading /> : null}

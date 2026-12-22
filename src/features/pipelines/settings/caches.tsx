@@ -4,7 +4,8 @@ import { StyleSheet, View } from 'react-native';
 import { path } from '@/api/client';
 import { usePagedQuery } from '@/api/hooks';
 import { fileSize, plural, timeAgo } from '@/lib/format';
-import { Button, confirm, IconButton, PagedList, Row, space, Text } from '@/ui';
+import { Button, confirm, PagedList, space, Text } from '@/ui';
+import { ActionRow } from '../action-row';
 import { useChange } from '../actions';
 import { repoKey, repoPath, usePatchList, useRepoRef } from '../api';
 import type { Cache } from '../types';
@@ -67,10 +68,11 @@ export function CachesScreen() {
           ) : null
         }
         renderItem={(c) => (
-          <Row
+          <ActionRow
             title={c.name}
             subtitle={[fileSize(c.file_size_bytes ?? 0), timeAgo(c.created_on), c.path].filter(Boolean).join(' · ')}
-            trailing={<IconButton icon="delete" color="danger" label={`Clear the ${c.name} cache`} onPress={() => void onClear(c)} />}
+            label={`Clear the ${c.name} cache`}
+            onPress={() => void onClear(c)}
           />
         )}
       />
