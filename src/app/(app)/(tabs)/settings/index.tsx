@@ -8,7 +8,7 @@ import { legalRows } from '@/features/accounts/legal-rows';
 import { gapsFor, worthWarning } from '@/features/accounts/scopes';
 import { confirmSignOut } from '@/features/accounts/sign-out';
 import { links } from '@/lib/links';
-import { Avatar, Button, ChipPicker, Icon, Pill, Row, Screen, Section, showError, space, Text } from '@/ui';
+import { Avatar, Button, ChipPicker, Icon, Pill, radius, Row, Screen, Section, showError, space, Text, useColors } from '@/ui';
 
 const describe = (session: Session) =>
   session.kind === 'demo' ? 'Demo with sample data' : session.kind === 'oauth' ? 'Signed in with Bitbucket' : session.email;
@@ -23,6 +23,7 @@ export default function Settings() {
   const session = useSession();
   const { sessions, expiredIds } = useSessionState();
   const { choice, choose } = useAppearance();
+  const colors = useColors();
   const expired = expiredIds.includes(session.id);
   const limits = worthWarning(gapsFor(session)).length;
 
@@ -72,6 +73,7 @@ export default function Settings() {
         <View style={styles.appearance}>
           <ChipPicker label="Appearance" options={APPEARANCES} value={choice} onChange={choose} />
         </View>
+        <Row leading="palette" title="Accent colour" trailing={<View style={[styles.swatch, { backgroundColor: colors.accentFill }]} />} href="/settings/accent" />
       </Section>
 
       <Section>
@@ -88,4 +90,5 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', gap: space.lg },
   headerText: { flex: 1, gap: 2 },
   appearance: { padding: space.lg },
+  swatch: { width: 28, height: 28, borderRadius: radius.full },
 });

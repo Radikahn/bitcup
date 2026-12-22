@@ -5,6 +5,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { crc32, deflateSync } from 'node:zlib';
 
+import { hsvToHex } from '../../src/ui/color';
+
 const assets = join(import.meta.dir, '..');
 const work = mkdtempSync(join(tmpdir(), 'bitcup-icons-'));
 
@@ -83,6 +85,11 @@ function toPng(bmp: Buffer, alpha: boolean) {
       for (let c = 0; c < channels; c++) raw[target + c] = bmp[pixel + shifts[c]];
     }
   }
+  return encode(raw, width, rows, alpha);
+}
+
+/** `raw` has one filter byte before each row, as PNG wants it. */
+function encode(raw: Buffer, width: number, rows: number, alpha: boolean) {
   const header = Buffer.alloc(13);
   header.writeUInt32BE(width, 0);
   header.writeUInt32BE(rows, 4);
@@ -109,6 +116,35 @@ emit('android-icon-monochrome.png', { palette: mono, scale: 0.68 });
 const splash = { viewBox: '98 91 800 800' };
 emit('splash-icon.png', { ...splash, palette: light });
 emit('splash-icon-dark.png', { ...splash, palette: dark });
+
+/**
+ * The colour wheel in Settings: hue around it, saturation outwards, full brightness. The app darkens it
+ * with a black layer, which is exactly what lowering the brightness does.
+ */
+function wheel(size: number) {
+  const stride = size * 4 + 1;
+  const raw = Buffer.alloc(size * stride);
+  const middle = size / 2;
+  for (let y = 0; y < size; y++) {
+    // Neighbours are nearly equal, so storing differences from the left makes the file far smaller.
+    raw[y * stride] = 1;
+    const left = [0, 0, 0, 0];
+    for (let x = 0; x < size; x++) {
+      const dx = x + 0.5 - middle;
+      const dy = y + 0.5 - middle;
+      const distance = Math.hypot(dx, dy);
+      const hue = (Math.atan2(dy, dx) * 180) / Math.PI + 360;
+      const hex = hsvToHex({ h: hue % 360, s: Math.min(1, distance / middle), v: 1 });
+      const alpha = Math.round(255 * Math.min(1, Math.max(0, middle - distance)));
+      const pixel = alpha ? [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).concat(alpha) : [0, 0, 0, 0];
+      for (let c = 0; c < 4; c++) raw[y * stride + 1 + x * 4 + c] = pixel[c] - left[c];
+      left.splice(0, 4, ...pixel);
+    }
+  }
+  return encode(raw, size, size, true);
+}
+writeFileSync(join(assets, 'images', 'color-wheel.png'), wheel(720));
+console.log('assets/images/color-wheel.png');
 
 mkdirSync(join(assets, 'BitCup.icon', 'Assets'), { recursive: true });
 for (const name of layers) {
