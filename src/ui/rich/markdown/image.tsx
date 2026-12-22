@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { path } from '@/api/client';
+import { ApiError } from '@/api/errors';
 import { useApiQuery } from '@/api/hooks';
 import type { Branch } from '@/api/models';
 import { useClient } from '@/auth/session-provider';
@@ -24,16 +25,22 @@ export function MarkdownImage({ run }: { run: ImageRun }) {
 /** Repository files need the reader's credentials, which only ever go to Bitbucket's API. */
 function RepoImage({ run, image }: { run: ImageRun; image: Extract<ImageTarget, { kind: 'repo' }> }) {
   const { workspace, repo, ref } = image;
-  // Branch names with slashes can't be in the path; the commit they point at can.
+  // Branch and tag names with slashes can't be in the path; the commit they point at can.
   const slashed = ref.includes('/');
-  const branch = useApiQuery(
-    ['branch-target', workspace, repo, ref],
-    (client, signal) => client.get<Pick<Branch, 'target'>>(path`/repositories/${workspace}/${repo}/refs/branches/${ref}`, { query: { fields: 'target.hash' }, signal }),
+  const target = useApiQuery(
+    ['ref-target', workspace, repo, ref],
+    (client, signal) => {
+      const find = (kind: string) => client.get<Pick<Branch, 'target'>>(path`/repositories/${workspace}/${repo}/refs/${kind}/${ref}`, { query: { fields: 'target.hash' }, signal });
+      return find('branches').catch((error: unknown) => {
+        if (error instanceof ApiError && error.kind === 'not-found') return find('tags');
+        throw error;
+      });
+    },
     { enabled: slashed },
   );
-  const commit = slashed ? branch.data?.target.hash : ref;
+  const commit = slashed ? target.data?.target.hash : ref;
   const source = useMediaSource(commit && imagePath(image, commit));
-  if (branch.isError || source === 'failed') return <Fallback run={run} />;
+  if (target.isError || source === 'failed') return <Fallback run={run} />;
   return source ? <Picture run={run} source={source} /> : null;
 }
 

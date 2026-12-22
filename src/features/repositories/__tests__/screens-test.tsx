@@ -141,6 +141,16 @@ test('a commit to a branch shows on its open pull request underneath', async () 
   expect(await screen.findByText(new RegExp(`^${parseInt(files, 10) + 1} files`))).toBeTruthy();
 });
 
+test('images in a file on a tag with a slash are found', async () => {
+  await renderApp(REPO);
+  const web = { workspace: 'northwind', repo: 'storefront-web' };
+  const hash = await served(commitChange(demo, web, { message: 'Add a guide', branch: 'main', files: { 'docs/guide.md': '![Our logo](../assets/logo.svg)\n' } }));
+  await served(demo.post('/repositories/northwind/storefront-web/refs/tags', { name: 'release/1.0', target: { hash } }));
+  await act(() => router.push(links.file(web, 'docs/guide.md', 'release/1.0')));
+  const image = await screen.findByLabelText('Our logo');
+  expect(JSON.stringify(image.props.source)).toContain(`/src/${hash}/assets/logo.svg`);
+});
+
 test('names that look like escapes open the right file', async () => {
   await renderApp(REPO);
   const files = { 'docs/50%25 off.md': '# The right one\n', 'docs/50% off.md': '# The wrong one\n' };
