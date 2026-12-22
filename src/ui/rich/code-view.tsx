@@ -30,7 +30,8 @@ export function CodeView({ code, path, highlightLine }: CodeViewProps) {
   const colors = useColors();
   const metrics = useCodeMetrics();
   const insets = useSafeAreaInsets();
-  const width = useWindowDimensions().width - insets.left - insets.right;
+  const window = useWindowDimensions();
+  const width = window.width - insets.left - insets.right;
   const [wrap] = useWrapLines();
   // Explicitly memoised: the highlighter makes progress in the background and must keep its identity.
   const { lines, rows, language, highlighter } = useMemo(() => {
@@ -71,7 +72,7 @@ export function CodeView({ code, path, highlightLine }: CodeViewProps) {
           extraData={{ selection, wrap, metrics, highlighter, highlightLine, width }}
           ListHeaderComponent={
             <View style={styles.toolbar}>
-              <Text variant="caption" color="textMuted" style={styles.fill}>
+              <Text variant="caption" color="textMuted" style={window.fontScale > 1.5 ? styles.summaryAlone : styles.fill}>
                 {[plural(lines.length, 'line'), fileSize(code.length), language && languageLabel(language)].filter(Boolean).join(' · ')}
               </Text>
               <WrapButton />
@@ -166,7 +167,9 @@ function Line({ row, text, highlighter, metrics, gutter, wrap, sideways, onTouch
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  toolbar: { flexDirection: 'row', alignItems: 'center', paddingLeft: space.lg, paddingRight: space.xs },
+  toolbar: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'flex-end', paddingLeft: space.lg, paddingRight: space.xs },
+  // At the accessibility text sizes, sharing a line with the buttons breaks words in two.
+  summaryAlone: { width: '100%' },
   line: { flexDirection: 'row', paddingRight: space.sm },
   number: { textAlign: 'right', paddingRight: space.sm },
 });
