@@ -2,7 +2,7 @@ import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from '@ta
 import { createContext, use, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 
 import { BitbucketClient } from '@/api/client';
-import { ApiError } from '@/api/errors';
+import { ApiError, isTimeout } from '@/api/errors';
 import { demoTransport } from '@/mocks/demo';
 import { credentialsFor } from './credentials';
 import { ExpiredSessionPrompt } from './expired-session-prompt';
@@ -45,9 +45,9 @@ function createQueryClient(session: Session | null, client: BitbucketClient | nu
     defaultOptions: {
       queries: {
         staleTime: 30_000,
-        // Only retry what might succeed next time.
+        // Only retry what might succeed next time. A timeout has already kept people waiting.
         retry: (count, error) =>
-          count < 2 && error instanceof ApiError && (error.kind === 'network' || error.kind === 'server'),
+          count < (isTimeout(error) ? 1 : 2) && error instanceof ApiError && (error.kind === 'network' || error.kind === 'server'),
       },
     },
   });

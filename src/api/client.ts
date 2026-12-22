@@ -1,4 +1,4 @@
-import { errorFromResponse, networkError, notFound, unreadableReply } from './errors';
+import { ApiError, errorFromResponse, networkError, notFound, timeoutError, unreadableReply } from './errors';
 
 export const API_ORIGIN = 'https://api.bitbucket.org';
 const API_BASE = `${API_ORIGIN}/2.0`;
@@ -15,7 +15,16 @@ export interface TransportResponse {
   status: number;
   headers: { get(name: string): string | null };
   text(): Promise<string>;
+  /** Where there is one, text is read from here instead, to tell a slow reply from a stalled one. */
+  body?: { getReader(): { read(): Promise<{ done: boolean; value?: Uint8Array }> } } | null;
 }
+
+/** expo/fetch has no time limits of its own. Bitbucket gives up on its slowest answers sooner than this. */
+const ANSWER_MS = 60_000;
+/** An answer that has started can take as long as it needs, unless nothing arrives for this long. */
+const SILENCE_MS = 30_000;
+/** Progress sending can't be seen, so a body adds the time it takes on a connection that is barely usable. */
+const UPLOAD_BYTES_PER_MS = 16;
 
 export type QueryValue = string | number | boolean | undefined | null | (string | number)[];
 export interface RequestOptions {
@@ -80,6 +89,28 @@ export function buildUrl(pathOrUrl: string, query?: RequestOptions['query']): st
   return parts.length ? `${url}${url.includes('?') ? '&' : '?'}${parts.join('&')}` : url;
 }
 
+async function readText(response: TransportResponse, wait: <T>(work: Promise<T>) => Promise<T>): Promise<string> {
+  const reader = response.body?.getReader();
+  if (!reader) return wait(response.text());
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  for (;;) {
+    const { done, value } = await wait(reader.read());
+    if (done) break;
+    if (!value) continue;
+    chunks.push(value);
+    size += value.byteLength;
+  }
+  const bytes = new Uint8Array(size);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  // A byte order mark is part of the file: dropping it would change the file when an edit is saved.
+  return new TextDecoder('utf-8', { ignoreBOM: true }).decode(bytes);
+}
+
 export class BitbucketClient {
   constructor(
     private readonly credentials: Credentials,
@@ -123,9 +154,6 @@ export class BitbucketClient {
   async send(method: string, p: string, body?: unknown, options?: RequestOptions, headers: Record<string, string> = {}): Promise<TransportResponse> {
     const url = buildUrl(p, options?.query);
     let authorization: string | null = null;
-    const fail = (error: unknown): never => {
-      throw options?.signal?.aborted ? error : networkError();
-    };
     const attempt = async (): Promise<TransportResponse> => {
       // no-store: the system's cache isn't kept per account, so it must never answer.
       const requestHeaders: Record<string, string> = { Accept: 'application/json', 'Cache-Control': 'no-store', ...headers };
@@ -138,13 +166,40 @@ export class BitbucketClient {
         payload = typeof body === 'string' ? body : JSON.stringify(body);
         requestHeaders['Content-Type'] ??= 'application/json';
       }
-      try {
+
+      const caller = options?.signal;
+      const abort = new AbortController();
+      const cancel = () => abort.abort();
+      if (caller?.aborted) cancel();
+      else caller?.addEventListener('abort', cancel);
+      const within = async <T>(ms: number, work: Promise<T>): Promise<T> => {
+        let timer: ReturnType<typeof setTimeout> | undefined;
+        const limit = new Promise<never>((_, reject) => {
+          timer = setTimeout(() => {
+            reject(timeoutError(method !== 'GET'));
+            cancel();
+          }, ms);
+        });
+        try {
+          return await Promise.race([work, limit]);
+        } catch (error) {
+          throw caller?.aborted || error instanceof ApiError ? error : networkError();
+        } finally {
+          clearTimeout(timer);
+        }
+      };
+
+      const size = typeof payload === 'string' ? payload.length : payload instanceof Uint8Array ? payload.byteLength : 0;
+      const response = await within(
+        ANSWER_MS + size / UPLOAD_BYTES_PER_MS,
         // No cookies: the system's jar is shared by every account.
-        const response = await this.transport(url, { method, headers: requestHeaders, body: payload, signal: options?.signal, redirect: options?.redirect, credentials: 'omit' });
-        return { status: response.status, headers: response.headers, text: () => response.text().catch(fail) };
-      } catch (error) {
-        return fail(error);
-      }
+        this.transport(url, { method, headers: requestHeaders, body: payload, signal: abort.signal, redirect: options?.redirect, credentials: 'omit' }),
+      );
+      return {
+        status: response.status,
+        headers: response.headers,
+        text: () => readText(response, (work) => within(SILENCE_MS, work)),
+      };
     };
 
     let response = await attempt();

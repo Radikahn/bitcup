@@ -83,7 +83,22 @@ export function errorFromResponse(status: number, body: string, retryAfter?: str
   return new ApiError(kind, message, status, fields, requiredScopes, retryAfter && Number.isFinite(seconds) ? seconds : undefined, code, detail);
 }
 
+const TIMEOUT = 'timeout';
 export const networkError = () => new ApiError('network', FALLBACK.network);
+/** Bitbucket went silent. What a write asked for may have happened all the same. */
+export const timeoutError = (write: boolean) =>
+  new ApiError(
+    'network',
+    write
+      ? 'Bitbucket took too long to answer. This may have gone through anyway, so check before trying again.'
+      : 'Bitbucket is taking too long to answer. Check your connection and try again.',
+    0,
+    {},
+    [],
+    undefined,
+    TIMEOUT,
+  );
+export const isTimeout = (error: unknown) => error instanceof ApiError && error.code === TIMEOUT;
 export const notFound = () => new ApiError('not-found', FALLBACK['not-found'], 404);
 /** A success that isn't the JSON it should be. */
 export const unreadableReply = () => new ApiError('server', FALLBACK.server);
