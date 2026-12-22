@@ -8,7 +8,7 @@ import type { IconName } from '../icon';
 import { straighten } from '../smart-punctuation';
 import { Text } from '../text';
 import { radius, space, useColors } from '../theme';
-import { getDraft, setDraft } from './composer/drafts';
+import { draftOwner, getDraft, setDraft } from './composer/drafts';
 import { block, link, list, wrap, type Edited, type Selection } from './composer/format';
 import { Markdown, type MarkdownProps } from './markdown';
 
@@ -42,7 +42,8 @@ export function CommentComposer({
 }: CommentComposerProps) {
   const colors = useColors();
   const input = useRef<ComponentRef<typeof TextInput>>(null);
-  const [value, setValue] = useState(() => getDraft(draftKey) ?? initialValue);
+  const [owner] = useState(draftOwner);
+  const [value, setValue] = useState(() => getDraft(draftKey, owner) ?? initialValue);
   const [mode, setMode] = useState<'write' | 'preview'>('write');
   const [busy, setBusy] = useState(false);
   const [focused, setFocused] = useState(false);
@@ -56,7 +57,7 @@ export function CommentComposer({
 
   const change = (text: string) => {
     setValue(text);
-    setDraft(draftKey, text === initialValue ? undefined : text);
+    setDraft(draftKey, text === initialValue ? undefined : text, owner);
   };
   const discard = () => confirm({ title: 'Discard your text?', message: "It hasn't been sent.", action: 'Discard', destructive: true });
 
@@ -74,7 +75,7 @@ export function CommentComposer({
     try {
       await onSubmit(value.trim());
       change('');
-      setDraft(draftKey, undefined);
+      setDraft(draftKey, undefined, owner);
       setMode('write');
     } catch (error) {
       showError("Couldn't send", error);

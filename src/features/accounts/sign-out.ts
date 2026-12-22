@@ -32,7 +32,7 @@ export async function confirmSignOut(session: Session) {
   }
   // Preferences saved per account, such as the chosen workspace, use keys ending in the session id.
   for (const key of Storage.getAllKeysSync()) if (key.endsWith(`.${session.id}`)) Storage.removeItemSync(key);
-  clearDrafts();
+  clearDrafts(session.id);
   // Pictures are cached for all accounts together; the others' load again.
   void Image.clearMemoryCache();
   void Image.clearDiskCache();
