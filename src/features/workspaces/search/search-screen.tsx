@@ -186,7 +186,7 @@ function CodeSearch({ workspace, term, filters, header, onOpen }: ResultsProps &
               title: 'Code search isn’t available yet',
               message: `Bitbucket isn't searching ${workspace} for you. It may need to be switched on by searching once on bitbucket.org, and new indexes take a while.`,
             }
-          : { icon: 'search', title: 'No matching code', message: result.emptyCause?.message ?? 'Only default branches are searched.' }
+          : { icon: 'search', title: 'No matching code', message: result.emptyCause?.message ?? 'Only main branches are searched.' }
       }
     />
   );

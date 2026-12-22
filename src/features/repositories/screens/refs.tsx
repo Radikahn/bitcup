@@ -185,7 +185,7 @@ function RefRow({
       trailing={<Icon name={expanded ? 'close' : 'more'} size={16} />}
       onPress={onPress}
       accessibilityLabel={`${item.name}${isMain ? ', main branch' : ''}, ${expanded ? 'hide' : 'show'} actions`}>
-      {isMain ? <Pill label="Main" tone="accent" /> : null}
+      {isMain ? <Pill label="Main branch" tone="accent" /> : null}
       {item.type !== 'tag' && !isMain && mainHash ? <Divergence id={id} head={target.hash} base={mainHash} /> : null}
     </Row>
   );

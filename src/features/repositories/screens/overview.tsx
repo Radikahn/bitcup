@@ -68,7 +68,7 @@ function Overview({ id, repo }: { id: RepoRef; repo: Repository }) {
         {repo.project ? (
           <Row title="Project" subtitle={repo.project.name} leading="project" href={links.project(id.workspace, repo.project.key)} />
         ) : null}
-        <Row title="Default branch" subtitle={main} leading="branch" href={empty ? undefined : links.branches(id)} />
+        <Row title="Main branch" subtitle={main} leading="branch" href={empty ? undefined : links.branches(id)} />
       </Section>
 
       {empty ? (
