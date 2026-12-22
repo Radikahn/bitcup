@@ -1,7 +1,7 @@
 import { FlashList, type FlashListProps } from '@shopify/flash-list';
 import { Link, type Href } from 'expo-router';
 import { isValidElement, useState, type ReactElement, type ReactNode } from 'react';
-import { Pressable, RefreshControl, StyleSheet, View } from 'react-native';
+import { Pressable, RefreshControl, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import type { PagedResult } from '@/api/hooks';
 import { Icon, type IconName } from './icon';
@@ -30,39 +30,44 @@ interface RowProps {
 export function Row({ title, subtitle, leading, trailing, children, href, onPress, onLongPress, titleLines = 2, accessibilityLabel }: RowProps) {
   const colors = useColors();
   const interactive = !!(href || onPress || onLongPress);
+  // At the accessibility text sizes a right-hand column leaves a title a few letters per line, so the
+  // row stacks and nothing is cut off.
+  const large = useWindowDimensions().fontScale > 1.5;
   // The visual styles sit on an inner View because Link asChild drops a Pressable's style function.
   const content = (pressed: boolean) => (
     <View style={[styles.row, { backgroundColor: pressed ? colors.surfaceRaised : colors.surface }]}>
       {typeof leading === 'string' ? <Icon name={leading} /> : leading}
-      {/* A plain row reads its text as one element and leaves any buttons beside it reachable. */}
-      <View
-        style={styles.rowText}
-        accessible={interactive ? undefined : true}
-        accessibilityLabel={interactive ? undefined : accessibilityLabel}>
-        {typeof title === 'string' ? (
-          <Text variant="label" numberOfLines={titleLines}>
-            {title}
+      <View style={large ? styles.stacked : styles.inline}>
+        {/* A plain row reads its text as one element and leaves any buttons beside it reachable. */}
+        <View
+          style={large ? styles.rowTextStacked : styles.rowText}
+          accessible={interactive ? undefined : true}
+          accessibilityLabel={interactive ? undefined : accessibilityLabel}>
+          {typeof title === 'string' ? (
+            <Text variant="label" numberOfLines={large ? undefined : titleLines}>
+              {title}
+            </Text>
+          ) : (
+            title
+          )}
+          {typeof subtitle === 'string' && subtitle !== '' ? (
+            <Text variant="caption" color="textMuted" numberOfLines={large ? undefined : 2}>
+              {subtitle}
+            </Text>
+          ) : (
+            subtitle || null
+          )}
+          {children}
+        </View>
+        {typeof trailing === 'string' ? (
+          <Text variant="caption" color="textMuted">
+            {trailing}
           </Text>
-        ) : (
-          title
-        )}
-        {typeof subtitle === 'string' && subtitle !== '' ? (
-          <Text variant="caption" color="textMuted" numberOfLines={2}>
-            {subtitle}
-          </Text>
-        ) : (
-          subtitle || null
-        )}
-        {children}
+        ) : trailing ? (
+          // Pills align themselves to the top of their parent; the wrapper lets the row centre them.
+          <View>{trailing}</View>
+        ) : null}
       </View>
-      {typeof trailing === 'string' ? (
-        <Text variant="caption" color="textMuted">
-          {trailing}
-        </Text>
-      ) : trailing ? (
-        // Pills align themselves to the top of their parent; the wrapper lets the row centre them.
-        <View>{trailing}</View>
-      ) : null}
       {href ? <Icon name="chevron" size={13} /> : null}
     </View>
   );
@@ -172,7 +177,10 @@ export function Separator() {
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   row: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.lg, paddingVertical: space.md, minHeight: 52 },
+  inline: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.md },
+  stacked: { flex: 1, alignItems: 'flex-start', gap: space.xs },
   rowText: { flex: 1, gap: 2 },
+  rowTextStacked: { alignSelf: 'stretch', gap: 2 },
   section: { gap: space.sm },
   sectionHeader: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: space.xs, minHeight: 28 },
   card: { borderRadius: radius.lg, borderCurve: 'continuous', borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden' },
