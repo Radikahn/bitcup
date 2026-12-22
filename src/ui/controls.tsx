@@ -122,7 +122,8 @@ export function SwitchField({ label, hint, value, onValueChange, disabled }: { l
           </Text>
         ) : null}
       </View>
-      <Switch accessibilityLabel={label} value={value} onValueChange={onValueChange} disabled={disabled} trackColor={{ true: colors.accent }} />
+      {/* React Native pins a switch to the top of its row unless told otherwise. */}
+      <Switch accessibilityLabel={label} value={value} onValueChange={onValueChange} disabled={disabled} trackColor={{ true: colors.accent }} style={styles.switch} />
     </View>
   );
 }
@@ -225,6 +226,7 @@ const styles = StyleSheet.create({
   input: { minHeight: 46, fontSize: 16, borderWidth: 1, borderRadius: radius.md, borderCurve: 'continuous', paddingHorizontal: space.md, paddingVertical: space.sm },
   multiline: { minHeight: 120, textAlignVertical: 'top', paddingTop: space.md },
   switchField: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 48 },
+  switch: { alignSelf: 'center' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   chip: { paddingHorizontal: space.md, paddingVertical: 7, borderRadius: radius.full },
   chipText: { fontWeight: '600' },
