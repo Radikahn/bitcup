@@ -39,10 +39,11 @@ export interface Credentials {
   /** Full Authorization header value, or null in demo mode. */
   getAuthorization(): Promise<string | null>;
   /**
-   * Called once after a 401. Return true if the credentials were renewed and the
-   * request should be replayed; false if the session is over.
+   * Called once after a 401, with the Authorization header that was refused. Return true if there are
+   * newer credentials and the request should be replayed; false if the session is over. Throw when
+   * they couldn't be renewed right now.
    */
-  onUnauthorized(): Promise<boolean>;
+  onUnauthorized(authorization: string | null): Promise<boolean>;
 }
 
 /**
@@ -116,9 +117,10 @@ export class BitbucketClient {
   /** Use when the raw response matters (status 202, Location header, ETag). */
   async send(method: string, p: string, body?: unknown, options?: RequestOptions, headers: Record<string, string> = {}): Promise<TransportResponse> {
     const url = buildUrl(p, options?.query);
+    let authorization: string | null = null;
     const attempt = async (): Promise<TransportResponse> => {
       const requestHeaders: Record<string, string> = { Accept: 'application/json', ...headers };
-      const authorization = options?.anonymous ? null : await this.credentials.getAuthorization();
+      authorization = options?.anonymous ? null : await this.credentials.getAuthorization();
       if (authorization) requestHeaders.Authorization = authorization;
       let payload: RequestBody | undefined;
       if (body instanceof FormData || body instanceof Uint8Array) {
@@ -136,7 +138,7 @@ export class BitbucketClient {
     };
 
     let response = await attempt();
-    if (response.status === 401 && !options?.anonymous && (await this.credentials.onUnauthorized())) response = await attempt();
+    if (response.status === 401 && !options?.anonymous && (await this.credentials.onUnauthorized(authorization))) response = await attempt();
     if (response.status >= 400) {
       // Refusing an anonymous request says nothing about the session, and a 401 would end it.
       const status = options?.anonymous && response.status === 401 ? 403 : response.status;

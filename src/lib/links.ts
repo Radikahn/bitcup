@@ -60,6 +60,7 @@ export const links = {
   workspaceSettings: (workspace: string) => href(`/workspace/${e(workspace)}/settings`),
   accountKeys: () => href('/account/keys'),
 
-  // Accounts feature. The first sign-in is automatic (see app/_layout.tsx); this adds another.
-  addAccount: () => href('/account/add'),
+  // Accounts feature. The first sign-in is automatic (see app/_layout.tsx); this adds another, or
+  // renews the account whose session id is passed.
+  addAccount: (renew?: string) => href('/account/add', { renew }),
 };

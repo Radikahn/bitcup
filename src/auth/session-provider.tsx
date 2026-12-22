@@ -1,10 +1,11 @@
 import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { createContext, use, useEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { createContext, use, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 
 import { BitbucketClient } from '@/api/client';
 import { ApiError } from '@/api/errors';
 import { demoTransport } from '@/mocks/demo';
 import { credentialsFor } from './credentials';
+import { ExpiredSessionPrompt } from './expired-session-prompt';
 import type { Session } from './session';
 import { sessionStore } from './session-store';
 
@@ -27,10 +28,16 @@ export function useClient(): BitbucketClient {
   return client;
 }
 
-function createQueryClient() {
+function createClient(session: Session | null): BitbucketClient | null {
+  if (!session) return null;
+  const { id } = session;
+  const latest = () => sessionStore.getState().sessions.find((s) => s.id === id) ?? session;
+  return new BitbucketClient(credentialsFor(latest), session.kind === 'demo' ? demoTransport : undefined);
+}
+
+function createQueryClient(session: Session | null, client: BitbucketClient | null) {
   const onError = (error: unknown) => {
-    // A 401 that survived the refresh attempt means the credentials are dead.
-    if (error instanceof ApiError && error.kind === 'unauthorized') expired.forEach((notify) => notify());
+    if (error instanceof ApiError && error.kind === 'unauthorized' && session && client) void checkExpired(session.id, client);
   };
   return new QueryClient({
     queryCache: new QueryCache({ onError }),
@@ -46,11 +53,21 @@ function createQueryClient() {
   });
 }
 
-const expired = new Set<() => void>();
-/** Runs `listener` when Bitbucket rejects the active account's credentials. */
-export function onSessionExpired(listener: () => void): () => void {
-  expired.add(listener);
-  return () => void expired.delete(listener);
+const checking = new Set<string>();
+/**
+ * Bitbucket also answers 401 when a token is fine but an endpoint doesn't take that kind ("invalid,
+ * expired, or not supported for this endpoint"), so one refusal isn't proof. /user takes every kind.
+ */
+async function checkExpired(id: string, client: BitbucketClient) {
+  if (checking.has(id) || sessionStore.getState().expiredIds.includes(id)) return;
+  checking.add(id);
+  try {
+    await client.get('/user');
+  } catch (error) {
+    if (error instanceof ApiError && error.kind === 'unauthorized') sessionStore.markExpired(id);
+  } finally {
+    checking.delete(id);
+  }
 }
 
 export function SessionProvider({ children }: { children: ReactNode }) {
@@ -61,19 +78,29 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   return (
     <SessionScope key={session?.id ?? 'signed-out'} session={session}>
       {children}
+      <ExpiredSessionPrompt />
     </SessionScope>
   );
 }
 
 /** Client and cache for one account. Tests can render this directly with a demo session. */
 export function SessionScope({ session, children }: { session: Session | null; children: ReactNode }) {
-  const [queryClient] = useState(createQueryClient);
-  const [client] = useState(() => {
-    if (!session) return null;
-    const { id } = session;
-    const latest = () => sessionStore.getState().sessions.find((s) => s.id === id) ?? session;
-    return new BitbucketClient(credentialsFor(latest), session.kind === 'demo' ? demoTransport : undefined);
+  const [{ client, queryClient }] = useState(() => {
+    const client = createClient(session);
+    return { client, queryClient: createQueryClient(session, client) };
   });
+
+  const { expiredIds } = useSessionState();
+  const expired = session !== null && expiredIds.includes(session.id);
+  const wasExpired = useRef(expired);
+  useEffect(() => {
+    // Signed in again: reload whatever failed in the meantime.
+    if (wasExpired.current && !expired) {
+      void queryClient.refetchQueries({ type: 'active', predicate: (query) => query.state.status === 'error' });
+    }
+    wasExpired.current = expired;
+  }, [expired, queryClient]);
+
   return (
     <SessionContext value={session}>
       <ClientContext value={client}>
