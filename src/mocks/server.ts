@@ -10,6 +10,8 @@ export interface MockRequest {
   /** Parsed JSON, or an object of fields for form posts. */
   body: any;
   url: string;
+  /** Request headers, keys lower-cased. */
+  headers: Record<string, string>;
 }
 /** Return plain data for a 200 JSON response, or build others with the helpers below. */
 export type MockHandler = (request: MockRequest) => unknown;
@@ -54,7 +56,7 @@ export class MockServer {
     return this;
   }
 
-  handle(method: string, url: string, body?: unknown): MockResponse {
+  handle(method: string, url: string, body?: unknown, headers: Record<string, string> = {}): MockResponse {
     const [rawPath, search = ''] = url.replace(`${API_ORIGIN}/2.0`, '').split('?');
     const pairs = search
       .split('&')
@@ -74,6 +76,7 @@ export class MockServer {
         params,
         url,
         body,
+        headers: Object.fromEntries(Object.entries(headers).map(([name, value]) => [name.toLowerCase(), value])),
         query: Object.fromEntries(pairs),
         queryAll: (name) => pairs.filter(([k]) => k === name).map(([, v]) => v),
       });
@@ -100,7 +103,7 @@ export class MockServer {
       } else if (init.body) {
         body = formFields(init.body);
       }
-      const response = this.handle(init.method, url, body);
+      const response = this.handle(init.method, url, body, init.headers);
       return {
         status: response.status,
         headers: { get: (name) => response.headers[name.toLowerCase()] ?? null },
