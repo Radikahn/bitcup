@@ -147,9 +147,16 @@ describe('untrusted input', () => {
     const wide = `${'|a'.repeat(60)}|\n${'|-'.repeat(60)}|\n|x|y|\n`;
     expect(parseMarkdown(wide)).toMatchObject([{ type: 'table', header: { length: 60 }, rows: [{ length: 60 }] }]);
   });
+  test('a long document keeps its formatting to the end', () => {
+    const blocks = parseMarkdown(`${'Some *text* with a [link](https://x.io), `code` and **bold** too.\n\n'.repeat(4_000)}*end*`);
+    expect(blocks).toHaveLength(4_001);
+    expect(blocks.at(-1)).toMatchObject({ content: [{ text: 'end', italic: true }] });
+  });
   test('pathological input finishes quickly', () => {
     const inputs = ['>'.repeat(20_000) + 'x', '['.repeat(20_000), '*a '.repeat(10_000), '<b>'.repeat(5_000), '- '.repeat(3_000) + 'x', '`'.repeat(20_000), '|'.repeat(5_000) + '\n' + '|-'.repeat(5_000), '&'.repeat(50_000), '@{'.repeat(20_000)];
     inputs.push('~a~~b '.repeat(20_000), `a${' '.repeat(100_000)}b`, '{: data-'.repeat(35_000), `${'|a'.repeat(3_000)}\n${'|-'.repeat(3_000)}\n${'|\n'.repeat(10_000)}`);
+    // These took half a minute or never finished on a phone, whose engine copies text that Node shares.
+    inputs.push('**a '.repeat(16_000) + ' a**'.repeat(16_000), '>'.repeat(300_000), '~a~~b '.repeat(50_000));
     for (const input of inputs) {
       const start = Date.now();
       expect(() => parseMarkdown(input, { repo })).not.toThrow();

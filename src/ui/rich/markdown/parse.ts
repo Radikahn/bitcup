@@ -50,17 +50,32 @@ const MAX_OPEN_TAGS = 20;
 
 /** Rows shorter than the header are filled in, so a wide one can turn a page of text into millions of cells. */
 const MAX_CELLS = 100_000;
-/** Each `~` is searched for a partner to the end of its paragraph. This many characters in total, then no more. */
-const MAX_STRIKE_SEARCH = 5_000_000;
-let strikeSearch = 0;
+/**
+ * Finding emphasis and links reads the rest of the paragraph again for every piece it finds, and all of
+ * it again for every level of nesting. After this many characters in total, the rest stays plain text.
+ */
+const MAX_INLINE_WORK = 20_000_000;
+let inlineWork = 0;
+/** Fifty quotes or bullets in front of one line. Those after them only cost time. */
+const TOO_NESTED = /^((?:[ \t]*(?:>|[-*+](?=[ \t]))){50})(?:[ \t]*(?:>|[-*+](?=[ \t])))+/gm;
 
 const marked = new Marked({
   gfm: true,
   // Returning false carries on as usual; undefined leaves the text as it is.
   tokenizer: {
+    // The first thing tried on every piece of text within a paragraph.
+    escape(src) {
+      inlineWork += src.length;
+      return inlineWork > MAX_INLINE_WORK ? { type: 'escape', raw: src, text: src } : false;
+    },
+    // Both also search ahead for the closing mark, which costs several times as much.
+    emStrong(src) {
+      if (src[0] === '*' || src[0] === '_') inlineWork += src.length * 5;
+      return false;
+    },
     del(src) {
-      if (src[0] === '~') strikeSearch += src.length;
-      return strikeSearch > MAX_STRIKE_SEARCH ? undefined : false;
+      if (src[0] === '~') inlineWork += src.length * 10;
+      return false;
     },
     table(src) {
       const line = /^.*\n {0,3}[|:-][ |:-]*(?:\n|$)/.exec(src)?.[0];
@@ -77,9 +92,9 @@ function rowsIn(src: string): number {
 }
 
 export function parseMarkdown(source: string, context: MarkdownContext = {}): Block[] {
-  const text = source.slice(0, MAX_LENGTH);
+  const text = source.slice(0, MAX_LENGTH).replace(TOO_NESTED, '$1');
   let tokens: Token[];
-  strikeSearch = 0;
+  inlineWork = 0;
   try {
     tokens = marked.lexer(text);
   } catch {
