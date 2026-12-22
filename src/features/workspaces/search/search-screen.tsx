@@ -138,7 +138,7 @@ function Filters({ value, onChange, open, onToggle }: FiltersProps) {
       />
       {open ? (
         <>
-          {field('repository', 'Repository', 'Slug, such as web-*')}
+          {field('repository', 'Repository', 'Name, such as web-*')}
           {field('path', 'Path', 'Folder, file or pattern like */main.go')}
           {field('language', 'Language', 'Such as go or typescript')}
           {used ? <Button kind="plain" title="Clear filters" onPress={() => onChange(NO_FILTERS)} /> : null}
