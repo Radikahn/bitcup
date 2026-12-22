@@ -49,4 +49,4 @@ the spec's templates; `spec-test` fails if one doesn't exist in the real API or 
 - A 401 isn't proof that a session is over, because Bitbucket also sends it when an endpoint doesn't take that kind of token. `SessionProvider` checks `/user` before asking anyone to sign in again.
 - Preferences saved per account use `expo-sqlite/kv-store` keys ending in `.<session id>`. Signing out deletes those.
 - No analytics, no third-party SDKs, no server except the optional OAuth token broker (`workers/oauth-broker`), which exists because Bitbucket's OAuth needs a client secret and has no PKCE.
-- Source code is sensitive: nothing fetched is written to disk unless the user exports it.
+- Source code is sensitive: nothing fetched is written to disk unless the user exports it, except profile pictures, which signing out clears. Show images from repositories with `cachePolicy="memory"`.
