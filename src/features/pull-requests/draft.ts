@@ -71,18 +71,42 @@ export async function createPullRequest(client: BitbucketClient, repo: RepoCoord
     });
 }
 
+export type Edits = Partial<Omit<PullRequestDraft, 'source'>>;
+
+/** Someone else rewrote text that is about to be replaced. */
+export class ConflictingEdit extends Error {
+  constructor(
+    readonly field: 'title' | 'description',
+    readonly latest: PullRequest,
+  ) {
+    super(`Someone else changed the ${field} while you were editing.`);
+  }
+}
+
 /**
- * PUT replaces the reviewer list, so everything is always sent. The parts that aren't changing are read
- * again first: a copy from when the screen loaded could undo a teammate's edit.
+ * PUT replaces the reviewer list, so everything is always sent. It is read again first, because a copy
+ * from when the screen loaded could undo a teammate's edit. `original` is that copy: it tells what was
+ * really changed here from what was changed elsewhere since.
  */
-export async function updatePullRequest(client: BitbucketClient, ref: PullRequestRef, changes: Partial<Omit<PullRequestDraft, 'source'>>): Promise<PullRequest> {
+export async function updatePullRequest(client: BitbucketClient, ref: PullRequestRef, changes: Edits, original: Edits = {}): Promise<PullRequest> {
   const pr = await fetchPullRequest(client, ref);
+  for (const field of ['title', 'description'] as const) {
+    const [mine, before, theirs] = [changes[field], original[field], pr[field] ?? ''];
+    if (mine !== undefined && before !== undefined && theirs !== before && theirs !== mine) throw new ConflictingEdit(field, pr);
+  }
+  let reviewers = pr.reviewers ?? [];
+  if (changes.reviewers) {
+    const has = (list: Account[], one: Account) => list.some(({ uuid }) => uuid === one.uuid);
+    const { reviewers: after } = changes;
+    const before = original.reviewers ?? reviewers;
+    reviewers = [...reviewers.filter((r) => !has(before, r) || has(after, r)), ...after.filter((r) => !has(before, r) && !has(reviewers, r))];
+  }
   return client
     .put<PullRequest>(pullRequestPath(ref), {
       title: (changes.title ?? pr.title).trim(),
       description: changes.description ?? pr.description ?? '',
       destination: { branch: { name: changes.destination ?? pr.destination.branch.name } },
-      reviewers: people(changes.reviewers ?? pr.reviewers ?? []),
+      reviewers: people(reviewers),
       close_source_branch: changes.closeSourceBranch ?? pr.close_source_branch ?? false,
       draft: changes.draft ?? pr.draft ?? false,
     })

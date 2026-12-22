@@ -2,8 +2,9 @@ import { Stack, useRouter } from 'expo-router';
 import { useState } from 'react';
 
 import type { PullRequest } from '@/api/models';
-import { Button, ErrorState, hapticSuccess, Loading, Screen, Section, sfSymbol, showError, SwitchField, TextField } from '@/ui';
+import { Button, confirm, ErrorState, hapticSuccess, Loading, Screen, Section, sfSymbol, showError, SwitchField, TextField } from '@/ui';
 import { BranchField, ReviewersField } from '../components/editor-fields';
+import { ConflictingEdit, type Edits } from '../draft';
 import { usePullRequestActions } from '../mutations';
 import { usePullRequest } from '../queries';
 import { usePullRequestRoute } from '../route';
@@ -46,15 +47,20 @@ function EditForm({ pullRequest, pr }: { pullRequest: PullRequestRef; pr: PullRe
     ...(sameReviewers ? {} : { reviewers }),
   };
   const release = useUnsavedChanges(Object.keys(changes).length > 0, 'Discard your changes?');
-  const submit = async () => {
+  const submit = async (from: Edits = original): Promise<void> => {
     setSaving(true);
     try {
-      await save(changes);
+      await save(changes, from);
       hapticSuccess();
       release();
       router.back();
     } catch (error) {
       setSaving(false);
+      if (error instanceof ConflictingEdit) {
+        const { field, latest } = error;
+        const ok = await confirm({ title: `Replace the new ${field}?`, message: error.message, action: 'Replace', destructive: true });
+        return ok ? submit({ ...from, [field]: latest[field] ?? '' }) : undefined;
+      }
       showError("Couldn't save your changes", error);
     }
   };

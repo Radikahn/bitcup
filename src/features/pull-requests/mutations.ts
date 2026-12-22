@@ -5,7 +5,7 @@ import type { Comment, Participant, PullRequest } from '@/api/models';
 import { useClient, useSession } from '@/auth/session-provider';
 import { confirm, hapticSuccess, showError } from '@/ui';
 import type { DiffAnchor } from '@/ui/rich';
-import { updatePullRequest, type PullRequestDraft } from './draft';
+import { updatePullRequest, type Edits } from './draft';
 import { fetchPullRequest, keys, leaveQueue, pullRequestPath, refreshLists } from './queries';
 import type { ReviewQueue } from './to-review';
 import type { PullRequestRef, ReviewVerdict, Task } from './types';
@@ -174,8 +174,8 @@ export function usePullRequestActions(ref: PullRequestRef) {
   const client = useClient();
   const queryClient = useQueryClient();
   return {
-    save: async (changes: Partial<Omit<PullRequestDraft, 'source'>>) => {
-      const saved = await updatePullRequest(client, ref, changes);
+    save: async (changes: Edits, original?: Edits) => {
+      const saved = await updatePullRequest(client, ref, changes, original);
       await afterChange(queryClient, ref, { stillWaiting: true });
       return saved;
     },

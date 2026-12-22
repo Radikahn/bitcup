@@ -4,7 +4,7 @@ import { Alert } from 'react-native';
 
 import { BitbucketClient } from '@/api/client';
 import { ApiError } from '@/api/errors';
-import type { Comment, PullRequest } from '@/api/models';
+import type { Account, Comment, PullRequest } from '@/api/models';
 import { commitChange } from '@/features/repositories/commit-changes';
 import { demoTransport } from '@/mocks/demo';
 import { renderApp } from '@/test-utils';
@@ -185,4 +185,25 @@ test('a comment is not put on a line that may have moved', async () => {
   expect(screen.getByLabelText('Write a comment')).toHaveProp('value', 'Off by one?');
   const comments = await served(teammate.getAll<Comment>('/repositories/northwind/storefront-web/pullrequests/5/comments'));
   expect(comments.map((c) => c.content.raw)).not.toContain('Off by one?');
+});
+
+test("editing keeps a teammate's reviewers, and asks before replacing their description", async () => {
+  await renderApp(`${web}/6/edit`);
+  const description = await screen.findByLabelText('Description', {}, slow);
+  const url = '/repositories/northwind/storefront-web/pullrequests/6';
+  const { reviewers = [] } = await fetchIt(6);
+  const members = await served(teammate.getAll<{ user: Account }>('/workspaces/northwind/members'));
+  const added = members.map((m) => m.user).find((u) => u.display_name !== 'Sam Rivera' && !reviewers.some((r) => r.uuid === u.uuid))!;
+  await served(teammate.put(url, { title: 'Round half to even', description: 'Explained better', reviewers: [...reviewers, added].map(({ uuid }) => ({ uuid })) }));
+
+  await fireEvent.changeText(description, 'Mine');
+  await fireEvent.press(screen.getByRole('button', { name: `${reviewers[0].display_name}. Remove from reviewers` }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
+  await waitFor(() => expect(alert.mock.lastCall?.[0]).toBe('Replace the new description?'), slow);
+  expect((await fetchIt(6)).description).toBe('Explained better');
+  await answer(alert, 'Replace');
+  await waitFor(() => expect(screen).not.toHavePathname(`${web}/6/edit`), slow);
+  const saved = await fetchIt(6);
+  expect(saved).toMatchObject({ title: 'Round half to even', description: 'Mine' });
+  expect(saved.reviewers?.map((r) => r.uuid)).toEqual([...reviewers.slice(1), added].map((r) => r.uuid));
 });
