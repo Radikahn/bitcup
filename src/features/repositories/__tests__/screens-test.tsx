@@ -194,6 +194,18 @@ test('publishing a private repository asks first, and cancelling keeps it privat
   expect(await visibility()).toBe(false);
 });
 
+test('saving a description leaves alone what someone else changed since', async () => {
+  await renderApp('/repo/sam-rivera/dotfiles/edit');
+  await type('Description', 'Shared colours and spacing');
+  expect((await served(demo.get<Repository>('/repositories/sam-rivera/dotfiles'))).is_private).toBe(false);
+  await served(demo.put('/repositories/sam-rivera/dotfiles', { is_private: true, fork_policy: 'no_forks', language: 'css' }));
+
+  await press('Save changes');
+  await act(() => jest.advanceTimersByTimeAsync(1000));
+  const saved = await served(demo.get<Repository>('/repositories/sam-rivera/dotfiles'));
+  expect(saved).toMatchObject({ description: 'Shared colours and spacing', is_private: true, fork_policy: 'no_forks', language: 'css' });
+});
+
 test('deleting a repository requires typing its name', async () => {
   await renderApp('/repo/northwind/infrastructure/edit');
   const button = await screen.findByRole('button', { name: 'Delete repository' });

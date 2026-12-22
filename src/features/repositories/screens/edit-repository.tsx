@@ -87,12 +87,15 @@ function Form({ id, repo }: { id: RepoRef; repo: Repository }) {
     setBusy('save');
     setFieldErrors({});
     try {
+      // Only what was changed here: sending the rest would put back what someone else has since
+      // changed, such as making a repository public again without asking.
+      const hidden = isPrivate || mustBePrivate;
       const saved = await client.put<Repository>(repoPath(id), {
         ...(name.trim() !== initial.name ? { name: name.trim() } : {}),
-        description,
-        language,
-        is_private: isPrivate || mustBePrivate,
-        fork_policy: isPrivate || mustBePrivate ? forkPolicy : 'allow_forks',
+        ...(description !== (initial.description ?? '') ? { description } : {}),
+        ...(language !== (initial.language ?? '') ? { language } : {}),
+        ...(hidden !== initial.is_private ? { is_private: hidden, fork_policy: hidden ? forkPolicy : 'allow_forks' } : {}),
+        ...(hidden && initial.is_private && forkPolicy !== initial.fork_policy ? { fork_policy: forkPolicy } : {}),
         ...(projectKey && projectKey !== initial.project?.key ? { project: { key: projectKey } } : {}),
         ...(mainBranch && mainBranch !== initial.mainbranch?.name ? { mainbranch: { name: mainBranch } } : {}),
       });

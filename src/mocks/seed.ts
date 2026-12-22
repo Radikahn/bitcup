@@ -10,6 +10,7 @@ export function seedRepositories(db: MockDb) {
   const store = db.addProject('northwind', 'STORE', 'Storefront', 'Everything customers see.');
   const platform = db.addProject('northwind', 'PLAT', 'Platform', 'Shared services and infrastructure.');
   const personal = db.addProject('sam-rivera', 'SIDE', 'Side projects');
+  personal.is_private = false; // dotfiles is public, which private projects don't allow
 
   const web = db.addRepo('northwind', 'storefront-web', {
     project: store,
@@ -81,6 +82,7 @@ export function seedRepositories(db: MockDb) {
     language: 'shell',
     description: 'zsh, git and editor settings.',
     is_private: false,
+    fork_policy: 'allow_forks',
     updated_on: daysAgo(15),
     mainbranch: { type: 'branch', name: 'main' },
   });
