@@ -1,5 +1,5 @@
 // App Store listing in EAS Metadata format. Personal details come from the environment,
-// because this repository is public. See docs/release/CHECKLIST.md.
+// because this repository is public.
 const { readFileSync } = require('node:fs');
 const { join } = require('node:path');
 
