@@ -1,7 +1,8 @@
 import { FlashList } from '@shopify/flash-list';
+import { View } from 'react-native';
 
 import licences from '@/features/accounts/licences.json';
-import { Row, Separator, useColors } from '@/ui';
+import { MAX_CONTENT_WIDTH, Row, Separator, useColors } from '@/ui';
 
 /** Regenerate the data with `bun scripts/licences.ts`. */
 export default function Licences() {
@@ -14,11 +15,13 @@ export default function Licences() {
       keyExtractor={(item) => item.name}
       ItemSeparatorComponent={Separator}
       renderItem={({ item }) => (
-        <Row
-          title={item.name}
-          subtitle={[item.version, item.license].filter(Boolean).join(' · ')}
-          href={{ pathname: '/settings/licence', params: { name: item.name } }}
-        />
+        <View style={{ width: '100%', maxWidth: MAX_CONTENT_WIDTH, alignSelf: 'center' }}>
+          <Row
+            title={item.name}
+            subtitle={[item.version, item.license].filter(Boolean).join(' · ')}
+            href={{ pathname: '/settings/licence', params: { name: item.name } }}
+          />
+        </View>
       )}
     />
   );

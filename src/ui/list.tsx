@@ -7,7 +7,7 @@ import type { PagedResult } from '@/api/hooks';
 import { Icon, type IconName } from './icon';
 import { EmptyState, ErrorState, InlineError, Loading } from './states';
 import { Text } from './text';
-import { radius, space, useColors } from './theme';
+import { MAX_CONTENT_WIDTH, radius, space, useColors } from './theme';
 
 interface RowProps {
   title: ReactNode;
@@ -137,14 +137,18 @@ export function PagedList<T>({ result, renderItem, empty, ListFooterComponent: F
   const colors = useColors();
   // Only for pulls: iOS leaves the spinner stuck if a background refetch toggles it while the list is off screen.
   const [refreshing, setRefreshing] = useState(false);
+  const header = props.ListHeaderComponent;
   return (
     <FlashList
       contentInsetAdjustmentBehavior="automatic"
       style={{ backgroundColor: colors.background }}
       {...props}
       data={result.items}
-      renderItem={({ item }) => renderItem(item)}
-      ItemSeparatorComponent={Separator}
+      ListHeaderComponent={isValidElement(header) ? <View style={styles.column}>{header}</View> : header}
+      // On wide displays rows keep to the same column as `Screen`. Each is bounded on its own, so the
+      // whole width still scrolls, and sheets narrower than the window come out right.
+      renderItem={({ item }) => <View style={styles.column}>{renderItem(item)}</View>}
+      ItemSeparatorComponent={ColumnSeparator}
       onEndReached={() => {
         if (result.hasNextPage && !result.isFetchingNextPage && !result.isFetchNextPageError) void result.fetchNextPage();
       }}
@@ -179,8 +183,15 @@ export function Separator() {
   return <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: colors.border }} />;
 }
 
+const ColumnSeparator = () => (
+  <View style={styles.column}>
+    <Separator />
+  </View>
+);
+
 const styles = StyleSheet.create({
   flex: { flex: 1 },
+  column: { width: '100%', maxWidth: MAX_CONTENT_WIDTH, alignSelf: 'center' },
   row: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.lg, paddingVertical: space.md, minHeight: 52 },
   inline: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.md },
   stacked: { flex: 1, alignItems: 'flex-start', gap: space.xs },

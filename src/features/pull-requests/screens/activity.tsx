@@ -4,7 +4,7 @@ import { RefreshControl, StyleSheet, View } from 'react-native';
 
 import { fullDate, timeAgo } from '@/lib/format';
 import type { RepoRef } from '@/lib/links';
-import { EmptyState, ErrorState, Icon, InlineError, Loading, radius, space, Text, useColors, type ColorToken } from '@/ui';
+import { EmptyState, ErrorState, Icon, InlineError, Loading, MAX_CONTENT_WIDTH, radius, space, Text, useColors, type ColorToken } from '@/ui';
 import { Markdown } from '@/ui/rich';
 import { toTimeline, type TimelineItem } from '../activity';
 import { useActivity, useComments } from '../queries';
@@ -66,7 +66,7 @@ function Entry({ item, repo }: { item: TimelineItem; repo: RepoRef }) {
 }
 const styles = StyleSheet.create({
   content: { padding: space.lg },
-  entry: { flexDirection: 'row', gap: space.md, paddingVertical: space.md },
+  entry: { width: '100%', maxWidth: MAX_CONTENT_WIDTH, alignSelf: 'center', flexDirection: 'row', gap: space.md, paddingVertical: space.md },
   icon: { paddingTop: 1 },
   text: { flex: 1, gap: space.xs },
   name: { fontWeight: '600' },

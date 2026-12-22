@@ -11,7 +11,7 @@ import type { TreeEntry } from '@/api/models';
 import { useClient, useSession } from '@/auth/session-provider';
 import { fileSize, shortHash } from '@/lib/format';
 import { links, type RepoRef } from '@/lib/links';
-import { ChipPicker, EmptyState, ErrorState, IconButton, Loading, Screen, showError, space, Text, useColors, type IconName } from '@/ui';
+import { ChipPicker, EmptyState, ErrorState, IconButton, Loading, MAX_CONTENT_WIDTH, Screen, showError, space, Text, useColors, type IconName } from '@/ui';
 import { CodeView, Markdown } from '@/ui/rich';
 import { repoKey, srcPath } from '../api';
 import { RefPicker } from '../components/ref-picker';
@@ -257,6 +257,6 @@ const styles = StyleSheet.create({
   header: { paddingHorizontal: space.lg, paddingVertical: space.sm, gap: space.sm, borderBottomWidth: StyleSheet.hairlineWidth },
   actions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: space.sm },
   icons: { flexDirection: 'row', flexWrap: 'wrap' },
-  markdown: { padding: space.lg },
+  markdown: { width: '100%', maxWidth: MAX_CONTENT_WIDTH, alignSelf: 'center', padding: space.lg },
   image: { flex: 1, margin: space.lg },
 });
