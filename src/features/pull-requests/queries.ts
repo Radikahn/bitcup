@@ -84,8 +84,12 @@ export function usePullRequest(ref: PullRequestRef) {
 const all = <T>(ref: PullRequestRef, part: string, fields?: string) => (client: BitbucketClient, signal: AbortSignal) =>
   client.getAll<T>(`${pullRequestPath(ref)}/${part}`, { query: { pagelen: 100, fields }, signal }, 2000);
 
-/** Without the wildcard Bitbucket doesn't say which comments are outdated. Naming the field alone does nothing. */
-export const useComments = (ref: PullRequestRef) => useApiQuery(keys.part(ref, 'comments'), all<Comment>(ref, 'comments', '+values.inline.*'));
+/**
+ * Bitbucket's list leaves out which comments are outdated, and sends an empty `resolution`, unless
+ * asked with these wildcards. Naming `inline.outdated` alone does nothing.
+ */
+const COMMENT_FIELDS = '+values.inline.*,+values.resolution.*';
+export const useComments = (ref: PullRequestRef) => useApiQuery(keys.part(ref, 'comments'), all<Comment>(ref, 'comments', COMMENT_FIELDS));
 export const useTasks = (ref: PullRequestRef) => useApiQuery(keys.part(ref, 'tasks'), all<Task>(ref, 'tasks'));
 /** `live` follows running builds. Lists leave it off: a request per row every 20 seconds would soon reach Bitbucket's hourly limit. */
 export const useBuilds = (ref: PullRequestRef, { enabled = true, live = true } = {}) =>

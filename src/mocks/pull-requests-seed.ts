@@ -116,7 +116,7 @@ export function seedPullRequests(db: MockDb, state: PullRequestStore) {
       start_from: null,
       start_to: null,
       outdated: true, // Priya's last commit took the suggestion
-      context_lines: "+  | { kind: 'fixed'; amount: number };\n+\n+/** Fixed discounts apply first, then percentages. */",
+      context_lines: "--- /dev/null\n+++ b/src/cart/discounts.ts\n@@ -0,0 +3,3 @@\n+  | { kind: 'fixed'; amount: number };\n+\n+/** Fixed discounts apply first, then percentages. */\n",
     },
   });
   say(discounts, 'jonas', 'Looks close. I’d like the compounding test before this goes in.', hoursAgo(18));

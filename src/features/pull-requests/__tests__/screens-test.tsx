@@ -132,6 +132,11 @@ test('activity shows quoted comments formatted, not as raw Markdown', async () =
   expect(screen.queryByText(/`/)).toBeNull();
 });
 
+test('a resolved conversation names who resolved it', async () => {
+  await renderApp(`${web}/5`);
+  expect(await screen.findByText(/^Resolved by Priya Natarajan/, {}, slow)).toBeTruthy();
+});
+
 test('conflicts name the file and how to fix it', async () => {
   await renderApp(`${web}/8/conflicts`);
   const file = await screen.findByText('README.md', {}, slow);
