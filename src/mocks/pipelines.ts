@@ -942,7 +942,14 @@ export function registerPipelines(server: MockServer, db: MockDb) {
     if (!found) throw fail(404, 'No such environment.');
     return found;
   };
-  server.on('GET', ENVIRONMENTS, (request) => paginate(repoOf(request).state.environments, request, { pagelen: 100 }));
+  /** Deleted environments. Like Bitbucket, the next list still has them, under another name. */
+  const deleted = new Set<object>();
+  server.on('GET', ENVIRONMENTS, (request) => {
+    const { state } = repoOf(request);
+    const page = paginate([...state.environments], request, { pagelen: 100 });
+    state.environments = state.environments.filter((e) => !deleted.has(e));
+    return page;
+  });
   server.on('GET', `${ENVIRONMENTS}/{environment_uuid}`, findEnvironment);
   server.on('POST', ENVIRONMENTS, (request) => {
     const { state } = repoOf(request);
@@ -967,8 +974,9 @@ export function registerPipelines(server: MockServer, db: MockDb) {
     return created(added);
   });
   server.on('DELETE', `${ENVIRONMENTS}/{environment_uuid}`, (request) => {
-    const { environments } = repoOf(request).state;
-    environments.splice(environments.indexOf(findEnvironment(request)), 1);
+    const environment = findEnvironment(request);
+    environment.name += '_20261222_033447_241';
+    deleted.add(environment);
     return noContent();
   });
   server.on('GET', '/repositories/{workspace}/{repo_slug}/deployments', (request) => {

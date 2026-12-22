@@ -219,6 +219,6 @@ test('an environment can be deleted from its own screen, after confirming', asyn
   confirmNext();
   await fireEvent.press(screen.getByRole('button', { name: 'Delete environment' }));
   await wait(2000);
-  expect(screen.queryByRole('link', { name: /^Test,/ })).toBeNull();
+  expect(screen.queryByRole('link', { name: /^Test/ })).toBeNull();
   expect(screen.getByRole('link', { name: /^Staging,/ })).toBeTruthy();
 });
