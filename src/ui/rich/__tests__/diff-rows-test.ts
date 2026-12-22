@@ -75,6 +75,26 @@ describe('comment placement', () => {
     expect(context).toMatchObject({ context: [{ kind: 'context', text: 'context' }, { kind: 'add', text: 'gone' }] });
   });
 
+  test('never puts an outdated comment on the line that has its number now', () => {
+    const outdated = comment({ path: 'a.ts', from: null, to: 12, outdated: true, context_lines: ' ten\n+gone' });
+    for (const sideBySide of [false, true]) {
+      const rows = rowsFor([outdated], { sideBySide });
+      expect(placement(rows, outdated)).toEqual({ after: 'thirteen', note: 'On an earlier version of line 12' });
+      expect(rows.find((r) => r.type === 'thread')).toMatchObject({ context: [{ text: 'ten' }, { text: 'gone' }] });
+    }
+  });
+
+  test("does not give a file's comments to its copy, or to what was renamed away from its name", () => {
+    const git = (from: string, to: string, how: 'rename' | 'copy') =>
+      `diff --git a/${from} b/${to}\nsimilarity index 90%\n${how} from ${from}\n${how} to ${to}\n--- a/${from}\n+++ b/${to}\n@@ -1 +1 @@\n-old\n+${to}\n`;
+    const replaced = 'diff --git a/z.ts b/z.ts\n--- a/z.ts\n+++ b/z.ts\n@@ -1 +1 @@\n-old\n+z.ts\n';
+    for (const how of ['rename', 'copy'] as const) {
+      const c = comment({ path: 'z.ts', from: null, to: 1 });
+      const rows = buildRows(parseDiff(git('z.ts', 'a.ts', how) + replaced), { comments: [c], isCollapsed: () => false, sideBySide: false });
+      expect(placement(rows, c)).toEqual({ after: 'z.ts', note: undefined });
+    }
+  });
+
   test('keeps replies with their root and leaves out deleted threads', () => {
     const root = comment({ path: 'a.ts', from: null, to: 12 }, { deleted: true });
     const reply = comment({ path: 'a.ts', from: null, to: 12 }, { parent: { id: root.id } });

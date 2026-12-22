@@ -46,15 +46,17 @@ export function buildRows(files: DiffFile[], { comments = [], isCollapsed, sideB
   }
 
   const rows: DiffRow[] = [];
+  const current = new Set(files.map((f) => f.path));
   const paths = new Map<string, number>();
   files.forEach((file) => {
     // The same path can appear twice in concatenated diffs, and keys must stay unique.
     const seen = paths.get(file.path) ?? 0;
     paths.set(file.path, seen + 1);
     const id = seen ? `${file.path}#${seen}` : file.path;
-    const own = seen ? [] : [...(threads.get(file.path) ?? []), ...(file.oldPath ? (threads.get(file.oldPath) ?? []) : [])];
-    threads.delete(file.path);
-    if (file.oldPath) threads.delete(file.oldPath);
+    // Comments follow a renamed file, unless another file has its old name: a copy's original, or a new one.
+    const names = file.oldPath && file.status !== 'copied' && !current.has(file.oldPath) ? [file.path, file.oldPath] : [file.path];
+    const own = names.flatMap((name) => threads.get(name) ?? []);
+    for (const name of names) threads.delete(name);
     addFile(rows, file, id, own, isCollapsed(file), sideBySide);
   });
 
@@ -79,11 +81,12 @@ function addFile(rows: DiffRow[], file: DiffFile, id: string, threads: Comment[]
   const byOld = new Map<number, Comment[][]>();
   const byNew = new Map<number, Comment[][]>();
   for (const thread of threads) {
-    const { from, to } = thread[0].inline!;
+    const { from, to, outdated } = thread[0].inline!;
     if (from == null && to == null) {
       rows.push(threadRow(thread, 'On the whole file'));
       unplaced.delete(thread);
-    } else {
+    } else if (!outdated) {
+      // An outdated comment keeps its old line number, which is some other line by now.
       const [map, line] = to != null ? [byNew, to] : [byOld, from!];
       map.set(line, [...(map.get(line) ?? []), thread]);
     }

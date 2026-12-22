@@ -325,9 +325,9 @@ function Conversation({ pullRequest, pr }: { pullRequest: PullRequestRef; pr: Pu
   );
 }
 function Where({ root, pullRequest }: { root: Comment; pullRequest: PullRequestRef }) {
-  const { path, from, to } = root.inline!;
+  const { path, from, to, outdated } = root.inline!;
   const line = to ?? from;
-  return <Row leading="file" title={path} subtitle={line ? `Line ${line}` : 'Whole file'} href={links.pullRequestFiles(pullRequest, pullRequest.id, path)} />;
+  return <Row leading="file" title={path} subtitle={line ? `${outdated ? 'Earlier version of line' : 'Line'} ${line}` : 'Whole file'} href={links.pullRequestFiles(pullRequest, pullRequest.id, path)} />;
 }
 
 function Menu({ pullRequest, pr }: { pullRequest: PullRequestRef; pr: PullRequest }) {
