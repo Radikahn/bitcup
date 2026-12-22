@@ -1,0 +1,23 @@
+BitCup is an independent client for Bitbucket Cloud (Atlassian). It is free, with no in-app purchases, ads, analytics or tracking. Accounts cannot be created in the app.
+
+SIGN IN WITH THE REVIEW ACCOUNT
+A review account with sample repositories is given in the sign-in fields of App Review Information.
+
+DEMO MODE (no account or network needed)
+1. Open BitCup.
+2. Tap "Try the demo". You are signed in to a sample workspace with made-up data. Changes stay on the device.
+3. Home: pull requests waiting for review and recent pipelines.
+4. Repos: open "storefront-web" to browse source files, commits and branches.
+5. Pull requests: open one to read the diff, comment, approve and merge.
+6. In a repository, open Pipelines to see runs, steps and logs.
+7. Search: find code in the workspace.
+8. Settings: accounts and about. Sign out here to return to the first screen.
+
+LOGIN SERVICES (guideline 4.8)
+BitCup is a client for a specific third-party service. People sign in with their existing Atlassian account to reach their own Bitbucket content.
+
+USER CONTENT
+Comments and snippets come from the person's own Bitbucket workspace, whose members and administrators are managed and moderated on bitbucket.org. BitCup has no public feed and no way to discover strangers.
+
+PRIVACY
+The app talks to Atlassian's servers. Signing in through the browser also uses a small token exchange service that holds our OAuth client secret and stores nothing.

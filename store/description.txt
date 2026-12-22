@@ -1,0 +1,34 @@
+BitCup puts your Bitbucket Cloud work on your iPhone and iPad. Review a pull request on the train, check why a build failed, or fix a typo without opening a laptop.
+
+PULL REQUESTS
+• See what is waiting for your review and what you opened
+• Read diffs, comment inline, reply and resolve tasks
+• Approve, request changes, merge or decline
+• Check merge conflicts, merge checks and merge queues
+
+CODE
+• Browse repositories, branches and tags
+• Read files with syntax highlighting and see their history
+• Edit a file and commit it
+• Look through commits, compare branches and search code
+
+PIPELINES
+• Follow runs and read logs as they arrive
+• Run, stop and rerun pipelines
+• Read test and code insight reports
+• Manage schedules, variables, runners and deployments
+
+WORKSPACES AND SETTINGS
+• Switch between accounts and workspaces
+• Browse projects, members and snippets
+• Manage permissions, branch restrictions, webhooks and keys
+
+PRIVATE BY DESIGN
+No ads, no analytics, no tracking. Your sign-in details stay in your device's keychain.
+
+TRY IT FIRST
+Tap "Try the demo" to explore BitCup with sample data. No account needed.
+
+You need an existing Atlassian account with access to a Bitbucket Cloud workspace. What you can see and do depends on your permissions there. Bitbucket Server and Data Center are not supported. Issues and wikis are not available.
+
+BitCup is an independent app. It is not made, endorsed or supported by Atlassian. Bitbucket and Atlassian are trademarks of Atlassian.
