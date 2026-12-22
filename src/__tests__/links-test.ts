@@ -62,4 +62,5 @@ test("Pipelines' own build links open in the app, and nobody else's do", () => {
   expect(pipelineFromUrl('https://bitbucket.org/northwind/storefront-web/pipelines/results/188/steps/x')).toBe(run);
   expect(pipelineFromUrl('https://ci.example.com/northwind/storefront-web/pipelines/results/188')).toBeUndefined();
   expect(pipelineFromUrl('https://bitbucket.org/northwind/storefront-web')).toBeUndefined();
+  expect(pipelineFromUrl('https://bitbucket.org/100%/storefront-web/pipelines/results/188')).toBeUndefined();
 });

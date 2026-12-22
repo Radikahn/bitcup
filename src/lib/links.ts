@@ -71,5 +71,9 @@ export function pipelineFromUrl(url: string): Href | undefined {
   const match = /^https:\/\/bitbucket\.org\/([^/]+)\/([^/]+)\/(?:pipelines|addon\/pipelines\/home#!)\/results\/(\d+)/.exec(url);
   if (!match) return undefined;
   const [, workspace, repo, number] = match;
-  return links.pipeline({ workspace: decodeURIComponent(workspace), repo: decodeURIComponent(repo) }, number);
+  try {
+    return links.pipeline({ workspace: decodeURIComponent(workspace), repo: decodeURIComponent(repo) }, number);
+  } catch {
+    return undefined; // Whoever reports a build writes this address, and stray percent signs can't be decoded.
+  }
 }
