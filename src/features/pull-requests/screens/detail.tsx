@@ -2,7 +2,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import * as Clipboard from 'expo-clipboard';
 import { Stack, useRouter } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Share, StyleSheet, View } from 'react-native';
 
 import type { Comment, Link as ApiLink, PullRequest } from '@/api/models';
@@ -129,6 +129,8 @@ function Actions({ pullRequest, pr }: { pullRequest: PullRequestRef; pr: PullReq
     if (!setVerdict.isPending) setVerdict.mutate({ from: verdict, to: verdict === to ? null : to });
   };
   const isAuthor = pr.author?.uuid === user.uuid;
+  // An empty row would still take up its gap.
+  if (isAuthor && pr.queued) return null;
   return (
     <ButtonRow>
       {!isAuthor ? (
@@ -223,6 +225,9 @@ function Changes({ pullRequest, pr }: { pullRequest: PullRequestRef; pr: PullReq
   );
 }
 
+/** Pills align themselves to the top of a row; a wrapper lets the row centre them. */
+const Centred = ({ children }: { children: ReactNode }) => <View>{children}</View>;
+
 function Reviewers({ pr }: { pr: PullRequest }) {
   // People who weren't asked but gave a verdict count too.
   const people = pr.participants?.filter((p) => p.role === 'REVIEWER' || p.state) ?? [];
@@ -242,9 +247,13 @@ function Reviewers({ pr }: { pr: PullRequest }) {
           subtitle={p.role === 'REVIEWER' ? undefined : 'Not a reviewer'}
           trailing={
             p.state === 'approved' ? (
-              <Pill label="Approved" tone="success" icon="check" />
+              <Centred>
+                <Pill label="Approved" tone="success" icon="check" />
+              </Centred>
             ) : p.state === 'changes_requested' ? (
-              <Pill label="Changes requested" tone="warning" />
+              <Centred>
+                <Pill label="Changes requested" tone="warning" />
+              </Centred>
             ) : (
               'Waiting'
             )
@@ -270,7 +279,11 @@ function Builds({ pullRequest }: { pullRequest: PullRequestRef }) {
           key={`${b.key}${b.name}`}
           title={b.name || b.key}
           subtitle={b.description}
-          trailing={<BuildStatusPill state={b.state} />}
+          trailing={
+            <Centred>
+              <BuildStatusPill state={b.state} />
+            </Centred>
+          }
           onPress={() => void WebBrowser.openBrowserAsync(b.url).catch((error: unknown) => showError("Couldn't open the build", error))}
         />
       ))}

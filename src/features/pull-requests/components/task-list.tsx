@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { Button, Icon, InlineError, Loading, Section, space, Text } from '@/ui';
+import { Button, Icon, InlineError, Loading, Section, space, Text, useColors } from '@/ui';
 import { Markdown } from '@/ui/rich';
 import { useTaskActions } from '../mutations';
 import { useTasks } from '../queries';
@@ -44,11 +44,12 @@ export function TaskList({ pullRequest }: { pullRequest: PullRequestRef }) {
 }
 
 function TaskRow({ task, onToggle, onEdit, onDelete }: { task: Task; onToggle: () => void; onEdit: () => void; onDelete: () => void }) {
+  const colors = useColors();
   const done = task.state === 'RESOLVED';
   return (
     <View style={styles.row}>
       <Pressable accessibilityRole="checkbox" accessibilityLabel={task.content.raw} accessibilityState={{ checked: done }} onPress={onToggle} style={styles.check}>
-        <Icon name={done ? 'approved' : 'approve'} color={done ? 'success' : 'textMuted'} size={24} />
+        {done ? <Icon name="approved" color="success" size={24} /> : <View style={[styles.circle, { borderColor: colors.textMuted }]} />}
       </Pressable>
       <View style={[styles.text, done && styles.done]}>
         <Markdown content={task.content} />
@@ -73,6 +74,7 @@ const styles = StyleSheet.create({
   empty: { padding: space.lg },
   row: { flexDirection: 'row', alignItems: 'flex-start', paddingRight: space.xs, paddingVertical: space.xs },
   check: { width: 52, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
+  circle: { width: 22, height: 22, borderRadius: 11, borderWidth: 1.5 },
   text: { flex: 1, paddingVertical: space.sm, gap: 2 },
   done: { opacity: 0.6 },
   button: { width: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
