@@ -19,6 +19,11 @@ test('other links are left as they are', () => {
   for (const link of ['bitcup://repo/a/b', 'bitcup://repo/a/b/file?path=a%2Fb%20c&ref=x#L3', 'bitcup://repo/a/b?path=%']) expect(open(link)).toBe(link);
 });
 
+test('the token screen says so when the account has no token', async () => {
+  await renderApp('/settings/token');
+  expect(await screen.findByText('No API token')).toBeTruthy();
+});
+
 // Outside development it throws, because there is no `window.location`.
 test("Expo Router's own list of screens can't be opened", async () => {
   // Jest's constants leave out what config plugins add.

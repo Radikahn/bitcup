@@ -8,7 +8,7 @@ import { Button, EmptyState, Screen, showError, Text } from '@/ui';
 
 export default function TokenPermissions() {
   const session = useSession();
-  if (session.kind !== 'api-token') return null;
+  if (session.kind !== 'api-token') return <EmptyState icon="lock" title="No API token" message="This account doesn’t sign in with one." />;
   const gaps = gapsFor(session);
   return (
     <Screen>
